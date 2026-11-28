@@ -24,9 +24,14 @@ backend/
       pos/             POS sync and POS credentials
       forecasting/     demand forecasting and order recommendations
   db/                  legacy SQL init script, to be replaced by Alembic migrations
+  dev_data/            recorded Toast week for TOAST_USE_RECORDED_DATA
+  scripts/             Toast pull/recording scripts, mock menu builder
   tests/               unit/ (no database) and integration/ (real PostgreSQL)
-frontend/              React + TypeScript app
-scripts/               repository tooling
+frontend/              React + TypeScript app (tests next to their code in src/)
+e2e/                   Playwright tests and their package.json
+infra/                 deployment config (render.yaml)
+docs/                  integrations/, operations/, design/, legal/
+.github/scripts/       CI tooling (check_headers.py, report_vulnerabilities.py)
 docker-compose.yml     local PostgreSQL + backend
 ```
 

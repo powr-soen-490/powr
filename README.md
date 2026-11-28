@@ -400,21 +400,31 @@ environment, and turn on a staging flag only after its page and API are ready to
 ### Project layout
 
 ```
+.github/                   Everything GitHub runs
+├── workflows/             CI, Playwright, commitlint, dependency scan, staging deploy, release
+├── scripts/               check_headers.py (AI declaration check), report_vulnerabilities.py
+├── release-please/        Release configuration, manifest and version
+├── ISSUE_TEMPLATE/        Issue templates
+├── codecov.yml            Coverage targets
+└── commitlint.json        Commit message rules
 backend/
 ├── app/
 │   ├── main.py            Application entry point (create_app factory)
 │   ├── core/              Settings, database sessions, logging
-│   ├── api/               App-wide endpoints such as /health
+│   ├── api/               HTTP endpoints
+│   ├── integrations/      PosAdapter interface and one package per POS (toast/)
 │   └── modules/           Business features, one package each (pos, forecasting, ...)
-├── db/01_init.sql         Initial schema, applied by Docker on first database start
+├── db/                    SQL schema scripts, applied on start
+├── dev_data/              Recorded Toast week used by TOAST_USE_RECORDED_DATA
+├── scripts/               Toast pull and recording scripts, mock menu builder
 ├── tests/                 unit/ and integration/ tests
 ├── requirements.txt       Runtime dependencies (pinned)
 ├── requirements-dev.txt   Runtime + test and lint tools
-└── pyproject.toml         Ruff and mypy configuration
-frontend/                  React + TypeScript app
-e2e/                       Playwright end-to-end tests
-.github/scripts/check_headers.py   Source-File AI Declaration check
-.github/scripts/report_vulnerabilities.py   Dependency scan; opens issues on its daily run
+└── pyproject.toml         Ruff, mypy and pytest configuration
+frontend/                  React + TypeScript app (tests next to their code in src/)
+e2e/                       Playwright end-to-end tests and their package.json
+infra/                     render.yaml (Render Blueprint), open_staging.py
+docs/                      Toast integration, deployment, design files, legal (see docs/README.md)
 docker-compose.yml         Local PostgreSQL + pgAdmin + backend + frontend
 ```
 
