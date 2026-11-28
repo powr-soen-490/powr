@@ -237,31 +237,6 @@ def update_credentials(
     )
 
 
-def credentials_for_encryption(db: Session) -> list[dict[str, Any]]:
-    """Lock existing rows for the explicit plaintext-to-ciphertext migration."""
-    rows = (
-        db.execute(
-            text("SELECT id, pos_name, client_secret, access_token FROM pos_credentials FOR UPDATE")
-        )
-        .mappings()
-        .all()
-    )
-    return [dict(row) for row in rows]
-
-
-def replace_encrypted_secrets(
-    db: Session, *, credential_id: UUID, client_secret: str, access_token: str | None
-) -> None:
-    db.execute(
-        text("""
-            UPDATE pos_credentials
-            SET client_secret = :client_secret, access_token = :access_token
-            WHERE id = :id
-        """),
-        {"id": credential_id, "client_secret": client_secret, "access_token": access_token},
-    )
-
-
 def delete_credentials(db: Session, pos_name: str) -> None:
     db.execute(
         text("DELETE FROM pos_credentials WHERE pos_name = :pos_name"),
