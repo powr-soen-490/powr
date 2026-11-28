@@ -8,7 +8,7 @@ import {
   validateNewPassword,
   validatePassword,
   validateRestaurantName,
-} from '../src/pages/validation'
+} from './validation'
 
 describe('validateEmail', () => {
   it('requires an email', () => {
