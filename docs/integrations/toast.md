@@ -500,7 +500,7 @@ that day again flips the saved line to `is_voided = true`. Nothing is ever delet
 
 Toast has no sandbox for Standard API access, so powr ships one recorded week of real Mykonos
 Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
-`backend/tests/fixtures/toast_week/`. The tests use it, and so can local development:
+`backend/dev_data/toast_week/`. The tests use it, and so can local development:
 
 1. Set `TOAST_USE_RECORDED_DATA=true` in `.env` and recreate the backend
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database

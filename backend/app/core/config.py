@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     toast_client_secret: str | None = None
     toast_restaurant_guid: str | None = None
     # Local development without Toast: answer every Toast request from the recorded week in
-    # backend/tests/fixtures/toast_week instead of calling Toast. Refused when deployed.
+    # backend/dev_data/toast_week instead of calling Toast. Refused when deployed.
     toast_use_recorded_data: bool = False
 
     # Session & Cookie Security Settings
