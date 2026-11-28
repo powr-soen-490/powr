@@ -43,7 +43,7 @@ Setup and run instructions are in `README.md`.
   `saved_toast_adapter` (`modules/pos/toast_tokens.py`) and call `authenticate()`/`ensure_token()`,
   never `login()`. Toast recommends at most 2 logins per hour (a recommendation, not an automatic
   block; Toast may cut off API access if it is ignored). Develop with
-  `TOAST_USE_RECORDED_DATA=true` (no real logins). See `docs/toast-integration.md`.
+  `TOAST_USE_RECORDED_DATA=true` (no real logins). See `docs/integrations/toast.md`.
 - Raw POS payloads never leave `integrations/pos/<provider>/`; adapters return the internal
   models in `integrations/pos/models.py`.
 - Configuration comes from environment variables only. Never commit `.env` or secrets.

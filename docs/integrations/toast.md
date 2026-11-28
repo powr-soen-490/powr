@@ -24,7 +24,7 @@ powr integrates with Toast via the **Toast Standard API** to import sales histor
 Before you can use the Toast integration, ensure:
 
 1. **Backend is running** (Docker or local Python setup)
-   - See [README.md](../README.md) for setup instructions
+   - See [README.md](../../README.md) for setup instructions
 2. **Database is initialized** with migrations
    - `pos_connections` table created by `backend/db/04_pos_connections.sql`
 3. **Encryption key is configured** (POS_CREDENTIALS_ENCRYPTION_KEY in .env)
@@ -505,7 +505,7 @@ Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
 1. Set `TOAST_USE_RECORDED_DATA=true` in `.env` and recreate the backend
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database
    existed before #53, add the new tables first; see
-   [Run the backend](../README.md#option-a-with-docker) in the README.
+   [Run the backend](../../README.md#option-a-with-docker) in the README.
 2. Connect Toast on `/settings/pos` with **any** client ID and secret. The page shows
    "Connected to: Recorded Toast week (Nov 9-15, 2026)".
 3. On **Import sales history**, import **2026-11-09 to 2026-11-15**: 367 orders, 743 items.

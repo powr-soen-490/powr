@@ -583,7 +583,7 @@ can take about a minute.
 Run `python infra/open_staging.py` to open the staging app, `/health` and the Neon console in your browser.
 
 The deployment diagram, secrets, rollback steps and release strategy are in
-[docs/deployment.md](docs/deployment.md), also published on the wiki as
+[docs/operations/deployment.md](docs/operations/deployment.md), also published on the wiki as
 [Deployment Plan and Infrastructure](https://github.com/powr-soen-490/powr/wiki/Deployment-Plan-and-Infrastructure).
 
 ## Contributing

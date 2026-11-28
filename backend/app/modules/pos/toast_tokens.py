@@ -4,7 +4,7 @@
 
 Toast asks for at most two logins per hour, so imports, the menu endpoint and anything else
 that calls Toast must build their adapter with ``saved_toast_adapter`` instead of creating
-a ToastAdapter or ToastClient themselves. See docs/toast-integration.md.
+a ToastAdapter or ToastClient themselves. See docs/integrations/toast.md.
 """
 
 import logging
