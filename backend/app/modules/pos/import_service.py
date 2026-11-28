@@ -25,11 +25,10 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import import_repository, repository, service
+from app.modules.pos import import_repository, repository, service, toast_tokens
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_mapper import menu_rows, order_rows
 from app.modules.pos.sync_job_repository import SyncJob
-from app.modules.pos.toast_tokens import saved_toast_adapter
 
 logger = logging.getLogger(__name__)
 
@@ -192,14 +191,14 @@ def fail_interrupted_imports(db: Session, *, started_at: datetime) -> int:
 
 def toast_adapter(db: Session, restaurant_id: UUID) -> PosAdapter:
     """A ToastAdapter for the restaurant's saved Toast connection, reusing the saved token."""
-    credentials = service.get_credentials(db, TOAST)
-    connection = service.get_connection(db, restaurant_id, TOAST)
-    if credentials is None or connection is None:
-        raise _ImportStoppedError("Toast is not connected. Connect Toast, then retry the import.")
-    if credentials["needs_reconnect"]:
-        # Toast already rejected these credentials; asking again would only waste a login.
-        raise _ImportStoppedError(LOGIN_REJECTED_ERROR)
-    return saved_toast_adapter(db, connection, credentials, currency=DEFAULT_CURRENCY)
+    try:
+        return toast_tokens.connected_toast_adapter(db, restaurant_id, currency=DEFAULT_CURRENCY)
+    except toast_tokens.ToastNotConnectedError as exc:
+        raise _ImportStoppedError(
+            "Toast is not connected. Connect Toast, then retry the import."
+        ) from exc
+    except toast_tokens.ToastLoginRejectedError as exc:
+        raise _ImportStoppedError(LOGIN_REJECTED_ERROR) from exc
 
 
 def _run(

@@ -19,8 +19,7 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import service
-from app.modules.pos.toast_tokens import saved_toast_adapter
+from app.modules.pos import service, toast_tokens
 from app.schemas.pos import (
     DailySalesStats,
     MenuItemResponse,
@@ -38,42 +37,32 @@ logger = logging.getLogger(__name__)
 
 def _get_toast_adapter(db: Session, restaurant_id: UUID) -> ToastAdapter:
     """A ToastAdapter that reuses the saved Toast token, or HTTPException if not configured."""
-    # Get Toast credentials
     try:
-        credentials_data = service.get_credentials(db, "TOAST")
+        return toast_tokens.connected_toast_adapter(db, restaurant_id, currency="USD")
     except service.CredentialsStorageError as exc:
         logger.exception("Failed to retrieve Toast credentials")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve Toast credentials.",
         ) from exc
-
-    if not credentials_data:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Toast credentials not configured.",
-        )
-
-    # Get Toast connection for this restaurant
-    try:
-        connection = service.get_connection(db, restaurant_id, "TOAST")
     except service.ConnectionStorageError as exc:
         logger.exception("Failed to retrieve Toast connection for restaurant %s", restaurant_id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve Toast connection.",
         ) from exc
-    if not connection:
+    except toast_tokens.ToastCredentialsMissingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Toast credentials not configured.",
+        ) from exc
+    except toast_tokens.ToastConnectionMissingError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Toast connection not configured for this restaurant.",
-        )
-
-    if credentials_data["needs_reconnect"]:
-        # Toast already rejected these credentials; asking again would only waste a login.
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=LOGIN_REJECTED)
-
-    return saved_toast_adapter(db, connection, credentials_data, currency="USD")
+        ) from exc
+    except toast_tokens.ToastLoginRejectedError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=LOGIN_REJECTED) from exc
 
 
 @router.get("/sales-summary", response_model=SalesSummaryResponse)
