@@ -77,7 +77,7 @@ Run the pull script:
 
 ```bash
 cd backend
-python ../scripts/pull_toast_sales.py
+python scripts/pull_toast_sales.py
 ```
 
 This script pulls the last 30 days of sales and prints a summary.
@@ -521,16 +521,16 @@ real Toast logins, so use it by default while developing.
 
 ### Recording a new week
 
-`scripts/record_toast_fixtures.py` records the menu and a week of orders using
+`backend/scripts/record_toast_fixtures.py` records the menu and a week of orders using
 `TOAST_CLIENT_ID`, `TOAST_CLIENT_SECRET` and `TOAST_RESTAURANT_GUID` from `.env`. When the app
 in your local database is connected with the same client ID, it reuses the app's saved token
-(no login) and saves any new one back; otherwise it logs in once. `scripts/pull_toast_sales.py`
+(no login) and saves any new one back; otherwise it logs in once. `backend/scripts/pull_toast_sales.py`
 works the same way:
 
 ```bash
 cd backend
-python ../scripts/record_toast_fixtures.py                     # last full Monday-Sunday week
-python ../scripts/record_toast_fixtures.py --start 2026-11-02 --force
+python scripts/record_toast_fixtures.py                     # last full Monday-Sunday week
+python scripts/record_toast_fixtures.py --start 2026-11-02 --force
 ```
 
 It keeps only allow-listed fields (`integrations/pos/toast/recording.py`), replaces the restaurant

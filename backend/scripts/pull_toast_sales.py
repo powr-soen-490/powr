@@ -14,11 +14,11 @@ from uuid import UUID
 
 from dotenv import load_dotenv
 
-env_path = Path(__file__).parent.parent / ".env"
+env_path = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(env_path)
 
 # Import from the backend app
-sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
 from app.integrations.pos.models import PosConnection  # noqa: E402
