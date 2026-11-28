@@ -2,12 +2,22 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
     ".": {
-      "release-type": "node",
+      "release-type": "simple",
       "package-name": "powr",
-      "changelog-path": "CHANGELOG.md",
+      "version-file": ".github/release-please/version.txt",
+      "changelog-path": "docs/CHANGELOG.md",
       "include-component-in-tag": false,
       "extra-files": [
-        "frontend/package.json",
+        {
+          "type": "json",
+          "path": "frontend/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "e2e/package.json",
+          "jsonpath": "$.version"
+        },
         {
           "type": "toml",
           "path": "backend/pyproject.toml",

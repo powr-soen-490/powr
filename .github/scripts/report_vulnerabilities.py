@@ -227,7 +227,7 @@ def scan_npm(scope: str, directory: str) -> list[Finding]:
 SCANS: dict[str, Callable[[], list[Finding]]] = {
     "backend": scan_backend,
     "frontend": lambda: scan_npm("frontend", "frontend"),
-    "e2e": lambda: scan_npm("e2e", "."),
+    "e2e": lambda: scan_npm("e2e", "e2e"),
 }
 
 

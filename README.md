@@ -243,12 +243,12 @@ replaces the credentials like a reconnect: it forgets the old token and clears
 exclude secrets, tokens and the token's expiry.
 
 ### E2E Tests
-To run the end-to-end tests, from the root directory (the first three commands are needed once):
+To run the end-to-end tests, from the `e2e/` directory (the first three commands are needed once):
 ```bash
 npm ci
-npm ci --prefix frontend
+npm ci --prefix ../frontend
 npx playwright install --with-deps chromium
-npm run test:e2e
+npm test
 ```
 Before running them, start PostgreSQL (`docker compose up`, or your local PostgreSQL) and
 activate `backend/.venv` in the same terminal; Docker users need it too (see
