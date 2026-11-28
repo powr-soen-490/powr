@@ -69,7 +69,7 @@ python
   # Copyright 2026 POWR Contributors
   # AI contribution: 50% or more AI-generated
   ```
-  Update the AI level when a change shifts the balance. Check with `python scripts/check_headers.py`.
+  Update the AI level when a change shifts the balance. Check with `python .github/scripts/check_headers.py`.
 - Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
   function. Keep files under 500 lines.
 - Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.

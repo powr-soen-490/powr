@@ -286,7 +286,7 @@ need.
 | `ruff check .` | Lints for bugs, unused code, import order and complexity limits |
 | `ruff format --check .` | Checks formatting (`ruff format .` fixes it) |
 | `mypy` | Checks type hints in strict mode |
-| `python ../scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](AGENTS.md)) |
+| `python ../.github/scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](AGENTS.md)) |
 
 Tests are split into `tests/unit/` (no database needed) and `tests/integration/` (real
 PostgreSQL). Each integration test creates its own empty database and deletes it afterwards,
@@ -413,8 +413,8 @@ backend/
 └── pyproject.toml         Ruff and mypy configuration
 frontend/                  React + TypeScript app
 e2e/                       Playwright end-to-end tests
-scripts/check_headers.py   Source-File AI Declaration check
-scripts/report_vulnerabilities.py   Dependency scan; opens issues on its daily run
+.github/scripts/check_headers.py   Source-File AI Declaration check
+.github/scripts/report_vulnerabilities.py   Dependency scan; opens issues on its daily run
 docker-compose.yml         Local PostgreSQL + pgAdmin + backend + frontend
 ```
 
@@ -554,7 +554,7 @@ the pull request that fixes it. An issue closed while the package is still vulne
 the next run.
 
 **Accepting a risk.** Add the Python advisory to `IGNORED_PIP_VULNS` in
-[scripts/report_vulnerabilities.py](scripts/report_vulnerabilities.py). npm findings have no ignore list, so
+[.github/scripts/report_vulnerabilities.py](.github/scripts/report_vulnerabilities.py). npm findings have no ignore list, so
 they need a fix or an npm `overrides` entry.
 
 **Changing the threshold.** Set `MIN_SEVERITY` in the same script.
@@ -563,7 +563,7 @@ To scan locally without creating issues, run this from the repository root (need
 
 ```
 pip install pip-audit
-python scripts/report_vulnerabilities.py
+python .github/scripts/report_vulnerabilities.py
 ```
 
 ## Deployment

@@ -9,8 +9,8 @@ file with a missing or invalid declaration and exits with code 1, so CI fails th
 
 Run it from the repository root, optionally limited to some paths:
 
-    python scripts/check_headers.py
-    python scripts/check_headers.py backend scripts .github
+    python .github/scripts/check_headers.py
+    python .github/scripts/check_headers.py backend .github
 """
 
 import re
@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 AI_LEVELS = (
     "No substantial AI-generated code",

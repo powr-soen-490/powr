@@ -13,8 +13,8 @@ job in this mode, so a broken scanner does not look like a clean one.
 
 Run it from anywhere, with pip-audit installed and, for --open-issues, gh authenticated:
 
-    python scripts/report_vulnerabilities.py
-    python scripts/report_vulnerabilities.py --open-issues
+    python .github/scripts/report_vulnerabilities.py
+    python .github/scripts/report_vulnerabilities.py --open-issues
 """
 
 import argparse
@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 ISSUE_LABEL = "dependency-scan"
 SEVERITY_RANK = {"info": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
@@ -245,7 +245,7 @@ def issue_body(finding: Finding) -> str:
         f"{rows}\n\n"
         "Opened by the dependency scan, which keeps this list up to date. Close it from the "
         "fixing pull request with `Closes #<this issue>`. If the risk is accepted instead, add "
-        "the advisory to the ignore list in `scripts/report_vulnerabilities.py`, or this issue "
+        "the advisory to the ignore list in `.github/scripts/report_vulnerabilities.py`, or this issue "
         "comes back on the next run.\n"
     )
 
