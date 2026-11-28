@@ -8,5 +8,6 @@ How to work on the code lives here, versioned with it. The pages the course requ
 | [`operations/`](operations/) | [`deployment.md`](operations/deployment.md): staging, the deploy flow, deployment records |
 | [`design/`](design/) | Brand proposal, design foundations, rough sketches and hi-fi mockups |
 | [`legal/`](legal/) | The signed stakeholder agreement |
+| [`retrospectives/`](retrospectives/) | Each student's Release 3 Life-Long Learning retrospective (rules in its README) |
 
 Setup, tests, CI and logging are in the [README](../README.md) for now; they move to `development/` in a later step of [#194](https://github.com/powr-soen-490/powr/issues/194). The changelog that release-please writes will be `CHANGELOG.md` in this folder.
