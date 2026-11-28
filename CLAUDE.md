@@ -67,14 +67,16 @@ python
 
 ## Conventions
 
-- Every source file starts with this header (use the language's comment syntax), where the AI
-  level is exactly one of `No substantial AI-generated code`, `Below 50% AI-generated`,
-  `50% or more AI-generated`:
+- Every applicable source file starts with the Source-File AI Declaration defined in
+  `AGENTS.md` (the single source for this rule), in the language's comment syntax:
   ```
-  # Copyright 2026 POWR Contributors
+  # Source-File AI Declaration
   # AI contribution: 50% or more AI-generated
   ```
-  Update the AI level when a change shifts the balance. Check with `python .github/scripts/check_headers.py`.
+  The AI level is exactly one of `No substantial AI-generated code`, `Below 50% AI-generated`,
+  `50% or more AI-generated`. An optional third line records a human-authored baseline; see
+  `AGENTS.md` for when to use it and which files are exempt. Update the AI level when a change
+  shifts the balance. CI checks every file with `python .github/scripts/check_headers.py`.
 - Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
   function. Keep files under 500 lines.
 - Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.
