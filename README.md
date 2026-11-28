@@ -580,7 +580,7 @@ Render deploys the backend once CI passes and applies the database scripts on st
 frontend and proxies `/api/*` to Render. The free tiers sleep when idle, so the first request after a pause
 can take about a minute.
 
-Run `python scripts/open_staging.py` to open the staging app, `/health` and the Neon console in your browser.
+Run `python infra/open_staging.py` to open the staging app, `/health` and the Neon console in your browser.
 
 The deployment diagram, secrets, rollback steps and release strategy are in
 [docs/deployment.md](docs/deployment.md), also published on the wiki as
