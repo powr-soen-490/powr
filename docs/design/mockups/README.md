@@ -30,6 +30,7 @@ High-fidelity mockups of the POWR web app, designed in Canva ("Mockups - POWR", 
 From the Release 1 walkthrough with John (Mykonos Grill, Nov 17, 2026):
 - Menu mapping: items like soda don't need mapping. Shown: Toast extras such as "Add fountain soda" can be marked "Not an ingredient".
 - Recommended orders: compare each order with previous ones (price change in %). Not in these mockups yet; planned for U-S #10.
+- Notifications: tell him when an ingredient's price drops. Not in these mockups yet (Settings only has "Orders to approve", "Running low" and "Monday summary"); not yet in a user story, fits epic #14 Alerts & ordering calendar ([#110](https://github.com/powr-soen-490/powr/issues/110)).
 - Menu mapping: sub-recipes for homemade items such as feta and tzatziki. Not in these mockups yet; planned for U-S #5.
 
 To update these images, edit the Canva design, export each page as PNG, and replace the files with the same names.
