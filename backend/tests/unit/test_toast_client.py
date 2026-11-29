@@ -15,11 +15,6 @@ from tests.unit.toast_fakes import CLIENT_SECRET, RESTAURANT_GUID, FakeToast
 MENUS_PATH = "/menus/v2/menus"
 
 
-@pytest.fixture
-def toast() -> FakeToast:
-    return FakeToast()
-
-
 class TestAuthenticate:
     def test_sends_machine_client_login(self, toast: FakeToast) -> None:
         assert toast.adapter().authenticate() is True

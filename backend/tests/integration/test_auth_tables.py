@@ -7,13 +7,13 @@ touches a developer's own data. Skipped when that user cannot create databases.
 """
 
 import uuid
-from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Connection, Engine, inspect, text
+from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import migrate_down, migrate_up
+from tests.integration.helpers import table_names
 
 AUTH_TABLES = {"users", "restaurant_memberships", "invites", "eula_acceptances"}
 
@@ -21,17 +21,6 @@ AUTH_TABLES = {"users", "restaurant_memberships", "invites", "eula_acceptances"}
 @pytest.fixture
 def engine(scratch_engine: Engine) -> Engine:
     return scratch_engine
-
-
-@pytest.fixture
-def migrated(engine: Engine) -> Iterator[Connection]:
-    migrate_up(engine)
-    with engine.connect() as connection:
-        yield connection
-
-
-def table_names(engine: Engine) -> set[str]:
-    return set(inspect(engine).get_table_names())
 
 
 def add_user(connection: Connection, email: str) -> uuid.UUID:
