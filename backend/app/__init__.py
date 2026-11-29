@@ -1,14 +1,4 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""powr backend application.
-
-Package layout:
-    main.py       Application entry point; uvicorn serves ``app.main:app``.
-    core/         Infrastructure shared by every module: settings, database session, logging.
-    api/          Top-level router and app-wide endpoints such as ``GET /health``.
-    modules/      Business features, one sub-package per domain area (``pos``, ``forecasting``).
-
-Each module owns its ``router``, ``service``, ``repository``, ``models`` and ``schemas``.
-Dependencies flow router -> service -> repository. Modules call each other only through
-their service layer, never through another module's repository or models.
-"""
+"""powr backend application. The package layout and its rules are described once, in AGENTS.md
+at the repository root ("Repository layout" and "Architecture rules")."""

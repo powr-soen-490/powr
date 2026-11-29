@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api import toast as toast_api
+from app.api.pos import toast as toast_api
 from app.core.auth import CurrentUser
 from app.core.config import Settings
 from app.core.database import get_db

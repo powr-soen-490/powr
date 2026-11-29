@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
-from app.api import toast_connection
+from app.api.pos import toast_connection
 from app.core import encryption
 from app.core.config import Settings
 from app.core.database import migrate_up
