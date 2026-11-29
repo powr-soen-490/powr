@@ -109,17 +109,3 @@ class SaleLine(BaseModel):
     @classmethod
     def normalize_timestamp(cls, value: datetime) -> datetime:
         return value.astimezone(UTC)
-
-
-class StockItem(BaseModel):
-    """Stock item of POS System"""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    connection_id: UUID
-    restaurant_id: UUID
-    item_id: str = Field(min_length=1, max_length=255)
-    # Optional because some providers (Toast) report stock by item ID only.
-    item_name: str | None = Field(default=None, min_length=1, max_length=255)
-    quantity: Decimal | None = Field(default=None, allow_inf_nan=False)
-    is_available: bool | None = None

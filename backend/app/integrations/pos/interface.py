@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from datetime import date, datetime
 from typing import Self
 
-from app.integrations.pos.models import MenuItem, PosConnection, SaleLine, StockItem
+from app.integrations.pos.models import MenuItem, PosConnection, SaleLine
 
 
 class PosAdapter(ABC):
@@ -34,11 +34,6 @@ class PosAdapter(ABC):
         """Every sale line of one business day, the restaurant's day rather than the calendar
         day (a 1am sale belongs to the night before). Imports save one day at a time, so a
         failed import can continue from the last saved day."""
-        pass
-
-    @abstractmethod
-    def fetch_stock_items(self) -> list[StockItem]:
-        """Fetch stock items from the POS system"""
         pass
 
     @abstractmethod

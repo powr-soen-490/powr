@@ -50,7 +50,6 @@ def test_the_adapter_reads_the_recorded_menu_and_days() -> None:
         assert len(adapter.fetch_orders_for_business_date(date(2026, 11, 15))) == 93
         # Days outside the recording have no orders.
         assert adapter.fetch_orders_for_business_date(date(2024, 1, 1)) == []
-        assert adapter.fetch_stock_items() == []
 
 
 def test_date_range_requests_get_no_orders() -> None:
