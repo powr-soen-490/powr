@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password, validate_password_policy
 from app.modules.invites import repository
 
@@ -141,6 +142,11 @@ def accept_invite(
     """
     if not eula_accepted:
         raise InvitePolicyError("EULA acceptance is required to create an account.")
+    current_eula_version = get_settings().current_eula_version
+    if eula_version != current_eula_version:
+        raise InvitePolicyError(
+            f"Please accept the current EULA (version {current_eula_version}) to create an account."
+        )
     try:
         validate_password_policy(password)
     except ValueError as exc:

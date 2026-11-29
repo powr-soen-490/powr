@@ -84,3 +84,34 @@ def test_accept_errors(
         json={"token": "abc", "password": "Str0ng!Password", "eula_accepted": True},
     )
     assert response.status_code == status_code
+
+
+def post_accept(client: TestClient) -> int:
+    response = client.post(
+        "/api/invites/accept",
+        json={"token": "abc", "password": "Str0ng!Password", "eula_accepted": True},
+    )
+    return response.status_code
+
+
+def test_accept_is_refused_after_too_many_invalid_links(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "accept_invite", fail_with(service.InvalidInviteError()))
+    for _ in range(10):
+        assert post_accept(client) == 400
+    assert post_accept(client) == 429
+
+    # Even a valid link is refused from this client until the window ends.
+    accepted = service.AcceptedInvite(uuid4(), uuid4(), "marco@example.com", "kitchen_manager")
+    monkeypatch.setattr(service, "accept_invite", lambda *_a, **_k: accepted)
+    assert post_accept(client) == 429
+
+
+def test_policy_errors_do_not_count_towards_the_limit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    error = service.InvitePolicyError("EULA acceptance is required.")
+    monkeypatch.setattr(service, "accept_invite", fail_with(error))
+    for _ in range(15):
+        assert post_accept(client) == 400

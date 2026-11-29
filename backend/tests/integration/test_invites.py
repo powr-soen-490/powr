@@ -194,7 +194,7 @@ def test_cannot_invite_an_email_that_already_has_an_account(
     assert response.status_code == 409
 
 
-def test_weak_password_or_missing_eula_does_not_use_up_the_link(
+def test_weak_password_or_wrong_eula_does_not_use_up_the_link(
     make_client: ClientFactory, sign_up_owner: SignUp
 ) -> None:
     owner = make_client()
@@ -206,6 +206,9 @@ def test_weak_password_or_missing_eula_does_not_use_up_the_link(
     no_eula = accept(make_client(), invite["token"], eula_accepted=False)
     assert no_eula.status_code == 400
     assert "EULA" in no_eula.json()["detail"]
+    old_eula = accept(make_client(), invite["token"], eula_version="0.9")
+    assert old_eula.status_code == 400
+    assert "current EULA" in old_eula.json()["detail"]
 
     assert accept(make_client(), invite["token"]).status_code == 201
 

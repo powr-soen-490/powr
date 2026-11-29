@@ -7,11 +7,12 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import OwnerDep
+from app.core.auth import OwnerDep, get_client_ip
 from app.core.database import get_db
+from app.core.security import is_invite_accept_rate_limited, record_failed_invite_accept
 from app.modules.invites import service
 from app.schemas.invites import (
     AcceptInviteRequest,
@@ -33,6 +34,7 @@ ACCOUNT_EXISTS_ERROR = "This email already has a powr account."
 INVALID_INVITE_ERROR = "This invite link is invalid, expired or already used."
 NOT_FOUND_ERROR = "Invite not found."
 STORAGE_ERROR = "Could not process the invite. Try again."
+RATE_LIMIT_ERROR = "Too many invalid invite links. Please try again later."
 
 
 def _storage_error(exc: service.InviteStorageError) -> HTTPException:
@@ -78,8 +80,18 @@ def revoke_invite(invite_id: UUID, user: OwnerDep, db: DbSession) -> RevokeInvit
 
 
 @router.post("/accept", response_model=AcceptInviteResponse, status_code=status.HTTP_201_CREATED)
-def accept_invite(payload: AcceptInviteRequest, db: DbSession) -> AcceptInviteResponse:
-    """Public: the invited person is not logged in yet. The token is the proof of the invite."""
+def accept_invite(
+    payload: AcceptInviteRequest, request: Request, db: DbSession
+) -> AcceptInviteResponse:
+    """Public: the invited person is not logged in yet. The token is the proof of the invite.
+
+    Failed attempts with an unknown, expired or used link are counted per client IP, and that IP
+    is refused for a while once it reaches the limit, so links cannot be guessed by brute force.
+    """
+    client_ip = get_client_ip(request)
+    if is_invite_accept_rate_limited(client_ip):
+        logger.warning("Invite accept rate-limited")
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=RATE_LIMIT_ERROR)
     try:
         accepted = service.accept_invite(
             db,
@@ -91,6 +103,8 @@ def accept_invite(payload: AcceptInviteRequest, db: DbSession) -> AcceptInviteRe
     except service.InvitePolicyError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except service.InvalidInviteError as exc:
+        failures = record_failed_invite_accept(client_ip)
+        logger.warning("Invalid invite link used (failed attempts from this client: %s)", failures)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=INVALID_INVITE_ERROR) from exc
     except service.AccountAlreadyExistsError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=ACCOUNT_EXISTS_ERROR) from exc

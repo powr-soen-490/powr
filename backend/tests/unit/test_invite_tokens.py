@@ -54,6 +54,17 @@ def test_accept_refuses_missing_eula_before_touching_the_database() -> None:
         )
 
 
+def test_accept_refuses_an_old_eula_version_before_touching_the_database() -> None:
+    with pytest.raises(InvitePolicyError, match="current EULA"):
+        accept_invite(
+            None,  # type: ignore[arg-type]
+            token="t",
+            password="Str0ng!Password",
+            eula_accepted=True,
+            eula_version="0.9",
+        )
+
+
 def test_accept_refuses_weak_password_before_touching_the_database() -> None:
     with pytest.raises(InvitePolicyError, match="at least 8 characters"):
         accept_invite(

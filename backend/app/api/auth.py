@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.core.auth import CurrentUserDep
+from app.core.auth import CurrentUserDep, get_client_ip
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import (
@@ -43,15 +43,6 @@ RATE_LIMIT_ERROR = "Too many failed login attempts. Please try again later."
 
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
-
-
-def _get_client_ip(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
 
 
 def _set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -213,7 +204,7 @@ def login(
     settings: AppSettings,
 ) -> LoginResponse:
     normalized_email = payload.email.strip().lower()
-    client_ip = _get_client_ip(request)
+    client_ip = get_client_ip(request)
 
     if is_login_rate_limited(
         client_ip=client_ip,

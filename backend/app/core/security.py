@@ -36,6 +36,10 @@ _revoked_tokens: set[str] = set()
 # so kitchen staff sharing Wi-Fi are not locked out by others' activity or successful logins.
 _failed_login_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
+# Sliding-window tracker of failed invite accepts (unknown, expired or used links) by client IP,
+# so nobody can keep trying invite links from one address.
+_failed_invite_accepts: dict[str, deque[float]] = defaultdict(deque)
+
 SESSION_SALT = "powr-auth-session-v1"
 
 
@@ -177,3 +181,27 @@ def clear_failed_logins(client_ip: str, email: str) -> None:
     """Clears recorded failed login attempts after a successful login."""
     key = (client_ip, email.strip().lower())
     _failed_login_attempts.pop(key, None)
+
+
+def is_invite_accept_rate_limited(client_ip: str) -> bool:
+    """Checks if this client IP has reached the failed invite-accept limit in the active window."""
+    settings = get_settings()
+    attempts = _failed_invite_accepts.get(client_ip)
+    if not attempts:
+        return False
+
+    _prune_expired_attempts(attempts, time.monotonic(), settings.invite_accept_window_seconds)
+    if not attempts:
+        _failed_invite_accepts.pop(client_ip, None)
+        return False
+
+    return len(attempts) >= settings.invite_accept_max_failed_attempts
+
+
+def record_failed_invite_accept(client_ip: str) -> int:
+    """Records a failed invite accept and returns the active failure count."""
+    now = time.monotonic()
+    attempts = _failed_invite_accepts[client_ip]
+    _prune_expired_attempts(attempts, now, get_settings().invite_accept_window_seconds)
+    attempts.append(now)
+    return len(attempts)
