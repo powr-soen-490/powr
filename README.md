@@ -24,7 +24,7 @@ Architecture rules are in [`CLAUDE.md`](CLAUDE.md), and the AI declaration polic
 
 | Release | Demo video |
 |---|---|
-| Release 1 | TODO: add the demo video link |
+| Release 1 | [Demo](https://drive.google.com/file/d/11hW1dUvXcLXpEnEfL0ujzenk4t9D_0EC/view?usp=sharing) |
 
 ## Getting started
 
@@ -66,10 +66,19 @@ From the repository root:
 docker compose up --build
 ```
 
-This starts PostgreSQL on port 5432, the backend on port 8000 and the frontend on port 5173,
+This starts PostgreSQL on port 5432, the backend on port 8000, the frontend on port 5173,
+and pgAdmin on port 5050,
 reloading when you edit code. Stop with `Ctrl+C`, then `docker compose down`. To reset the
 database completely (deletes all local data), run `docker compose down -v`. After changing
 frontend dependencies, run `docker compose up --build -V` so the container reinstalls them.
+
+Docker only runs the scripts in `backend/db/` when it first creates the database. When you pull
+a new file there, apply it to your existing database while the containers are running; it only
+adds what is missing and keeps your data:
+
+```bash
+docker compose exec backend python -m app.core.database up
+```
 
 #### Option B: directly on your machine
 
@@ -141,6 +150,73 @@ cannot reach PostgreSQL; see [Troubleshooting](#troubleshooting).
 Interactive API documentation is at <http://localhost:8000/docs>, and the frontend is at
 <http://localhost:5173>.
 
+
+### Accessing PostgreSQL with pgAdmin (Docker)
+
+pgAdmin provides a web-based interface for managing the PostgreSQL database, browsing tables, inspecting records, and executing SQL queries.
+
+#### 1. Access pgAdmin
+
+Start the Docker containers if they are not already running:
+
+```bash
+docker compose up -d
+```
+
+Open <http://localhost:5050> in your browser.
+
+Log in using the default credentials:
+
+- **Email:** `admin@admin.com`
+- **Password:** `admin`
+
+These credentials can be overridden using `PGADMIN_EMAIL` and `PGADMIN_PASSWORD` in your `.env` file.
+
+#### 2. Connect to PostgreSQL
+
+1. Right-click **Servers** in the pgAdmin sidebar.
+2. Select **Register → Server**.
+3. Under the **General** tab, enter a name (e.g., `POWR Development`).
+4. Under the **Connection** tab, enter:
+
+   | Field | Value |
+   |---|---|
+   | Host name/address | `db` |
+   | Port | `5432` |
+   | Maintenance database | `powr_dev` |
+   | Username | `powr_user` |
+   | Password | `powr_password` |
+
+5. Click **Save**.
+
+**Important:** Use `db` as the hostname, not `localhost` or `127.0.0.1`. Since pgAdmin runs inside Docker, it connects to PostgreSQL through the internal Docker Compose network using the `db` service name.
+
+The database credentials shown above are defaults. If you modified `POSTGRES_USER`, `POSTGRES_PASSWORD`, or `POSTGRES_DB` in `.env`, use those values instead.
+
+Once connected, you can browse the database under **Servers → POWR Development → Databases → powr_dev → Schemas → public → Tables**.
+
+
+### Mock POS data
+
+To test without a POS, generate mock menu items and sales in the same shape the POS adapters
+return. Run from `backend/` with the virtual environment active. Generate the menu first; sales
+only use that restaurant's menu items:
+
+```bash
+python -m app.integrations.pos.mock --restaurant <restaurant-uuid> --type menu
+python -m app.integrations.pos.mock --restaurant <restaurant-uuid> --type sales \
+  --start 2026-08-01 --end 2026-10-31 --seed 42
+```
+
+Files are written to `mock_data/<restaurant-uuid>/` (gitignored; change with `--out-dir`). Every
+record has `is_mock: true`, the same `--seed` gives the same data, and the script refuses to run
+when `ENVIRONMENT=production`.
+
+Each menu is the real menu of one restaurant from the MIT-licensed
+[New York Restaurant Menus and Details](https://www.kaggle.com/datasets/anoopjohny/new-york-restaurant-menus-and-details)
+dataset (allmenus.com, 2024). The cleaned extract is `backend/app/integrations/pos/data/mock_menu_items.csv`;
+rebuild it with `scripts/build_mock_menu_dataset.py` (steps in its docstring).
+
 ### POS credential encryption
 
 POS client secrets and access tokens are stored using AES-256-GCM. Set
@@ -159,9 +235,12 @@ instance sharing a database. Replacing it makes existing ciphertext unreadable; 
 key securely with your database backups. Never commit a real key.
 
 
-POST and PATCH credential requests accept optional `access_token` and `expires_at` fields.
-On PATCH, an omitted or null token/expiry preserves its current value. Secrets are decrypted
-only for server-side integrations; GET responses continue to exclude secrets and tokens.
+POST and PATCH credential requests take only `pos_name`, `client_id` and `client_secret`; a
+request that sends an `access_token` or `expires_at` is rejected (422). The access token only
+comes from the backend's own Toast login, which saves it encrypted and reuses it. A PATCH
+replaces the credentials like a reconnect: it forgets the old token and clears
+`needs_reconnect`. Secrets are decrypted only for server-side integrations; GET responses
+exclude secrets, tokens and the token's expiry.
 
 ### E2E Tests
 To run the end-to-end tests, from the root directory (the first three commands are needed once):
@@ -336,7 +415,7 @@ frontend/                  React + TypeScript app
 e2e/                       Playwright end-to-end tests
 scripts/check_headers.py   Source-File AI Declaration check
 scripts/report_vulnerabilities.py   Dependency scan; opens issues on its daily run
-docker-compose.yml         Local PostgreSQL + backend + frontend
+docker-compose.yml         Local PostgreSQL + pgAdmin + backend + frontend
 ```
 
 ### Troubleshooting
@@ -410,9 +489,11 @@ Another PostgreSQL is already running on your machine. Either stop it
 (`brew services stop postgresql@16`), or set `POSTGRES_PORT=5433` in `.env` and change the
 port in `DATABASE_URL` to `5433`.
 
-**Docker: schema changes in `db/01_init.sql` are not applied**
-That script only runs when the database is first created. Run `docker compose down -v` to
-reset the database, then `docker compose up` again.
+**Docker: new tables or schema changes from `backend/db/` are missing**
+Docker only runs those scripts when it first creates the database. Apply them to your existing
+database, keeping your data: `docker compose exec backend python -m app.core.database up`.
+Only if you want a completely fresh database, run `docker compose down -v` (deletes all local
+data), then `docker compose up` again.
 
 ## CI/CD pipeline
 

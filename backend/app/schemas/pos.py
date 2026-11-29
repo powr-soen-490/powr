@@ -1,31 +1,38 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Pydantic request and response models for POS credentials endpoints."""
+"""Pydantic request and response models for the POS endpoints."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 PosProvider = Literal["TOAST", "SQUARE"]
 
 
 class PosCredentialsRequest(BaseModel):
+    """A client ID and secret. An access token only ever comes from the server's own login
+    to the provider, so a request that sends one (or any other field) is rejected."""
+
+    model_config = ConfigDict(extra="forbid")
+
     pos_name: PosProvider
     client_id: str = Field(..., min_length=1)
     client_secret: str = Field(..., min_length=1)
-    # On PATCH, omitted/null token and expiry leave the stored values unchanged.
-    access_token: str | None = Field(default=None, min_length=1)
-    expires_at: datetime | None = None
 
 
 class PosCredentialsResponse(BaseModel):
+    """What the browser may see of the saved login: never the secret, the access token or its
+    expiry. A token expiring on its own is routine (powr logs in again by itself), so only
+    needs_reconnect tells the owner to act."""
+
     id: UUID
     pos_name: str
     client_id: str
-    expires_at: datetime | None
+    # True when Toast rejected the saved client ID or secret; reconnecting clears it.
+    needs_reconnect: bool
 
 
 class SetPosResponse(BaseModel):
@@ -88,3 +95,47 @@ class MenuResponse(BaseModel):
 
     currency: str
     items: list[MenuItemResponse]
+
+
+class ToastConnectRequest(BaseModel):
+    """Toast credentials to check; the restaurant GUID is found from them, never typed."""
+
+    client_id: str = Field(..., min_length=1, max_length=255)
+    client_secret: str = Field(..., min_length=1, max_length=1024)
+
+
+class ToastConnectionResponse(BaseModel):
+    """The Toast restaurant linked to the caller's restaurant."""
+
+    location_id: str
+    # None for connections saved before the name was stored.
+    location_name: str | None
+
+
+class SalesImportRequest(BaseModel):
+    """The business days to import; both are optional (see the import endpoint)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: date | None = None
+    end_date: date | None = None
+
+
+class SalesImportResponse(BaseModel):
+    """A sales import job, as the Sales Import page shows it."""
+
+    id: UUID
+    status: Literal["running", "failed", "done"]
+    start_date: date
+    end_date: date
+    # Every business day up to this one is saved; null before the first day is done.
+    last_completed_date: date | None
+    days_completed: int = Field(..., ge=0)
+    total_days: int = Field(..., ge=1)
+    percent: int = Field(..., ge=0, le=100, description="Business days done, out of 100")
+    orders_imported: int = Field(..., ge=0)
+    items_imported: int = Field(..., ge=0, description="Sale lines saved")
+    # Why the import stopped, written for the owner; null unless it failed.
+    error: str | None
+    created_at: datetime
+    finished_at: datetime | None

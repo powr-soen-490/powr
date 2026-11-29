@@ -5,7 +5,7 @@
 import logging
 import time
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 import httpx2
@@ -23,11 +23,13 @@ from app.integrations.pos.toast.orders import (
     ORDERS_PAGE_SIZE,
     ORDERS_PATH,
     order_windows,
+    orders_on_business_date,
     sale_lines_from_order,
     toast_datetime,
 )
 from app.integrations.pos.toast.retry import RetryPolicy
 from app.integrations.pos.toast.stock import STOCK_PATH, stock_items_from_toast
+from app.integrations.pos.toast.token_store import ToastTokenStore
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +51,7 @@ class ToastAdapter(PosAdapter):
         retry_policy: RetryPolicy | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.time,
+        token_store: ToastTokenStore | None = None,
     ) -> None:
         super().__init__(connection)
         self.currency = currency
@@ -60,11 +63,14 @@ class ToastAdapter(PosAdapter):
             retry_policy=retry_policy,
             sleep=sleep,
             clock=clock,
+            token_store=token_store,
         )
 
     def authenticate(self) -> bool:
+        """Make sure there is a usable token; logs in only when the saved one is missing or
+        expired. Raises ToastRateLimitError when Toast is limiting logins."""
         try:
-            self._client.login()
+            self._client.ensure_token()
         except ToastAuthenticationError:
             logger.warning("Toast authentication failed for connection %s", self.connection.id)
             return False
@@ -90,6 +96,21 @@ class ToastAdapter(PosAdapter):
             for order in self._orders_in_window(window_start, window_end):
                 lines.extend(sale_lines_from_order(order, self.connection))
         logger.info("Fetched %d Toast sale lines for connection %s", len(lines), self.connection.id)
+        return lines
+
+    def fetch_orders_for_business_date(self, business_date: date) -> list[SaleLine]:
+        """Sale lines from orders of one business day, including voided ones (is_voided)."""
+        lines = [
+            line
+            for order in orders_on_business_date(self._client, business_date)
+            for line in sale_lines_from_order(order, self.connection)
+        ]
+        logger.info(
+            "Fetched %d Toast sale lines for business date %s, connection %s",
+            len(lines),
+            business_date.isoformat(),
+            self.connection.id,
+        )
         return lines
 
     def fetch_stock_items(self) -> list[StockItem]:
