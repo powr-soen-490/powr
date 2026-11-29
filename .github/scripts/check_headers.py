@@ -47,7 +47,9 @@ VALID_BASELINE_LINE = re.compile(
 PREAMBLE_LINE = re.compile(r"^(?:#!|# -\*- coding|# syntax=)")
 
 SOURCE_SUFFIXES = {".py", ".sql", ".sh", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
-SOURCE_NAMES = {"Dockerfile", "docker-compose.yml", "pyproject.toml", "pytest.ini"}
+SOURCE_NAMES = {"docker-compose.yml", "pyproject.toml", "pytest.ini"}
+# Dockerfile and variants such as Dockerfile.dev or Dockerfile.prod.
+DOCKERFILE_PATTERN = re.compile(r"^Dockerfile(?:\.[\w-]+)?$")
 REQUIREMENTS_PATTERN = re.compile(r"^requirements(?:-[\w-]+)?\.txt$")
 WORKFLOWS_DIR = ".github/workflows/"
 # Generated or third-party code is exempt from the declaration requirement.
@@ -77,6 +79,7 @@ def is_source_file(relative_path: str) -> bool:
     return (
         path.suffix in SOURCE_SUFFIXES
         or path.name in SOURCE_NAMES
+        or DOCKERFILE_PATTERN.match(path.name) is not None
         or REQUIREMENTS_PATTERN.match(path.name) is not None
     )
 
