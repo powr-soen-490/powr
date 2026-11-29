@@ -281,36 +281,38 @@ def list_credentials(db: Session) -> list[dict[str, Any]]:
 def save_credentials(db: Session, *, pos_name: str, client_id: str, client_secret: str) -> None:
     """Save a provider's client ID and secret. They start without an access token: the first
     request that needs one logs in and saves it (see save_access_token)."""
-    try:
-        if repository.credentials_exist(db, pos_name):
-            raise CredentialsAlreadyExistError
-        repository.insert_credentials(
-            db,
-            pos_name=pos_name,
-            client_id=client_id,
-            encrypted_client_secret=encrypt_secret(
-                client_secret, context=f"pos_credentials:{pos_name}:client_secret"
-            ),
-        )
-        db.commit()
-    except CredentialsAlreadyExistError:
-        db.rollback()
-        raise
-    except IntegrityError as exc:
-        db.rollback()
-        raise CredentialsIntegrityError from exc
-    except (SQLAlchemyError, SecretEncryptionError) as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
+    _write_credentials(
+        db, pos_name=pos_name, client_id=client_id, client_secret=client_secret, replace=False
+    )
 
 
 def update_credentials(db: Session, *, pos_name: str, client_id: str, client_secret: str) -> None:
     """Replace a provider's client ID and secret, like reconnecting: the old access token
     belonged to the old credentials, so it is forgotten, and needs_reconnect is cleared."""
+    _write_credentials(
+        db, pos_name=pos_name, client_id=client_id, client_secret=client_secret, replace=True
+    )
+
+
+def _write_credentials(
+    db: Session, *, pos_name: str, client_id: str, client_secret: str, replace: bool
+) -> None:
+    """Encrypt the secret and insert the credentials (``replace=False``) or replace the saved
+    ones (``replace=True``), committing on success and rolling back on any error.
+
+    Raises CredentialsAlreadyExistError when inserting over existing credentials,
+    CredentialsNotFoundError when replacing credentials that don't exist,
+    CredentialsIntegrityError on a constraint violation and CredentialsStorageError when the
+    database or the encryption fails.
+    """
     try:
-        if not repository.credentials_exist(db, pos_name):
+        exists = repository.credentials_exist(db, pos_name)
+        if exists and not replace:
+            raise CredentialsAlreadyExistError
+        if replace and not exists:
             raise CredentialsNotFoundError
-        repository.update_credentials(
+        write = repository.update_credentials if replace else repository.insert_credentials
+        write(
             db,
             pos_name=pos_name,
             client_id=client_id,
@@ -319,7 +321,7 @@ def update_credentials(db: Session, *, pos_name: str, client_id: str, client_sec
             ),
         )
         db.commit()
-    except CredentialsNotFoundError:
+    except (CredentialsAlreadyExistError, CredentialsNotFoundError):
         db.rollback()
         raise
     except IntegrityError as exc:
