@@ -69,6 +69,14 @@ class Settings(BaseSettings):
     login_max_failed_attempts: int = 5
     login_lockout_window_seconds: int = 60
 
+    # Failed invite accepts (unknown, expired or used links) allowed per client IP and window
+    invite_accept_max_failed_attempts: int = 10
+    invite_accept_window_seconds: int = 900
+
+    # EULA version a new account must accept; keep in sync with EULA_VERSION in
+    # frontend/src/components/auth/EulaDialog.tsx
+    current_eula_version: str = "1.0"
+
     git_commit: str | None = Field(default=None, validation_alias="RENDER_GIT_COMMIT")
 
     @model_validator(mode="after")

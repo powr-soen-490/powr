@@ -24,6 +24,7 @@ INTEGRATION_DATABASE_URL = os.environ.get("DATABASE_URL")
 UNIT_TEST_DATABASE_URL = "postgresql://powr:powr@localhost:5432/powr_test"
 os.environ.setdefault("DATABASE_URL", UNIT_TEST_DATABASE_URL)
 
+from app.core import security  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.core.database import migrate_up  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -39,6 +40,14 @@ def _refuse_toast(request: httpx2.Request) -> None:
     host = request.url.host
     if host == TOAST_API_DOMAIN or host.endswith(f".{TOAST_API_DOMAIN}"):
         raise RuntimeError(f"Tests must not call the real Toast API ({request.url}).")
+
+
+@pytest.fixture(autouse=True)
+def reset_invite_accept_limit() -> Iterator[None]:
+    """Each test starts with no failed invite accepts recorded (the tracker lives in memory)."""
+    security._failed_invite_accepts.clear()
+    yield
+    security._failed_invite_accepts.clear()
 
 
 @pytest.fixture(autouse=True)
