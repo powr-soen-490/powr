@@ -84,7 +84,7 @@ This script pulls the last 30 days of sales and prints a summary.
 
 ### Step 4: Use the REST Endpoints
 
-Both endpoints require **owner authentication**. Credentials are stored encrypted in the database, not in `.env`, and a `pos_connections` row links the restaurant to its Toast restaurant GUID. The legacy `pos_integrations` table does not store a location GUID and is not used by these endpoints.
+Both endpoints require **owner authentication**. Credentials are stored encrypted in the database, not in `.env`, and a `pos_connections` row links the restaurant to its Toast restaurant GUID.
 
 The owner connects Toast on the Toast connection page (`/settings/pos`, linked from **Settings → POS Settings**), which fills both; see [Connecting a Restaurant](#connecting-a-restaurant).
 
