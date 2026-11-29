@@ -32,7 +32,7 @@ from app.integrations.pos.toast.client import LOGIN_PATH, ToastCredentials
 from app.integrations.pos.toast.menus import MENUS_PATH
 from app.integrations.pos.toast.orders import ORDERS_PATH
 from app.integrations.pos.toast.token_store import MemoryTokenStore, ToastTokenStore
-from app.modules.pos import repository, service
+from app.modules.pos import repository, service, toast_tokens
 from app.modules.pos.sales_repository import DailySales
 from tests.unit.toast_fakes import BASE_URL, FakeToast, load_fixture
 
@@ -127,7 +127,7 @@ def owner_client(
             clock=toast.clock,
         )
 
-    monkeypatch.setattr(toast_api, "saved_toast_adapter", adapter)
+    monkeypatch.setattr(toast_tokens, "saved_toast_adapter", adapter)
     monkeypatch.setattr(toast_api, "datetime", FrozenDateTime)
     yield client
     app.dependency_overrides.pop(get_db, None)

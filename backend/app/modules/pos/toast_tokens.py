@@ -11,6 +11,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -106,6 +107,41 @@ def saved_toast_adapter(
             db, client_id=credentials["client_id"], token=_saved_token(credentials)
         ),
     )
+
+
+class ToastNotConnectedError(Exception):
+    """The restaurant has no usable Toast setup yet."""
+
+
+class ToastCredentialsMissingError(ToastNotConnectedError):
+    """No Toast client ID and secret are saved."""
+
+
+class ToastConnectionMissingError(ToastNotConnectedError):
+    """Toast credentials exist, but this restaurant isn't linked to a Toast location."""
+
+
+class ToastLoginRejectedError(Exception):
+    """Toast already rejected the saved login; the owner must reconnect."""
+
+
+def connected_toast_adapter(db: Session, restaurant_id: UUID, *, currency: str) -> ToastAdapter:
+    """The restaurant's ToastAdapter, built from the saved login and connection.
+
+    Raises ToastCredentialsMissingError or ToastConnectionMissingError when Toast isn't set
+    up, and ToastLoginRejectedError when Toast already rejected the saved login: asking
+    again would only waste one of the logins Toast allows per hour. Database failures
+    propagate as service.CredentialsStorageError or service.ConnectionStorageError.
+    """
+    credentials = service.get_credentials(db, service.TOAST)
+    if credentials is None:
+        raise ToastCredentialsMissingError
+    connection = service.get_connection(db, restaurant_id, service.TOAST)
+    if connection is None:
+        raise ToastConnectionMissingError
+    if credentials["needs_reconnect"]:
+        raise ToastLoginRejectedError
+    return saved_toast_adapter(db, connection, credentials, currency=currency)
 
 
 @contextmanager

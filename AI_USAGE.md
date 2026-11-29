@@ -1,0 +1,100 @@
+# AI usage in POWR
+
+The course encourages AI use as long as it is acknowledged. This file records which AI tools we used, what they helped build, how we checked their output, and what went wrong. It covers Release 1 (Sep 9 – Nov 17, 2026) and will be updated each release.
+
+**In short:** most of POWR's code was written with AI assistance and reviewed, tested and corrected by the team. 176 of the 181 source files that carry a declaration say "50% or more AI-generated". Every feature was checked by automated tests, CI, a human code review and a stakeholder demo. Reviews caught real bugs in AI-generated code, listed in section 5.
+
+## 1. AI tools we used
+
+| Tool | How we used it | Evidence |
+|---|---|---|
+| **Claude** (Anthropic), mostly through Claude Code | Main coding assistant: backend (FastAPI, SQL, Toast integration), frontend pages, tests, CI workflows, scripts. Also used to draft documentation (release notes, wiki pages, READMEs). | [`CLAUDE.md`](CLAUDE.md) gives Claude the project's architecture rules. PRs [#16](https://github.com/powr-soen-490/powr/pull/16), [#147](https://github.com/powr-soen-490/powr/pull/147), [#179](https://github.com/powr-soen-490/powr/pull/179) name it. The Release 1 notes end with an AI acknowledgement. |
+| **GitHub Copilot** | Code suggestions accepted during the staging deployment and feature-flag work | 6 commits carry `Co-authored-by: Copilot`, in the work for [PR #141](https://github.com/powr-soen-490/powr/pull/141) (staging deployment) and [PR #145](https://github.com/powr-soen-490/powr/pull/145) (Flagsmith feature toggles) |
+| **AI writing assistant** | Repolishing the text of the brand identity proposal | [`docs/design/brand/`](docs/design/brand/) |
+
+Any AI agent working in the repository must follow [`AGENTS.md`](AGENTS.md) (the declaration policy) and [`CLAUDE.md`](CLAUDE.md) (architecture and coding rules).
+
+## 2. How we declare AI use
+
+We declare AI use at three levels, so a reader can always tell what was AI-assisted:
+
+1. **Every source file** starts with a declaration header, using one of three levels defined in [`AGENTS.md`](AGENTS.md): `No substantial AI-generated code`, `Below 50% AI-generated`, or `50% or more AI-generated`. A human-authored baseline line can be added for files a person mostly wrote.
+2. **Every feature or fix pull request** has an "AI declaration" section with the level and the list of AI-assisted files.
+3. **Commits** acknowledge AI use in the message.
+
+[`scripts/check_headers.py`](scripts/check_headers.py) runs in CI and fails the build when a source file has no header or an invalid level, so a missing declaration can't be merged.
+
+**Declared levels at the end of Release 1** (files on `master` with a header):
+
+| Level | Files |
+|---|---|
+| 50% or more AI-generated | 176 |
+| Below 50% AI-generated | 3 (`playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) |
+| No substantial AI-generated code | 2 (`frontend/eslint.config.js`, `frontend/tests/example.test.js`) |
+
+**Gaps we know about:** PRs [#11](https://github.com/powr-soen-490/powr/pull/11), [#13](https://github.com/powr-soen-490/powr/pull/13), [#14](https://github.com/powr-soen-490/powr/pull/14) and [#159](https://github.com/powr-soen-490/powr/pull/159) have no AI declaration section. Their authors are adding one. From Release 2, a PR without a declaration is not approved.
+
+## 3. AI-assisted features
+
+All three features delivered in Release 1 were built with substantial AI assistance (each PR below declares "50% or more AI-generated" unless noted).
+
+### U-S #1: Sign up and log in ([#38](https://github.com/powr-soen-490/powr/issues/38))
+**What AI helped with:** the auth tables and migration, the sign-up/login/logout service with Argon2id hashing and login rate limiting, the restaurant-scoping dependency and owner guard, the login and sign-up pages, and the unit, integration and end-to-end tests.
+**Pull requests:** [#129](https://github.com/powr-soen-490/powr/pull/129) auth tables, [#130](https://github.com/powr-soen-490/powr/pull/130) auth service, [#131](https://github.com/powr-soen-490/powr/pull/131) authorization, [#132](https://github.com/powr-soen-490/powr/pull/132) pages, [#134](https://github.com/powr-soen-490/powr/pull/134) tests, [#150](https://github.com/powr-soen-490/powr/pull/150) session-restore fix.
+**Written mainly by the team:** the design foundations and the rough sketches behind the pages ([#126](https://github.com/powr-soen-490/powr/pull/126), [#128](https://github.com/powr-soen-490/powr/pull/128): "No AI-generated code").
+
+### U-S #3: Connect the restaurant's Toast POS ([#10](https://github.com/powr-soen-490/powr/issues/10))
+**What AI helped with:** the provider-independent `PosAdapter` interface and internal models, the AES-256-GCM credential vault, the `ToastAdapter` (orders, menus, stock), retries and rate-limit backoff, the fake Toast server and recorded-response tests, automatic restaurant GUID lookup, and saving and reusing the Toast token with a "Needs reconnect" state.
+**Pull requests:** [#139](https://github.com/powr-soen-490/powr/pull/139), [#144](https://github.com/powr-soen-490/powr/pull/144), [#147](https://github.com/powr-soen-490/powr/pull/147), [#153](https://github.com/powr-soen-490/powr/pull/153), [#159](https://github.com/powr-soen-490/powr/pull/159) (declaration missing), [#167](https://github.com/powr-soen-490/powr/pull/167), [#179](https://github.com/powr-soen-490/powr/pull/179).
+**Decided by the team:** using an adapter so Square can be added later, testing without ever calling Toast from CI, and reusing tokens because Toast recommends at most 2 logins per hour.
+
+### U-S #4: Import Toast menu and sales history ([#52](https://github.com/powr-soen-490/powr/issues/52))
+**What AI helped with:** the import schema, the background import job with a bookmark so it can resume, fetching one business day at a time, the allow-list mapper that keeps customer data out, the import page, the mock Toast data script, and the PII and duplicate tests.
+**Pull requests:** [#171](https://github.com/powr-soen-490/powr/pull/171) import pipeline, [#156](https://github.com/powr-soen-490/powr/pull/156) import page, [#168](https://github.com/powr-soen-490/powr/pull/168) mock data, [#176](https://github.com/powr-soen-490/powr/pull/176) navigation link, [#177](https://github.com/powr-soen-490/powr/pull/177) PII and duplicate tests.
+**Decided by the team:** the void and refund rule, business days instead of calendar days, and never storing customer data.
+
+### Infrastructure and tooling
+**What AI helped with:** project structure ([#16](https://github.com/powr-soen-490/powr/pull/16)), Codecov in CI ([#138](https://github.com/powr-soen-490/powr/pull/138)), staging deployment and continuous delivery ([#141](https://github.com/powr-soen-490/powr/pull/141), with Copilot), Flagsmith feature toggles ([#145](https://github.com/powr-soen-490/powr/pull/145), with Copilot), the dependency scanner ([#146](https://github.com/powr-soen-490/powr/pull/146)), Release Please and commitlint ([#151](https://github.com/powr-soen-490/powr/pull/151)), and pgAdmin in Docker ([#170](https://github.com/powr-soen-490/powr/pull/170)).
+
+### Documentation
+Claude helped draft the Release 1 notes, several wiki pages and the READMEs in `docs/design/`. The team reviewed and edited them. The hi-fi mockups were designed by the team in Canva.
+
+## 4. How we checked AI-generated code
+
+AI output was never merged on trust. Every AI-assisted change went through the same checks:
+
+1. **Automated tests that check behaviour, not just status codes.**
+   - Backend integration tests run against a real PostgreSQL database and check what was actually stored (for example the Argon2id hash prefix and the timezone-aware EULA acceptance).
+   - Tenant isolation tests check that one restaurant can never read another's data.
+   - Toast is tested with a fake Toast server and a recorded, scrubbed week of data. A test fails the run if a real Toast request is made.
+   - The import tests check that a failed import resumes from its bookmark without fetching day 1 again, and that a re-run creates no duplicate orders.
+   - A PII test checks that no customer data reaches the database.
+   - Playwright drives the real frontend and backend through sign-up, logout (checking the session is gone on the server) and login.
+2. **CI on every pull request:** Ruff lint and format, strict mypy, ESLint, the TypeScript compiler, Vitest, pytest with Codecov (80% target), Playwright, commitlint, the declaration check, and dependency scanning. AI code that doesn't type-check or breaks a test can't be merged.
+3. **Human code review:** every feature PR needs an approval. 21 of the 23 Release 1 feature and fix PRs had a substantive review. Reviewers often ran the tests locally or attached screenshots ([#129](https://github.com/powr-soen-490/powr/pull/129), [#131](https://github.com/powr-soen-490/powr/pull/131), [#144](https://github.com/powr-soen-490/powr/pull/144), [#146](https://github.com/powr-soen-490/powr/pull/146), [#153](https://github.com/powr-soen-490/powr/pull/153), [#168](https://github.com/powr-soen-490/powr/pull/168)), and checked the work against the story's acceptance criteria ([#133](https://github.com/powr-soen-490/powr/pull/133), [#167](https://github.com/powr-soen-490/powr/pull/167)).
+4. **Project rules given to the AI:** [`CLAUDE.md`](CLAUDE.md) tells the assistant the architecture rules (layering, restaurant scoping, token reuse, no raw POS payloads outside the adapter, `Decimal` for money, UTC timestamps), so its output starts closer to our standards.
+5. **Stakeholder demo:** each story was demoed on staging to the stakeholder, who signed off on Nov 17, 2026.
+
+## 5. Problems found in AI-generated code and how we fixed them
+
+| PR (declared level) | Problem | How it was caught | Fix |
+|---|---|---|---|
+| [#147](https://github.com/powr-soen-490/powr/pull/147) ToastAdapter (50% or more) | Voided orders were dropped entirely, and the Toast HTTP client was never closed | Code review | Voided lines are now stored with `is_voided` and left out of totals and forecasts; the client is closed after each run ([a8de4e8](https://github.com/powr-soen-490/powr/commit/a8de4e8)) |
+| [#177](https://github.com/powr-soen-490/powr/pull/177) PII tests (50% or more) | The test meant to prove no customer data is stored skipped the mapper it was supposed to test, so it would pass even if the mapper leaked PII | Code review | The test now goes through the real allow-list mapper |
+| [#159](https://github.com/powr-soen-490/powr/pull/159) Toast endpoints (declaration missing) | Voided orders were counted as revenue, and some tests never reached the validation they claimed to test | Code review | Both fixed before merge |
+| [#129](https://github.com/powr-soen-490/powr/pull/129)–[#131](https://github.com/powr-soen-490/powr/pull/131) auth (50% or more) | No database check that emails are stored lower-case, no logging on login, session IDs sent to the database without validation | Code review | Email `CHECK` constraint, login logging, session IDs parsed as UUIDs ([8aed59a](https://github.com/powr-soen-490/powr/commit/8aed59a)) |
+| [#16](https://github.com/powr-soen-490/powr/pull/16) project structure (Claude) | Moving pytest to `requirements-dev.txt` would have broken CI | Code review | CI updated before merge |
+| [#144](https://github.com/powr-soen-490/powr/pull/144) credential vault (50% or more) | The reviewer asked for `pos_credentials` to be scoped by `restaurant_id`, a `TIMESTAMPTZ` expiry, and clearing the old token when credentials change. **The PR was merged without these changes.** | Code review, then the Release 1 grading | The expiry was later changed to `TIMESTAMPTZ`. **Restaurant scoping is still open** and is the first security fix of Release 2 |
+| Several routers (Release 1 grading) | AI-generated route handlers ran SQL directly and some functions grew past 100 lines, breaking the layering rule in `CLAUDE.md` | Release 1 code-quality grading | Planned for Release 2: move SQL into repositories and split long functions |
+
+**What we learned:**
+- AI-generated code passes its own tests easily. The bugs above were found by **people reading the code**, so review stays mandatory.
+- AI-written tests need extra care: a test can look complete and still not test anything (#159, #177). Reviewers must check that each test actually reaches the code it names.
+- A requested change must be made or answered before approval (#144). The AI won't flag a security gap that a reviewer already pointed out.
+- Business rules (voids, business days, Toast login limits) came from the team, the stakeholder and Toast's documentation, not from the AI. The void rule was wrong twice (#147, #159) until reviewers caught it; it is now written down as one rule in [`docs/toast-integration.md`](docs/toast-integration.md#voids-and-refunds) (voided: stored but not counted; refunded: counted, because the food was made).
+
+## 6. Rules for Release 2
+- Every PR has an AI declaration listing the AI-assisted files; no approval without one.
+- Reviewers check AI-written tests reach the code they claim to test.
+- New business rules go into `CLAUDE.md` so the assistant follows them.
+- This file is updated at the end of each release with the new features, checks and problems.
