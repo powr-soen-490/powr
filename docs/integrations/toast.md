@@ -24,7 +24,7 @@ powr integrates with Toast via the **Toast Standard API** to import sales histor
 Before you can use the Toast integration, ensure:
 
 1. **Backend is running** (Docker or local Python setup)
-   - See [README.md](../README.md) for setup instructions
+   - See [README.md](../../README.md) for setup instructions
 2. **Database is initialized** with migrations
    - `pos_connections` table created by `backend/db/04_pos_connections.sql`
 3. **Encryption key is configured** (POS_CREDENTIALS_ENCRYPTION_KEY in .env)
@@ -77,7 +77,7 @@ Run the pull script:
 
 ```bash
 cd backend
-python ../scripts/pull_toast_sales.py
+python scripts/pull_toast_sales.py
 ```
 
 This script pulls the last 30 days of sales and prints a summary.
@@ -500,12 +500,12 @@ that day again flips the saved line to `is_voided = true`. Nothing is ever delet
 
 Toast has no sandbox for Standard API access, so powr ships one recorded week of real Mykonos
 Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
-`backend/tests/fixtures/toast_week/`. The tests use it, and so can local development:
+`backend/dev_data/toast_week/`. The tests use it, and so can local development:
 
 1. Set `TOAST_USE_RECORDED_DATA=true` in `.env` and recreate the backend
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database
    existed before #53, add the new tables first; see
-   [Run the backend](../README.md#option-a-with-docker) in the README.
+   [Run the backend](../../README.md#option-a-with-docker) in the README.
 2. Connect Toast on `/settings/pos` with **any** client ID and secret. The page shows
    "Connected to: Recorded Toast week (Nov 9-15, 2026)".
 3. On **Import sales history**, import **2026-11-09 to 2026-11-15**: 367 orders, 743 items.
@@ -521,16 +521,16 @@ real Toast logins, so use it by default while developing.
 
 ### Recording a new week
 
-`scripts/record_toast_fixtures.py` records the menu and a week of orders using
+`backend/scripts/record_toast_fixtures.py` records the menu and a week of orders using
 `TOAST_CLIENT_ID`, `TOAST_CLIENT_SECRET` and `TOAST_RESTAURANT_GUID` from `.env`. When the app
 in your local database is connected with the same client ID, it reuses the app's saved token
-(no login) and saves any new one back; otherwise it logs in once. `scripts/pull_toast_sales.py`
+(no login) and saves any new one back; otherwise it logs in once. `backend/scripts/pull_toast_sales.py`
 works the same way:
 
 ```bash
 cd backend
-python ../scripts/record_toast_fixtures.py                     # last full Monday-Sunday week
-python ../scripts/record_toast_fixtures.py --start 2026-11-02 --force
+python scripts/record_toast_fixtures.py                     # last full Monday-Sunday week
+python scripts/record_toast_fixtures.py --start 2026-11-02 --force
 ```
 
 It keeps only allow-listed fields (`integrations/pos/toast/recording.py`), replaces the restaurant

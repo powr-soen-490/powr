@@ -2,7 +2,7 @@
 # AI contribution: 50% or more AI-generated
 name: deploy-staging
 
-# Render deploys the backend after CI passes (render.yaml: autoDeployTrigger: checksPass) and
+# Render deploys the backend after CI passes (infra/render.yaml: autoDeployTrigger: checksPass) and
 # Vercel deploys the frontend from its Git integration. This workflow waits for the new backend
 # to go live, smoke-tests it and records the outcome in the matching GitHub Release.
 # It uses no stored secrets: STAGING_API_URL and STAGING_APP_URL are repository variables.

@@ -215,7 +215,7 @@ when `ENVIRONMENT=production`.
 Each menu is the real menu of one restaurant from the MIT-licensed
 [New York Restaurant Menus and Details](https://www.kaggle.com/datasets/anoopjohny/new-york-restaurant-menus-and-details)
 dataset (allmenus.com, 2024). The cleaned extract is `backend/app/integrations/pos/data/mock_menu_items.csv`;
-rebuild it with `scripts/build_mock_menu_dataset.py` (steps in its docstring).
+rebuild it with `backend/scripts/build_mock_menu_dataset.py` (steps in its docstring).
 
 ### POS credential encryption
 
@@ -243,12 +243,12 @@ replaces the credentials like a reconnect: it forgets the old token and clears
 exclude secrets, tokens and the token's expiry.
 
 ### E2E Tests
-To run the end-to-end tests, from the root directory (the first three commands are needed once):
+To run the end-to-end tests, from the `e2e/` directory (the first three commands are needed once):
 ```bash
 npm ci
-npm ci --prefix frontend
+npm ci --prefix ../frontend
 npx playwright install --with-deps chromium
-npm run test:e2e
+npm test
 ```
 Before running them, start PostgreSQL (`docker compose up`, or your local PostgreSQL) and
 activate `backend/.venv` in the same terminal; Docker users need it too (see
@@ -286,7 +286,7 @@ need.
 | `ruff check .` | Lints for bugs, unused code, import order and complexity limits |
 | `ruff format --check .` | Checks formatting (`ruff format .` fixes it) |
 | `mypy` | Checks type hints in strict mode |
-| `python ../scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](AGENTS.md)) |
+| `python ../.github/scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](AGENTS.md)) |
 
 Tests are split into `tests/unit/` (no database needed) and `tests/integration/` (real
 PostgreSQL). Each integration test creates its own empty database and deletes it afterwards,
@@ -400,21 +400,31 @@ environment, and turn on a staging flag only after its page and API are ready to
 ### Project layout
 
 ```
+.github/                   Everything GitHub runs
+├── workflows/             CI, Playwright, commitlint, dependency scan, staging deploy, release
+├── scripts/               check_headers.py (AI declaration check), report_vulnerabilities.py
+├── release-please/        Release configuration, manifest and version
+├── ISSUE_TEMPLATE/        Issue templates
+├── codecov.yml            Coverage targets
+└── commitlint.json        Commit message rules
 backend/
 ├── app/
 │   ├── main.py            Application entry point (create_app factory)
 │   ├── core/              Settings, database sessions, logging
-│   ├── api/               App-wide endpoints such as /health
+│   ├── api/               HTTP endpoints
+│   ├── integrations/      PosAdapter interface and one package per POS (toast/)
 │   └── modules/           Business features, one package each (pos, forecasting, ...)
-├── db/01_init.sql         Initial schema, applied by Docker on first database start
+├── db/                    SQL schema scripts, applied on start
+├── dev_data/              Recorded Toast week used by TOAST_USE_RECORDED_DATA
+├── scripts/               Toast pull and recording scripts, mock menu builder
 ├── tests/                 unit/ and integration/ tests
 ├── requirements.txt       Runtime dependencies (pinned)
 ├── requirements-dev.txt   Runtime + test and lint tools
-└── pyproject.toml         Ruff and mypy configuration
-frontend/                  React + TypeScript app
-e2e/                       Playwright end-to-end tests
-scripts/check_headers.py   Source-File AI Declaration check
-scripts/report_vulnerabilities.py   Dependency scan; opens issues on its daily run
+└── pyproject.toml         Ruff, mypy and pytest configuration
+frontend/                  React + TypeScript app (tests next to their code in src/)
+e2e/                       Playwright end-to-end tests and their package.json
+infra/                     render.yaml (Render Blueprint), open_staging.py
+docs/                      Toast integration, deployment, design files, legal (see docs/README.md)
 docker-compose.yml         Local PostgreSQL + pgAdmin + backend + frontend
 ```
 
@@ -554,7 +564,7 @@ the pull request that fixes it. An issue closed while the package is still vulne
 the next run.
 
 **Accepting a risk.** Add the Python advisory to `IGNORED_PIP_VULNS` in
-[scripts/report_vulnerabilities.py](scripts/report_vulnerabilities.py). npm findings have no ignore list, so
+[.github/scripts/report_vulnerabilities.py](.github/scripts/report_vulnerabilities.py). npm findings have no ignore list, so
 they need a fix or an npm `overrides` entry.
 
 **Changing the threshold.** Set `MIN_SEVERITY` in the same script.
@@ -563,7 +573,7 @@ To scan locally without creating issues, run this from the repository root (need
 
 ```
 pip install pip-audit
-python scripts/report_vulnerabilities.py
+python .github/scripts/report_vulnerabilities.py
 ```
 
 ## Deployment
@@ -580,10 +590,10 @@ Render deploys the backend once CI passes and applies the database scripts on st
 frontend and proxies `/api/*` to Render. The free tiers sleep when idle, so the first request after a pause
 can take about a minute.
 
-Run `python scripts/open_staging.py` to open the staging app, `/health` and the Neon console in your browser.
+Run `python infra/open_staging.py` to open the staging app, `/health` and the Neon console in your browser.
 
 The deployment diagram, secrets, rollback steps and release strategy are in
-[docs/deployment.md](docs/deployment.md), also published on the wiki as
+[docs/operations/deployment.md](docs/operations/deployment.md), also published on the wiki as
 [Deployment Plan and Infrastructure](https://github.com/powr-soen-490/powr/wiki/Deployment-Plan-and-Infrastructure).
 
 ## Contributing

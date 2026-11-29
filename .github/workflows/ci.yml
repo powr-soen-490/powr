@@ -69,7 +69,7 @@ jobs:
         run: mypy
 
       - name: Check Source-File AI Declarations
-        run: python scripts/check_headers.py
+        run: python .github/scripts/check_headers.py
 
   frontend-tests:
     name: frontend-tests
