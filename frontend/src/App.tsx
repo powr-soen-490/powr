@@ -24,11 +24,11 @@ import { Forecast } from './pages/Forecast'
 import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
-import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import ToastSettingsPage from './pages/ToastSettingsPage'
+import { LoginPage } from './pages/LoginPage'
+import { SignupPage } from './pages/SignupPage'
+import { ToastSettingsPage } from './pages/ToastSettingsPage'
 
-function Dashboard({ user, onLoggedOut }: { user?: AuthUser; onLoggedOut?: () => void }) {
+function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => void }) {
   // A link can ask to open a given page first (see DashboardLinkState). It only sets the
   // starting page, so moving around afterwards works as usual.
   const opening = readDashboardLinkState(useLocation().state)
@@ -134,7 +134,6 @@ function App() {
           )
         }
       />
-      <Route path="/mockup" element={<Dashboard />} />
       <Route
         path="/settings/pos"
         element={

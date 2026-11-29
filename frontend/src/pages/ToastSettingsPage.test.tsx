@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { SALES_IMPORT_LINK } from '../layout/navigation'
-import ToastSettingsPage from './ToastSettingsPage'
+import { ToastSettingsPage } from './ToastSettingsPage'
 
 const owner = { user_id: 'user', restaurant_id: 'restaurant', email: 'owner@example.com', role: 'owner' }
 const metadata = { id: 'credential', pos_name: 'TOAST', client_id: 'saved-client', needs_reconnect: false }

@@ -5,13 +5,13 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { AuthError, login, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
-import { validateEmail, validatePassword } from './validation'
+import { validateEmail, validatePassword } from '../lib/validation'
 
 interface LoginPageProps {
   onLoggedIn: (user: AuthUser) => void
 }
 
-function LoginPage({ onLoggedIn }: LoginPageProps) {
+export function LoginPage({ onLoggedIn }: LoginPageProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -96,5 +96,3 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
     </AuthLayout>
   )
 }
-
-export default LoginPage

@@ -46,7 +46,7 @@ describe('App session restore', () => {
     // A restored user is sent away from /login instead of seeing the form.
     expect(await screen.findByRole('navigation')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull()
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', { credentials: 'include' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', { method: 'GET', credentials: 'include' })
   })
 
   it('redirects to /login when there is no valid session', async () => {

@@ -6,6 +6,7 @@ import { PageHeader } from '../layout/PageHeader'
 import { Segmented } from '../components/Segmented'
 import { SummaryCard } from '../components/SummaryCard'
 import type { PageId } from '../layout/navigation'
+import './Home.css'
 
 type Task = {
   title: string
@@ -45,8 +46,6 @@ const TASKS: Task[] = [
   },
 ]
 
-const TONE_BG = { info: 'var(--color-primary-light)', warning: 'var(--color-warning-bg)', error: 'var(--color-error-bg)' }
-
 const ORDERED_VS_USED = [
   { week: 'Sep 14', ordered: 118, used: 92 },
   { week: 'Sep 21', ordered: 112, used: 94 },
@@ -79,7 +78,7 @@ const NEXT_ORDERS = [
 function OrderedVsUsedChart() {
   const scale = 1.2
   return (
-    <svg viewBox="0 0 520 200" style={{ width: '100%', height: 200 }} role="img" aria-label="Kilograms ordered versus actually used per week; the gap shrinks from 26 kg to 3 kg">
+    <svg viewBox="0 0 520 200" className="home-chart" role="img" aria-label="Kilograms ordered versus actually used per week; the gap shrinks from 26 kg to 3 kg">
       <line x1="10" y1="170" x2="510" y2="170" stroke="var(--color-border)" />
       {ORDERED_VS_USED.map((w, i) => {
         const x = 40 + i * 120
@@ -99,15 +98,15 @@ function OrderedVsUsedChart() {
 function OverOrderedList() {
   const maxKg = Math.max(...OVER_ORDERED.map((item) => item.kg))
   return (
-    <div className="stack" style={{ gap: 14 }}>
+    <div className="stack home-over-ordered">
       {OVER_ORDERED.map((item) => (
-        <div key={item.ingredient} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 52px 52px', alignItems: 'center', gap: 12 }}>
+        <div key={item.ingredient} className="home-over-ordered-row">
           <span>{item.ingredient}</span>
-          <div className="progress" style={{ height: 12 }} role="img" aria-label={`${item.kg} kg over-ordered`}>
+          <div className="progress" role="img" aria-label={`${item.kg} kg over-ordered`}>
             <div style={{ width: `${(item.kg / maxKg) * 100}%` }} />
           </div>
-          <span style={{ textAlign: 'right', fontWeight: 600 }}>{item.kg} kg</span>
-          <span className="label" style={{ textAlign: 'right' }}>${item.cost}</span>
+          <span className="home-amount">{item.kg} kg</span>
+          <span className="label home-cost">${item.cost}</span>
         </div>
       ))}
     </div>
@@ -129,17 +128,17 @@ export function Home({
 
       {visibleTasks.length > 0 && (
         <section className="stack">
-          <h2 style={{ margin: 0 }}>Needs attention</h2>
-          <div className="card" style={{ padding: 0 }}>
+          <h2 className="home-section-title">Needs attention</h2>
+          <div className="card home-tasks">
             {visibleTasks.map((task, i) => (
               <div
                 key={task.title}
-                style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderTop: i === 0 ? 'none' : '1px solid var(--color-divider)', flexWrap: 'wrap' }}
+                className="home-task"
               >
-                <div style={{ width: 40, height: 40, borderRadius: 8, background: TONE_BG[task.tone], display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <div className={`home-task-icon ${task.tone}`}>
                   {task.icon}
                 </div>
-                <div style={{ flex: '1 1 260px' }}>
+                <div className="home-task-text">
                   <strong>{task.title}</strong>
                   <div className="label">{task.detail}</div>
                 </div>
@@ -151,8 +150,8 @@ export function Home({
       )}
 
       <section className="stack">
-        <div className="header" style={{ alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>How POWR is doing</h2>
+        <div className="header home-header">
+          <h2 className="home-section-title">How POWR is doing</h2>
           <Segmented options={['Week', 'Month', 'Year']} value="Month" />
         </div>
         <div className="grid-4">
@@ -164,24 +163,24 @@ export function Home({
       </section>
 
       <div className="row">
-        <div className="card" style={{ flex: '1 1 440px' }}>
-          <h2 style={{ marginBottom: 4 }}>Ordered vs actually used</h2>
-          <div className="label" style={{ marginBottom: 8 }}>Kilograms per week · the gap is food you over-ordered</div>
+        <div className="card home-half">
+          <h2 className="home-card-title">Ordered vs actually used</h2>
+          <div className="label home-card-caption">Kilograms per week · the gap is food you over-ordered</div>
           <OrderedVsUsedChart />
           <div className="label">
-            <span style={{ color: 'var(--color-chart-light)' }}>■</span> Ordered &nbsp;&nbsp;
-            <span style={{ color: 'var(--color-primary)' }}>■</span> Used
+            <span className="home-legend-ordered">■</span> Ordered &nbsp;&nbsp;
+            <span className="home-legend-used">■</span> Used
           </div>
         </div>
-        <div className="card" style={{ flex: '1 1 440px' }}>
-          <h2 style={{ marginBottom: 4 }}>Most over-ordered ingredients</h2>
-          <div className="label" style={{ marginBottom: 16 }}>Last month · bought but not used</div>
+        <div className="card home-half">
+          <h2 className="home-card-title">Most over-ordered ingredients</h2>
+          <div className="label home-card-caption spaced">Last month · bought but not used</div>
           <OverOrderedList />
         </div>
       </div>
 
       <div className="row">
-        <div className="card" style={{ flex: '3 1 520px' }}>
+        <div className="card home-wide">
           <h2>Menu item sales trends</h2>
           <table>
             <thead><tr><th>Dish</th><th>Sold this month</th><th>vs last month</th><th>Main ingredients</th></tr></thead>
@@ -193,7 +192,7 @@ export function Home({
                     <td>{dish.name}</td>
                     <td>{dish.units}</td>
                     <td className={isDown ? 'down' : 'up'}>{isDown ? '↓' : '↑'} {dish.change}</td>
-                    <td><span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dish.ingredients.map((ing) => <span key={ing} className="tag">{ing}</span>)}</span></td>
+                    <td><span className="home-tags">{dish.ingredients.map((ing) => <span key={ing} className="tag">{ing}</span>)}</span></td>
                   </tr>
                 )
               })}
@@ -202,7 +201,7 @@ export function Home({
         </div>
 
         {enabledPages.has('orders') && (
-          <div className="card" style={{ flex: '2 1 340px' }}>
+          <div className="card home-narrow">
             <h2>Next orders</h2>
             <table>
               <thead><tr><th>Vendor</th><th>Delivery</th><th>Status</th><th>Total</th></tr></thead>
@@ -217,7 +216,7 @@ export function Home({
                 ))}
               </tbody>
             </table>
-            <button className="link" style={{ marginTop: 12 }} onClick={() => onNavigate('orders')}>Go to recommended orders →</button>
+            <button className="link home-link" onClick={() => onNavigate('orders')}>Go to recommended orders →</button>
           </div>
         )}
       </div>

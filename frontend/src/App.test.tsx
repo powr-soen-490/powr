@@ -20,10 +20,27 @@ function makeFlags(enabled: PageFlag[] = []) {
   )
 }
 
+const SIGNED_IN_OWNER = {
+  user_id: 'user-1',
+  restaurant_id: 'restaurant-1',
+  restaurant_name: 'Mykonos Grill',
+  email: 'john@example.com',
+  role: 'owner',
+}
+
+// The session check answers with a signed-in owner; every other request is refused, so the
+// pages show their own empty or error states.
+function fakeBackend(input: RequestInfo | URL): Promise<Response> {
+  if (String(input).endsWith('/api/auth/me')) {
+    return Promise.resolve(Response.json(SIGNED_IN_OWNER))
+  }
+  return Promise.resolve(new Response(null, { status: 401 }))
+}
+
 // state is what a link sent along, e.g. SALES_IMPORT_LINK from the Toast connection page.
 function renderDashboard(state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: '/mockup', state }]}>
+    <MemoryRouter initialEntries={[{ pathname: '/', state }]}>
       <App />
     </MemoryRouter>,
   )
@@ -31,10 +48,7 @@ function renderDashboard(state?: unknown) {
 
 describe('feature-flagged dashboard', () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
-    )
+    vi.stubGlobal('fetch', vi.fn(fakeBackend))
     flagHooks.useFlags.mockReturnValue(makeFlags(PAGE_FLAG_NAMES))
     flagHooks.useFlagsmithLoading.mockReturnValue({ isLoading: false, error: null })
   })

@@ -1,0 +1,22 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Styles of the Recommended Orders page that the shared classes in styles/global.css don't cover. */
+
+.orders-vendors { width: 240px; flex: none; }
+.orders-vendors-summary { background: var(--color-bg); }
+.orders-vendor { cursor: pointer; }
+.orders-below-minimum { color: var(--color-warning); }
+
+.orders-vendor-card { padding: 0; overflow: hidden; }
+.orders-vendor-head { padding: 16px 20px; border-bottom: 1px solid var(--color-divider); }
+.orders-vendor-title { font-size: 20px; margin-bottom: 4px; }
+.orders-table-wrap { padding: 0 12px; }
+.orders-number { text-align: right; }
+.orders-total-label { text-align: right; font-weight: 600; }
+.orders-total { text-align: right; font-size: 20px; font-weight: 600; }
+.orders-footer { align-items: center; padding: 14px 20px; }
+.orders-alert { padding: 8px 12px; }
+
+.orders-selected { flex: 1 1 560px; min-width: 0; }
+.orders-ingredients-footer { margin-top: 16px; align-items: center; }
