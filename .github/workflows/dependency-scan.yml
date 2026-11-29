@@ -48,4 +48,4 @@ jobs:
       - name: Scan dependencies
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/report_vulnerabilities.py ${{ github.event_name != 'pull_request' && '--open-issues' || '' }}
+        run: python .github/scripts/report_vulnerabilities.py ${{ github.event_name != 'pull_request' && '--open-issues' || '' }}

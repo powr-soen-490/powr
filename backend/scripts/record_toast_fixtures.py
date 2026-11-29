@@ -7,10 +7,10 @@ Uses at most one Toast login, and none when the app is connected with the same c
 (it then reuses the app's saved token). Needs TOAST_CLIENT_ID, TOAST_CLIENT_SECRET and
 TOAST_RESTAURANT_GUID in the repository's .env. From backend/:
 
-    python ../scripts/record_toast_fixtures.py                     # last full Monday-Sunday
-    python ../scripts/record_toast_fixtures.py --start 2026-11-02  # 7 days from that date
+    python scripts/record_toast_fixtures.py                     # last full Monday-Sunday
+    python scripts/record_toast_fixtures.py --start 2026-11-02  # 7 days from that date
 
-The files go to backend/tests/fixtures/toast_week/. The repository is public, so read them
+The files go to backend/dev_data/toast_week/. The repository is public, so read them
 before committing them.
 """
 
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.core.config import get_settings  # noqa: E402
@@ -42,7 +42,7 @@ from app.integrations.pos.toast.recording import (  # noqa: E402
 from app.integrations.pos.toast.token_store import ToastTokenStore  # noqa: E402
 from app.modules.pos.toast_tokens import script_token_store  # noqa: E402
 
-DEFAULT_OUT_DIR = REPO_ROOT / "backend" / "tests" / "fixtures" / "toast_week"
+DEFAULT_OUT_DIR = REPO_ROOT / "backend" / "dev_data" / "toast_week"
 # Only used to count sale lines in the summary; nothing is saved to the database.
 SUMMARY_CONNECTION = PosConnection(
     id=UUID("00000000-0000-0000-0000-000000000001"),

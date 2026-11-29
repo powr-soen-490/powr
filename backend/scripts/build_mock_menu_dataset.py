@@ -21,9 +21,7 @@ from collections import Counter
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-OUTPUT = (
-    Path(__file__).resolve().parents[1] / "backend/app/integrations/pos/data/mock_menu_items.csv"
-)
+OUTPUT = Path(__file__).resolve().parents[1] / "app/integrations/pos/data/mock_menu_items.csv"
 MIN_ITEMS, MAX_ITEMS = 25, 100  # per restaurant
 # Below MIN_PRICE are add-ons and canned drinks; above MAX_PRICE, catering trays.
 MIN_PRICE, MAX_PRICE = Decimal("3"), Decimal("200")

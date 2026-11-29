@@ -43,3 +43,8 @@ files = ["app", "tests"]
 strict = true
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]

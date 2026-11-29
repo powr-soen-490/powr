@@ -17,7 +17,7 @@ from app.integrations.pos.toast.token_store import ToastTokenStore
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "toast"
 # A real week of Toast data (Nov 9-15, 2026), scrubbed by scripts/record_toast_fixtures.py.
-RECORDED_WEEK_DIR = Path(__file__).parents[1] / "fixtures" / "toast_week"
+RECORDED_WEEK_DIR = Path(__file__).parents[2] / "dev_data" / "toast_week"
 BASE_URL = "https://toast.test"
 RESTAURANT_GUID = "restaurant-guid-1"
 CLIENT_SECRET = "test-client-secret"

@@ -272,7 +272,7 @@ def test_requires_authentication(client: TestClient, path: str) -> None:
 def test_pull_script_filters_sales_and_uses_usd(
     toast: FakeToast, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path = Path(__file__).resolve().parents[3] / "scripts" / "pull_toast_sales.py"
+    path = Path(__file__).resolve().parents[2] / "scripts" / "pull_toast_sales.py"
     spec = importlib.util.spec_from_file_location("pull_toast_sales_test", path)
     assert spec is not None and spec.loader is not None
     script = importlib.util.module_from_spec(spec)
