@@ -504,7 +504,7 @@ Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
 1. Set `TOAST_USE_RECORDED_DATA=true` in `.env` and recreate the backend
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database
    existed before #53, add the new tables first; see
-   [Run the backend](../../README.md#option-a-with-docker) in the README.
+   [Run the backend](../development/setup.md#option-a-with-docker) in the setup guide.
 2. Connect Toast on `/settings/pos` with **any** client ID and secret. The page shows
    "Connected to: Recorded Toast week (Nov 9-15, 2026)".
 3. On **Import sales history**, import **2026-11-09 to 2026-11-15**: 367 orders, 743 items.

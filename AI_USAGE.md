@@ -8,11 +8,11 @@ The course encourages AI use as long as it is acknowledged. This file records wh
 
 | Tool | How we used it | Evidence |
 |---|---|---|
-| **Claude** (Anthropic), mostly through Claude Code | Main coding assistant: backend (FastAPI, SQL, Toast integration), frontend pages, tests, CI workflows, scripts. Also used to draft documentation (release notes, wiki pages, READMEs). | [`CLAUDE.md`](CLAUDE.md) gives Claude the project's architecture rules. PRs [#16](https://github.com/powr-soen-490/powr/pull/16), [#147](https://github.com/powr-soen-490/powr/pull/147), [#179](https://github.com/powr-soen-490/powr/pull/179) name it. The Release 1 notes end with an AI acknowledgement. |
+| **Claude** (Anthropic), mostly through Claude Code | Main coding assistant: backend (FastAPI, SQL, Toast integration), frontend pages, tests, CI workflows, scripts. Also used to draft documentation (release notes, wiki pages, READMEs). | [`AGENTS.md`](AGENTS.md) (which `CLAUDE.md` imports) gives Claude the project's architecture rules. PRs [#16](https://github.com/powr-soen-490/powr/pull/16), [#147](https://github.com/powr-soen-490/powr/pull/147), [#179](https://github.com/powr-soen-490/powr/pull/179) name it. The Release 1 notes end with an AI acknowledgement. |
 | **GitHub Copilot** | Code suggestions accepted during the staging deployment and feature-flag work | 6 commits carry `Co-authored-by: Copilot`, in the work for [PR #141](https://github.com/powr-soen-490/powr/pull/141) (staging deployment) and [PR #145](https://github.com/powr-soen-490/powr/pull/145) (Flagsmith feature toggles) |
 | **AI writing assistant** | Repolishing the text of the brand identity proposal | [`docs/design/brand/`](docs/design/brand/) |
 
-Any AI agent working in the repository must follow [`AGENTS.md`](AGENTS.md) (the declaration policy) and [`CLAUDE.md`](CLAUDE.md) (architecture and coding rules).
+Any AI agent working in the repository must follow [`AGENTS.md`](AGENTS.md): the architecture and coding rules and the declaration policy. `CLAUDE.md` only imports it.
 
 ## 2. How we declare AI use
 
@@ -32,7 +32,7 @@ We declare AI use at three levels, so a reader can always tell what was AI-assis
 | Below 50% AI-generated | 3 (`playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) |
 | No substantial AI-generated code | 2 (`frontend/eslint.config.js`, `frontend/tests/example.test.js`) |
 
-Since then, the repository layout cleanup ([#198](https://github.com/powr-soen-490/powr/pull/198)) moved some of these files and deleted the placeholder test `example.test.js`. Today: 177 files at "50% or more", 3 at "Below 50%" (`e2e/playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) and 1 at "No substantial" (`frontend/eslint.config.js`).
+Since then, the repository layout cleanup ([#198](https://github.com/powr-soen-490/powr/pull/198)) moved some of these files and deleted the placeholder test `example.test.js`. Today: 177 files at "50% or more", 3 at "Below 50%" (`e2e/playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) and 1 at "No substantial" (`frontend/eslint.config.js`). After the second clean-up step of [#194](https://github.com/powr-soen-490/powr/issues/194), `playwright.yml` became a job of `ci.yml` (declared "50% or more"), so there are 200 files at "50% or more", 2 at "Below 50%" and 1 at "No substantial".
 
 **Gaps we know about:** PRs [#11](https://github.com/powr-soen-490/powr/pull/11), [#13](https://github.com/powr-soen-490/powr/pull/13), [#14](https://github.com/powr-soen-490/powr/pull/14) and [#159](https://github.com/powr-soen-490/powr/pull/159) have no AI declaration section. Their authors are adding one. From Release 2, a PR without a declaration is not approved.
 
@@ -74,7 +74,7 @@ AI output was never merged on trust. Every AI-assisted change went through the s
    - Playwright drives the real frontend and backend through sign-up, logout (checking the session is gone on the server) and login.
 2. **CI on every pull request:** Ruff lint and format, strict mypy, ESLint, the TypeScript compiler, Vitest, pytest with Codecov (80% target), Playwright, commitlint, the declaration check, and dependency scanning. AI code that doesn't type-check or breaks a test can't be merged.
 3. **Human code review:** every feature PR needs an approval. 21 of the 23 Release 1 feature and fix PRs had a substantive review. Reviewers often ran the tests locally or attached screenshots ([#129](https://github.com/powr-soen-490/powr/pull/129), [#131](https://github.com/powr-soen-490/powr/pull/131), [#144](https://github.com/powr-soen-490/powr/pull/144), [#146](https://github.com/powr-soen-490/powr/pull/146), [#153](https://github.com/powr-soen-490/powr/pull/153), [#168](https://github.com/powr-soen-490/powr/pull/168)), and checked the work against the story's acceptance criteria ([#133](https://github.com/powr-soen-490/powr/pull/133), [#167](https://github.com/powr-soen-490/powr/pull/167)).
-4. **Project rules given to the AI:** [`CLAUDE.md`](CLAUDE.md) tells the assistant the architecture rules (layering, restaurant scoping, token reuse, no raw POS payloads outside the adapter, `Decimal` for money, UTC timestamps), so its output starts closer to our standards.
+4. **Project rules given to the AI:** [`AGENTS.md`](AGENTS.md), imported by `CLAUDE.md`, tells the assistant the architecture rules (layering, restaurant scoping, token reuse, no raw POS payloads outside the adapter, `Decimal` for money, UTC timestamps), so its output starts closer to our standards.
 5. **Stakeholder demo:** each story was demoed on staging to the stakeholder, who signed off on Nov 17, 2026.
 
 ## 5. Problems found in AI-generated code and how we fixed them
@@ -87,7 +87,7 @@ AI output was never merged on trust. Every AI-assisted change went through the s
 | [#129](https://github.com/powr-soen-490/powr/pull/129)–[#131](https://github.com/powr-soen-490/powr/pull/131) auth (50% or more) | No database check that emails are stored lower-case, no logging on login, session IDs sent to the database without validation | Code review | Email `CHECK` constraint, login logging, session IDs parsed as UUIDs ([8aed59a](https://github.com/powr-soen-490/powr/commit/8aed59a)) |
 | [#16](https://github.com/powr-soen-490/powr/pull/16) project structure (Claude) | Moving pytest to `requirements-dev.txt` would have broken CI | Code review | CI updated before merge |
 | [#144](https://github.com/powr-soen-490/powr/pull/144) credential vault (50% or more) | The reviewer asked for `pos_credentials` to be scoped by `restaurant_id`, a `TIMESTAMPTZ` expiry, and clearing the old token when credentials change. **The PR was merged without these changes.** | Code review, then the Release 1 grading | The expiry was later changed to `TIMESTAMPTZ`. **Restaurant scoping is still open** and is the first security fix of Release 2 |
-| Several routers (Release 1 grading) | AI-generated route handlers ran SQL directly and some functions grew past 100 lines, breaking the layering rule in `CLAUDE.md` | Release 1 code-quality grading | Planned for Release 2: move SQL into repositories and split long functions |
+| Several routers (Release 1 grading) | AI-generated route handlers ran SQL directly and some functions grew past 100 lines, breaking the layering rule in `AGENTS.md` | Release 1 code-quality grading | Auth SQL moved into `modules/auth` in #194; splitting long functions is still planned |
 
 **What we learned:**
 - AI-generated code passes its own tests easily. The bugs above were found by **people reading the code**, so review stays mandatory.
@@ -98,5 +98,5 @@ AI output was never merged on trust. Every AI-assisted change went through the s
 ## 6. Rules for Release 2
 - Every PR has an AI declaration listing the AI-assisted files; no approval without one.
 - Reviewers check AI-written tests reach the code they claim to test.
-- New business rules go into `CLAUDE.md` so the assistant follows them.
+- New business rules go into `AGENTS.md` so every assistant follows them.
 - This file is updated at the end of each release with the new features, checks and problems.

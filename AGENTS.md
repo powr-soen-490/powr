@@ -3,6 +3,93 @@
 
 # Repository Instructions
 
+The single source of the project rules for every contributor and AI agent. `CLAUDE.md` only
+imports this file.
+
+## Project
+
+Ingredient demand forecasting for independent restaurants. powr imports sales from the
+restaurant's POS (Toast first), converts menu-item sales into ingredient usage through recipes,
+forecasts demand, and recommends supplier orders that the kitchen manager reviews and approves.
+
+- Backend: Python 3.12, FastAPI, synchronous SQLAlchemy 2.0, PostgreSQL 16
+- Frontend: React + TypeScript (Vite)
+- Tooling: Ruff (lint + format), mypy (strict), pytest, Vitest, Playwright, GitHub Actions
+
+Setup and run instructions: `README.md` and `docs/development/`.
+
+## Repository layout
+
+```
+backend/
+  app/
+    main.py            FastAPI application entry point (uvicorn app.main:app)
+    core/              settings, database, auth dependencies, security, logging
+    api/               routers without a module of their own: auth.py, health.py, and pos/
+                       (credentials, toast, toast_connection, toast_import)
+    schemas/           Pydantic request and response models, one file per area
+    integrations/      provider-independent contracts with external systems
+      pos/             PosAdapter interface and internal POS models; <provider>/ per POS
+    modules/           one package per business area: service.py, repository.py and,
+                       for newer modules, their own router.py
+      auth/            owner sign-up and login
+      invites/         kitchen-manager invites (router, service, repository)
+      pos/             POS credentials, connection, Toast token reuse, sales import
+      forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still
+                       to be decided, see #194)
+  db/                  SQL schema scripts, applied in name order on every start (safe to repeat)
+  dev_data/            recorded Toast week for TOAST_USE_RECORDED_DATA
+  scripts/             Toast pull/recording scripts, mock menu builder
+  tests/               unit/ (no database) and integration/ (real PostgreSQL), each with a
+                       conftest.py for its shared fixtures
+frontend/src/          api/ (client.ts + one file per area), pages/, components/, layout/,
+                       lib/, styles/; tests next to their code
+e2e/                   Playwright tests and their package.json
+infra/                 deployment config (render.yaml), open_staging.py
+docs/                  development/, integrations/, operations/, design/, legal/, retrospectives/
+.github/               workflows/ (one ci.yml for every check), scripts/, issue templates,
+                       release-please/, codecov.yml, commitlint.json
+docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
+```
+
+## Architecture rules
+
+- Modular monolith: one deployable backend, organised by business area under `app/modules/`.
+- Layers: router -> `service.py` -> `repository.py`. Routers hold no business logic or SQL;
+  services never import FastAPI.
+- Modules call each other only through services, never another module's repository.
+- Every restaurant-owned table has a `restaurant_id`, and every query filters by it.
+- Toast: never log in per request; reuse the saved token. The rules are in
+  `docs/integrations/toast.md`, section "Toast Logins and the Saved Token".
+- Raw POS payloads never leave `integrations/pos/<provider>/`; adapters return the internal
+  models in `integrations/pos/models.py`.
+- Configuration comes from environment variables only. Never commit `.env` or secrets.
+- Timestamps are timezone-aware (UTC); money and quantities use `Decimal`/`NUMERIC`, never floats.
+- Primary keys are UUIDs.
+
+## Commands
+
+From `backend/`:
+
+```
+pip install -r requirements-dev.txt
+ruff check . && ruff format --check .
+mypy
+pytest
+```
+
+From `frontend/`: `npm ci`, `npm run lint`, `npx tsc -b`, `npm test`. From `e2e/`: `npm test`.
+From the root: `python .github/scripts/check_headers.py`.
+
+## Conventions
+
+- Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
+  function. Keep files under 500 lines.
+- Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.
+- Commits: Conventional Commits (`feat(backend): ...`, `fix: ...`); releases depend on it.
+- Default branch is `master`; all changes go through a reviewed pull request.
+- Every applicable source file carries a Source-File AI Declaration (next section).
+
 ## Source-File AI Declaration
 
 Every AI agent must maintain an AI-contribution declaration in each applicable source file to which it adds substantive content. Treat this as a completion requirement: work is not finished until every applicable file created or substantively modified by the agent has a valid declaration.
@@ -103,14 +190,3 @@ _Avoid_: AI edit, automated change
 **AI-contribution level**:
 One of the three approved descriptions of how much substantive content in the resulting file was generated by any AI.
 _Avoid_: AI score, authorship percentage
-
-## Toast API Calls
-
-Toast recommends requesting a new access token (logging in) at most twice per hour, and one or two times a day. It is a recommendation, not an automatic block, but Toast may cut off API access for integrations that ignore it. powr follows it by saving the access token and reusing it everywhere:
-
-- Never log in to Toast per request. Build Toast adapters with `saved_toast_adapter` in `backend/app/modules/pos/toast_tokens.py`, or give `ToastClient`/`ToastAdapter` a token store; scripts use `script_token_store`.
-- Call `authenticate()` or `ensure_token()`, never `login()`. They log in only when there is no usable token: it expired, or Toast answered 401.
-- Read data powr already imported from the database instead of calling Toast when you can.
-- Tests use fake or recorded Toast responses and never call the real Toast API. Develop with `TOAST_USE_RECORDED_DATA=true`, which makes no real logins.
-
-Details: `docs/integrations/toast.md`, section "Toast Logins and the Saved Token".
