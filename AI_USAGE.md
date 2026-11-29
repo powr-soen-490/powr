@@ -22,7 +22,7 @@ We declare AI use at three levels, so a reader can always tell what was AI-assis
 2. **Every feature or fix pull request** has an "AI declaration" section with the level and the list of AI-assisted files.
 3. **Commits** acknowledge AI use in the message.
 
-[`scripts/check_headers.py`](scripts/check_headers.py) runs in CI and fails the build when a source file has no header or an invalid level, so a missing declaration can't be merged.
+[`.github/scripts/check_headers.py`](.github/scripts/check_headers.py) runs in CI and fails the build when a source file has no header or an invalid level, so a missing declaration can't be merged.
 
 **Declared levels at the end of Release 1** (files on `master` with a header):
 
@@ -31,6 +31,8 @@ We declare AI use at three levels, so a reader can always tell what was AI-assis
 | 50% or more AI-generated | 176 |
 | Below 50% AI-generated | 3 (`playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) |
 | No substantial AI-generated code | 2 (`frontend/eslint.config.js`, `frontend/tests/example.test.js`) |
+
+Since then, the repository layout cleanup ([#198](https://github.com/powr-soen-490/powr/pull/198)) moved some of these files and deleted the placeholder test `example.test.js`. Today: 177 files at "50% or more", 3 at "Below 50%" (`e2e/playwright.config.ts`, `frontend/vite.config.ts`, `.github/workflows/playwright.yml`) and 1 at "No substantial" (`frontend/eslint.config.js`).
 
 **Gaps we know about:** PRs [#11](https://github.com/powr-soen-490/powr/pull/11), [#13](https://github.com/powr-soen-490/powr/pull/13), [#14](https://github.com/powr-soen-490/powr/pull/14) and [#159](https://github.com/powr-soen-490/powr/pull/159) have no AI declaration section. Their authors are adding one. From Release 2, a PR without a declaration is not approved.
 
@@ -91,7 +93,7 @@ AI output was never merged on trust. Every AI-assisted change went through the s
 - AI-generated code passes its own tests easily. The bugs above were found by **people reading the code**, so review stays mandatory.
 - AI-written tests need extra care: a test can look complete and still not test anything (#159, #177). Reviewers must check that each test actually reaches the code it names.
 - A requested change must be made or answered before approval (#144). The AI won't flag a security gap that a reviewer already pointed out.
-- Business rules (voids, business days, Toast login limits) came from the team, the stakeholder and Toast's documentation, not from the AI. The void rule was wrong twice (#147, #159) until reviewers caught it; it is now written down as one rule in [`docs/toast-integration.md`](docs/toast-integration.md#voids-and-refunds) (voided: stored but not counted; refunded: counted, because the food was made).
+- Business rules (voids, business days, Toast login limits) came from the team, the stakeholder and Toast's documentation, not from the AI. The void rule was wrong twice (#147, #159) until reviewers caught it; it is now written down as one rule in [`docs/integrations/toast.md`](docs/integrations/toast.md#voids-and-refunds) (voided: stored but not counted; refunded: counted, because the food was made).
 
 ## 6. Rules for Release 2
 - Every PR has an AI declaration listing the AI-assisted files; no approval without one.
