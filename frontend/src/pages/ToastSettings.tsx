@@ -10,9 +10,9 @@ import {
 } from '../api/pos'
 import AuthLayout from '../components/auth/AuthLayout'
 import { SALES_IMPORT_LINK } from '../layout/navigation'
-import './ToastSettingsPage.css'
+import './ToastSettings.css'
 
-export function ToastSettingsPage({ user }: { user: AuthUser }) {
+export function ToastSettings({ user }: { user: AuthUser }) {
   const owner = user.role === 'owner'
   const [saved, setSaved] = useState<PosCredentials | null>(null)
   const [connection, setConnection] = useState<ToastConnection | null>(null)

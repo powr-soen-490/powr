@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { SALES_IMPORT_LINK } from '../layout/navigation'
-import { ToastSettingsPage } from './ToastSettingsPage'
+import { ToastSettings } from './ToastSettings'
 
 const owner = { user_id: 'user', restaurant_id: 'restaurant', email: 'owner@example.com', role: 'owner' }
 const metadata = { id: 'credential', pos_name: 'TOAST', client_id: 'saved-client', needs_reconnect: false }
@@ -39,7 +39,7 @@ function calls(key: string) {
 }
 
 function show(role = 'owner') {
-  return render(<MemoryRouter><ToastSettingsPage user={{ ...owner, role }} /></MemoryRouter>)
+  return render(<MemoryRouter><ToastSettings user={{ ...owner, role }} /></MemoryRouter>)
 }
 
 function fill(clientId = 'my-client', secret = 'private-secret') {
@@ -224,7 +224,7 @@ describe('Back link to Import sales history', () => {
     render(
       <MemoryRouter initialEntries={['/settings/pos']}>
         <Routes>
-          <Route path="/settings/pos" element={<ToastSettingsPage user={owner} />} />
+          <Route path="/settings/pos" element={<ToastSettings user={owner} />} />
           <Route path="/" element={<DashboardStandIn />} />
         </Routes>
       </MemoryRouter>,

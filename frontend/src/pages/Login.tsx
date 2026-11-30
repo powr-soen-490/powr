@@ -7,11 +7,11 @@ import { AuthError, login, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
 import { validateEmail, validatePassword } from '../lib/validation'
 
-interface LoginPageProps {
+interface LoginProps {
   onLoggedIn: (user: AuthUser) => void
 }
 
-export function LoginPage({ onLoggedIn }: LoginPageProps) {
+export function Login({ onLoggedIn }: LoginProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
