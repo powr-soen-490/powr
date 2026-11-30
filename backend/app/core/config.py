@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     toast_client_secret: str | None = None
     toast_restaurant_guid: str | None = None
     # Local development without Toast: answer every Toast request from the recorded week in
-    # backend/tests/fixtures/toast_week instead of calling Toast. Refused when deployed.
+    # backend/dev_data/toast_week instead of calling Toast. Refused when deployed.
     toast_use_recorded_data: bool = False
 
     # Session & Cookie Security Settings
@@ -68,6 +68,14 @@ class Settings(BaseSettings):
     # Failed login rate-limiting settings (5 failed attempts per 60 seconds)
     login_max_failed_attempts: int = 5
     login_lockout_window_seconds: int = 60
+
+    # Failed invite accepts (unknown, expired or used links) allowed per client IP and window
+    invite_accept_max_failed_attempts: int = 10
+    invite_accept_window_seconds: int = 900
+
+    # EULA version a new account must accept; keep in sync with EULA_VERSION in
+    # frontend/src/components/auth/EulaDialog.tsx
+    current_eula_version: str = "1.0"
 
     git_commit: str | None = Field(default=None, validation_alias="RENDER_GIT_COMMIT")
 

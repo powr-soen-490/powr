@@ -1,16 +1,14 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-/** @vitest-environment jsdom */
-
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { AuthError, logout } from '../src/api/auth'
-import App from '../src/App'
-import { NAV } from '../src/layout/navigation'
-import { Sidebar } from '../src/layout/Sidebar'
-import { FeatureFlagsProvider } from '../src/providers/FeatureFlagsProvider'
+import { AuthError, logout } from '../api/auth'
+import App from '../App'
+import { NAV } from './navigation'
+import { Sidebar } from './Sidebar'
+import { FeatureFlagsProvider } from '../providers/FeatureFlagsProvider'
 
 const OWNER = {
   user_id: '11111111-1111-1111-1111-111111111111',
@@ -79,7 +77,7 @@ describe('Sidebar', () => {
     )
 
     expect(screen.getByText('Logged in as john@example.com')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Log out', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
     await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
   })
@@ -97,11 +95,11 @@ describe('Sidebar', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log out', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(onLoggedOut).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Log out', exact: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
   })
 })
 
@@ -141,9 +139,9 @@ describe('App', () => {
     fireEvent.change(screen.getByPlaceholderText('Your password'), {
       target: { value: 'Str0ng!Password' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Log in', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(await screen.findByText(`Logged in as ${OWNER.email}`)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Log out', exact: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
   })
 })

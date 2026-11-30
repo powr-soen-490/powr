@@ -20,7 +20,7 @@ const E2E_API_URL = 'http://localhost:8001';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './e2e',
+  testDir: '.',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -76,7 +76,7 @@ export default defineConfig({
   webServer: [
     {
       command: `npm run dev -- --port ${E2E_FRONTEND_PORT} --strictPort`,
-      cwd: './frontend',
+      cwd: '../frontend',
       url: E2E_FRONTEND_URL,
       env: { API_PROXY_TARGET: E2E_API_URL },
       reuseExistingServer: false,
@@ -85,7 +85,7 @@ export default defineConfig({
       // Needs Python with the backend dependencies (the activated backend/.venv locally) and
       // PostgreSQL at DATABASE_URL, whose user may create databases.
       command: 'python -m tests.e2e_server',
-      cwd: './backend',
+      cwd: '../backend',
       url: `${E2E_API_URL}/health`,
       reuseExistingServer: false,
     },

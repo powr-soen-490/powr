@@ -4,10 +4,10 @@
 """
 Open the staging app and the hosts' dashboards in the default browser.
 
-Works on Windows, macOS and Linux. The URLs match docs/deployment.md; update both together.
+Works on Windows, macOS and Linux. The URLs match docs/operations/deployment.md; update both together.
 Run it from anywhere:
 
-    python scripts/open_staging.py
+    python infra/open_staging.py
 """
 
 import webbrowser

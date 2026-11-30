@@ -35,11 +35,11 @@ The free tiers sleep when idle, so the first request after a pause can take abou
 ## How a merge reaches staging
 
 1. A PR merges to `master` and the `ci` workflow runs.
-2. Render (`autoDeployTrigger: checksPass` in [render.yaml](../render.yaml)) builds the backend image once CI passes. On
+2. Render (`autoDeployTrigger: checksPass` in [infra/render.yaml](../../infra/render.yaml)) builds the backend image once CI passes. On
    start the container applies the migrations (`python -m app.core.database up`) and launches the API.
-3. Vercel builds `frontend/` from `master`. [vercel.json](../frontend/vercel.json) proxies `/api/*` to Render, so the
+3. Vercel builds `frontend/` from `master`. [vercel.json](../../frontend/vercel.json) proxies `/api/*` to Render, so the
    session cookie stays same-origin.
-4. [deploy-staging.yml](../.github/workflows/deploy-staging.yml) waits until `/health` reports the merged commit,
+4. [deploy-staging.yml](../../.github/workflows/deploy-staging.yml) waits until `/health` reports the merged commit,
    checks `status` and `database` are `ok`, checks the frontend loads, then records the result.
 
 ## Secrets and configuration
@@ -59,9 +59,9 @@ Secrets exist only in the hosts' settings. GitHub stores none.
 The staging URLs are also written out in files that cannot read the repository variables. If the Render service
 or the Vercel project is renamed, update these together with the variables and the table above:
 
-- [frontend/vercel.json](../frontend/vercel.json): the `/api/*` rewrite destination (the Render URL)
-- [scripts/open_staging.py](../scripts/open_staging.py): the URLs it opens
-- [README.md](../README.md#deployment): the staging table in the Deployment section
+- [frontend/vercel.json](../../frontend/vercel.json): the `/api/*` rewrite destination (the Render URL)
+- [infra/open_staging.py](../../infra/open_staging.py): the URLs it opens
+- [README.md](../../README.md#deployment): the staging table in the Deployment section
 
 The Render service builds the `master` branch and auto-deploys after CI checks pass.
 

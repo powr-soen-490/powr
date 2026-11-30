@@ -20,7 +20,7 @@ from app.integrations.pos.toast.recording import FAKE_RESTAURANT_GUID
 from app.integrations.pos.toast.stock import STOCK_PATH
 
 # Recorded by scripts/record_toast_fixtures.py: the menu, and orders from Nov 9 to 15, 2026.
-RECORDED_WEEK_DIR = Path(__file__).resolve().parents[4] / "tests" / "fixtures" / "toast_week"
+RECORDED_WEEK_DIR = Path(__file__).resolve().parents[4] / "dev_data" / "toast_week"
 RECORDED_RESTAURANT_NAME = "Recorded Toast week (Nov 9-15, 2026)"
 _BUSINESS_DATE = re.compile(r"(\d{4})(\d{2})(\d{2})")
 

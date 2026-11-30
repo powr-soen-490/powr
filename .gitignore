@@ -35,11 +35,10 @@ test-results/
 # Logs
 *.log
 
-# Playwright
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/playwright/.auth/
+# Playwright (playwright-report/ and test-results/ are listed above)
+blob-report/
+playwright/.cache/
+playwright/.auth/
 
 mock_data/
 /ml/data/
