@@ -26,7 +26,8 @@ class Totals:
     actual: Decimal = Decimal(0)
     scaled_error: Decimal = Decimal(0)
     count: int = 0
-    mase_defined: bool = True
+    mase_predictions: int = 0
+    mase_skipped_item_origins: int = 0
 
 
 class Metrics(TypedDict):
@@ -34,6 +35,8 @@ class Metrics(TypedDict):
     bias: str | None
     mase: str | None
     predictions: int
+    mase_predictions: int
+    mase_skipped_item_origins: int
 
 
 class BacktestResult(TypedDict):
@@ -114,6 +117,8 @@ def evaluate(history: dict[str, list[tuple[date, Decimal]]]) -> BacktestResult:
             ) / (len(training) - SEASON)
             for name, predicted in forecasts(training).items():
                 result = totals[name]
+                if not scale:
+                    result.mase_skipped_item_origins += 1
                 for prediction, observed in zip(predicted, actual, strict=True):
                     error = prediction - observed
                     result.absolute_error += abs(error)
@@ -122,16 +127,19 @@ def evaluate(history: dict[str, list[tuple[date, Decimal]]]) -> BacktestResult:
                     result.count += 1
                     if scale:
                         result.scaled_error += abs(error) / scale
-                    else:
-                        result.mase_defined = False
+                        result.mase_predictions += 1
 
     metrics: dict[str, Metrics] = {}
     for name, total in totals.items():
         metrics[name] = {
             "wape": str(total.absolute_error / total.actual) if total.actual else None,
             "bias": str(total.error / total.actual) if total.actual else None,
-            "mase": str(total.scaled_error / total.count) if total.mase_defined else None,
+            "mase": (
+                str(total.scaled_error / total.mase_predictions) if total.mase_predictions else None
+            ),
             "predictions": total.count,
+            "mase_predictions": total.mase_predictions,
+            "mase_skipped_item_origins": total.mase_skipped_item_origins,
         }
     return {
         "first_forecast_date": dates[earliest].isoformat(),

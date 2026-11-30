@@ -288,8 +288,10 @@ python ml\baselines.py ml\data\daily-sales.csv
 ```
 
 The output reports WAPE, bias, and MASE. Lower WAPE and MASE are better; positive bias means
-over-forecasting. A WAPE of `0.2` means 20%. Metrics are `null` when they cannot be calculated,
-including MASE when any item's seasonal training error is zero.
+over-forecasting. A WAPE of `0.2` means 20%. MASE excludes item and forecast-start combinations
+whose seasonal training error is zero; `mase_skipped_item_origins` counts those combinations and
+`mase_predictions` counts the predictions included. MASE is `null` when none can be included.
+WAPE and bias still include all predictions and are `null` when actual sales total zero.
 
 Run the baseline tests from the repository root with pytest installed:
 

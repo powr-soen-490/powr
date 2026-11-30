@@ -45,6 +45,44 @@ def test_undefined_metrics_are_not_reported_as_zero() -> None:
         assert metric["wape"] is None
         assert metric["bias"] is None
         assert metric["mase"] is None
+        assert metric["mase_skipped_item_origins"] == 12
+        assert metric["mase_predictions"] == 0
+
+
+def test_multi_item_metrics_skip_only_zero_scale_for_mase() -> None:
+    normal = history(list(range(147)))["dish"]
+    flat = history([10] * 147)["dish"]
+    single = evaluate({"normal": normal})["metrics"]
+    combined = evaluate({"normal": normal, "flat": flat})["metrics"]
+    for name in single:
+        assert combined[name]["mase"] == single[name]["mase"]
+        assert combined[name]["mase_skipped_item_origins"] == 12
+        assert combined[name]["mase_predictions"] == 168
+        assert combined[name]["predictions"] == 336
+        single_wape = single[name]["wape"]
+        combined_wape = combined[name]["wape"]
+        assert single_wape is not None
+        assert combined_wape is not None
+        assert Decimal(combined_wape) < Decimal(single_wape)
+    seasonal = combined["seasonal_naive"]
+    actual = sum(Decimal(day) for origin in range(56, 134, 7) for day in range(origin, origin + 14))
+    assert seasonal["wape"] == str(Decimal(1764) / (actual + 1680))
+    assert seasonal["bias"] == str(Decimal(-1764) / (actual + 1680))
+
+
+def test_mase_scale_can_change_between_origins() -> None:
+    result = evaluate(history([0] * 56 + list(range(1, 92))))
+    for metric in result["metrics"].values():
+        assert metric["mase"] is not None
+        assert metric["mase_skipped_item_origins"] == 1
+        assert metric["mase_predictions"] == 154
+
+
+def test_items_must_share_date_range() -> None:
+    first = history([1] * 148)["dish"]
+    second = history([2] * 148)["dish"][1:]
+    with pytest.raises(ValueError, match="same continuous date range"):
+        evaluate({"first": first, "second": second})
 
 
 def test_insufficient_or_incomplete_history_is_rejected() -> None:
