@@ -1,224 +1,244 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import type { ReactNode } from 'react'
-import { PageHeader } from '../layout/PageHeader'
+import { useState } from 'react'
+import {
+  ClipboardText,
+  CurrencyDollar,
+  Egg,
+  LinkSimple,
+  Target,
+  Truck,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react'
 import { Segmented } from '../components/Segmented'
-import { SummaryCard } from '../components/SummaryCard'
 import type { PageId } from '../layout/navigation'
+import { KpiCard } from './home/KpiCard'
+import { OrderedVsUsedChart } from './home/OrderedVsUsedChart'
+import { SavingsHero } from './home/SavingsHero'
+import { SyncPill } from './home/SyncPill'
+import { TopDishes } from './home/TopDishes'
+import { UpcomingDeliveries } from './home/UpcomingDeliveries'
 import './Home.css'
+
+// Mock data until the dashboard reads the API; the names match the other mock pages.
+const RESTAURANT = 'Mykonos Grill'
+
+// Blue = to do, red = urgent, gold = setup (docs/design/brand).
+type Tone = 'urgent' | 'todo' | 'setup'
 
 type Task = {
   title: string
+  tag: string
   detail: string
   action: string
   target: PageId
-  tone: 'info' | 'warning' | 'error'
-  icon: ReactNode
+  tone: Tone
+  icon: PhosphorIcon
 }
 
-const ICON_PROPS = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
-
+// Most urgent first.
 const TASKS: Task[] = [
   {
-    title: '2 orders to review',
-    detail: 'Costco and IGA · approve before Oct 13',
+    title: '2 orders to approve',
+    tag: 'Due tomorrow',
+    detail: 'Costco $434 and IGA $312 · approve by Tue, Oct 13 for delivery on time',
     action: 'Review orders',
     target: 'orders',
-    tone: 'info',
-    icon: <svg {...ICON_PROPS} stroke="var(--color-primary)"><path d="M6 2h12l2 6H4z" /><path d="M4 8v12h16V8" /><path d="M10 12h4" /></svg>,
+    tone: 'urgent',
+    icon: ClipboardText,
   },
   {
-    title: 'Eggs will run out Saturday',
-    detail: 'Forecast is 18 dozen higher than your stock',
+    title: 'Busy Saturday for eggs',
+    tag: 'This weekend',
+    detail: 'The forecast needs 81 eggs on Saturday, 35% more than a usual Saturday',
     action: 'View forecast',
     target: 'forecast',
-    tone: 'error',
-    icon: <svg {...ICON_PROPS} stroke="var(--color-error)"><circle cx="12" cy="12" r="9" /><path d="M12 7v6" /><path d="M12 16.5h.01" /></svg>,
+    tone: 'todo',
+    icon: Egg,
   },
   {
     title: '3 menu items not mapped',
+    tag: 'Setup',
     detail: "Their sales aren't counted in the forecast yet",
     action: 'Map items',
     target: 'menu',
-    tone: 'warning',
-    icon: <svg {...ICON_PROPS} stroke="var(--color-warning)"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>,
+    tone: 'setup',
+    icon: LinkSimple,
   },
 ]
 
-const ORDERED_VS_USED = [
-  { week: 'Sep 14', ordered: 118, used: 92 },
-  { week: 'Sep 21', ordered: 112, used: 94 },
-  { week: 'Sep 28', ordered: 104, used: 93 },
-  { week: 'Oct 5', ordered: 98, used: 95 },
-]
+const PERIODS: Record<string, string> = {
+  Week: 'Last 7 days vs previous 7',
+  Month: 'Last 30 days vs previous 30',
+  Year: 'Last 12 months vs previous 12',
+}
 
-// Ordered but not used last month; costs use the same prices as the vendor orders.
-const OVER_ORDERED = [
-  { ingredient: 'Lamb leg', kg: 11, cost: 121 },
-  { ingredient: 'Feta', kg: 8, cost: 96 },
-  { ingredient: 'Tomatoes', kg: 7, cost: 18 },
-  { ingredient: 'Ground beef', kg: 5, cost: 40 },
-  { ingredient: 'Greek yogurt', kg: 4, cost: 24 },
-]
+// A picture per ingredient, as in the mockup: emoji, which Windows draws as Fluent Emoji (the
+// style picked in docs/design/brand), until ingredients get their own catalog pictures (#192).
+// The tile colour shows the kind of ingredient.
+type Category = 'meat' | 'dairy' | 'produce'
 
-const DISHES = [
-  { name: 'Chicken Souvlaki Plate', units: 820, change: '+12%', ingredients: ['Chicken thigh', 'Pita', 'Tzatziki'] },
-  { name: 'Doner Gyro Pita', units: 760, change: '+4%', ingredients: ['Lamb leg', 'Pita', 'Red onion'] },
-  { name: 'Horiatiki Salad', units: 540, change: '−3%', ingredients: ['Tomatoes', 'Cucumbers', 'Feta'] },
-  { name: 'Dolmades', units: 310, change: '+9%', ingredients: ['Grape leaves', 'Rice', 'Lemon'] },
-]
+// Ordered but not used last month, sorted by the money lost.
+type OverOrdered = { ingredient: string; emoji: string; category: Category; kg: number; cost: number }
 
-const NEXT_ORDERS = [
-  { vendor: 'Costco', delivery: 'Oct 14', status: 'DRAFT', total: '$434' },
-  { vendor: 'IGA', delivery: 'Oct 15', status: 'DRAFT', total: '$312' },
-  { vendor: 'Maxi', delivery: 'Oct 15', status: 'APPROVED', total: '$93' },
-]
+const OVER_ORDERED = ([
+  { ingredient: 'Lamb leg', emoji: '🍖', category: 'meat', kg: 11, cost: 121 },
+  { ingredient: 'Feta', emoji: '🧀', category: 'dairy', kg: 8, cost: 96 },
+  { ingredient: 'Ground beef', emoji: '🥩', category: 'meat', kg: 5, cost: 40 },
+  { ingredient: 'Greek yogurt', emoji: '🥣', category: 'dairy', kg: 4, cost: 24 },
+  { ingredient: 'Tomatoes', emoji: '🍅', category: 'produce', kg: 7, cost: 18 },
+] satisfies OverOrdered[]).sort((a, b) => b.cost - a.cost)
 
-function OrderedVsUsedChart() {
-  const scale = 1.2
+function NeedsAttention({ tasks, onNavigate }: { tasks: Task[]; onNavigate: (page: PageId) => void }) {
   return (
-    <svg viewBox="0 0 520 200" className="home-chart" role="img" aria-label="Kilograms ordered versus actually used per week; the gap shrinks from 26 kg to 3 kg">
-      <line x1="10" y1="170" x2="510" y2="170" stroke="var(--color-border)" />
-      {ORDERED_VS_USED.map((w, i) => {
-        const x = 40 + i * 120
-        return (
-          <g key={w.week}>
-            <rect x={x} y={170 - w.ordered * scale} width="34" height={w.ordered * scale} fill="var(--color-chart-light)" />
-            <rect x={x + 38} y={170 - w.used * scale} width="34" height={w.used * scale} fill="var(--color-primary)" />
-            <text x={x + 36} y={170 - w.ordered * scale - 6} fontSize="12" textAnchor="middle" fill="var(--color-text-muted)">+{w.ordered - w.used} kg</text>
-            <text x={x + 36} y="188" fontSize="13" textAnchor="middle" fill="var(--color-text-muted)">{w.week}</text>
-          </g>
-        )
-      })}
-    </svg>
+    <section className="stack" aria-labelledby="home-attention">
+      <div className="home-section-head">
+        <h2 id="home-attention" className="home-section-title">Needs attention</h2>
+        <span className="label">Most urgent first</span>
+      </div>
+      <div className="card home-tasks">
+        {tasks.map((task, i) => {
+          const TaskIcon = task.icon
+          return (
+            <div key={task.title} className="home-task">
+              <div className={`home-task-icon ${task.tone}`}>
+                <TaskIcon size={22} weight="duotone" aria-hidden="true" />
+              </div>
+              <div className="home-task-text">
+                <div className="home-task-title">
+                  <strong>{task.title}</strong>
+                  <span className={`home-tag ${task.tone}`}>{task.tag}</span>
+                </div>
+                <div className="label">{task.detail}</div>
+              </div>
+              <button className={`btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`} onClick={() => onNavigate(task.target)}>
+                {task.action}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
-function OverOrderedList() {
-  const maxKg = Math.max(...OVER_ORDERED.map((item) => item.kg))
+function OverOrderedList({ onOpen }: { onOpen?: () => void }) {
+  const maxCost = Math.max(...OVER_ORDERED.map((item) => item.cost))
   return (
-    <div className="stack home-over-ordered">
-      {OVER_ORDERED.map((item) => (
-        <div key={item.ingredient} className="home-over-ordered-row">
-          <span>{item.ingredient}</span>
-          <div className="progress" role="img" aria-label={`${item.kg} kg over-ordered`}>
-            <div style={{ width: `${(item.kg / maxKg) * 100}%` }} />
-          </div>
-          <span className="home-amount">{item.kg} kg</span>
-          <span className="label home-cost">${item.cost}</span>
-        </div>
-      ))}
-    </div>
+    <ul className="home-over-ordered">
+      {OVER_ORDERED.map((item) => {
+        const content = (
+          <>
+            <span className={`home-over-icon ${item.category}`} aria-hidden="true">
+              {item.emoji}
+            </span>
+            <span className="home-over-name">{item.ingredient}</span>
+            <span className="home-over-track" aria-hidden="true">
+              <span style={{ width: `${(item.cost / maxCost) * 100}%` }} />
+            </span>
+            <span className="label home-over-kg">{item.kg} kg</span>
+            <strong className="home-over-cost">${item.cost}</strong>
+          </>
+        )
+        return (
+          <li key={item.ingredient}>
+            {onOpen
+              ? <button type="button" className="home-over-row" onClick={onOpen} aria-label={`${item.ingredient}: ${item.kg} kg over-ordered, $${item.cost} lost. Open in Vendors`}>{content}</button>
+              : <div className="home-over-row">{content}</div>}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
 export function Home({
   onNavigate,
   enabledPages,
+  onOpenSalesImport,
 }: {
   onNavigate: (page: PageId) => void
   enabledPages: ReadonlySet<PageId>
+  // Opens Settings > Import sales history; left out when Settings is off.
+  onOpenSalesImport?: () => void
 }) {
+  const [period, setPeriod] = useState('Month')
   const visibleTasks = TASKS.filter((task) => enabledPages.has(task.target))
 
   return (
     <>
-      <PageHeader title="Good morning, John" subtitle="Monday, Oct 12 · 3 things need your attention · POS synced 2 h ago" />
-
-      {visibleTasks.length > 0 && (
-        <section className="stack">
-          <h2 className="home-section-title">Needs attention</h2>
-          <div className="card home-tasks">
-            {visibleTasks.map((task, i) => (
-              <div
-                key={task.title}
-                className="home-task"
-              >
-                <div className={`home-task-icon ${task.tone}`}>
-                  {task.icon}
-                </div>
-                <div className="home-task-text">
-                  <strong>{task.title}</strong>
-                  <div className="label">{task.detail}</div>
-                </div>
-                <button className={`btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`} onClick={() => onNavigate(task.target)}>{task.action}</button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="stack">
-        <div className="header home-header">
-          <h2 className="home-section-title">How POWR is doing</h2>
-          <Segmented options={['Week', 'Month', 'Year']} value="Month" />
+      <header className="home-greeting">
+        <div>
+          <p className="home-kicker">Monday, October 12</p>
+          <h1>Hello, John</h1>
+          {visibleTasks.length > 0 && (
+            <p className="subtitle">
+              {visibleTasks.length} {visibleTasks.length === 1 ? 'thing needs' : 'things need'} your attention before the weekend rush.
+            </p>
+          )}
         </div>
-        <div className="grid-4">
-          <SummaryCard label="Waste avoided" value="42 kg" trend="+8% vs last month" />
-          <SummaryCard label="Cost avoided" value="$610" trend="+12% vs last month" />
-          <SummaryCard label="Forecast accuracy" value="91%" note="Last 4 weeks" />
-          <SummaryCard label="Food cost" value="29%" note="of sales" />
+        <SyncPill onSync={onOpenSalesImport} />
+      </header>
+
+      <SavingsHero restaurant={RESTAURANT} />
+
+      {visibleTasks.length > 0 && <NeedsAttention tasks={visibleTasks} onNavigate={onNavigate} />}
+
+      <section className="stack" aria-labelledby="home-doing">
+        <div className="home-section-head">
+          <h2 id="home-doing" className="home-section-title">How POWR is doing</h2>
+          <div className="home-period">
+            <span className="label">{PERIODS[period]}</span>
+            <Segmented label="Period" options={Object.keys(PERIODS)} value={period} onChange={setPeriod} />
+          </div>
+        </div>
+        <div className="home-kpis">
+          <KpiCard icon={Target} label="Forecast accuracy" value="91" unit="%" explain="How close the forecast was to what you really used, ingredient by ingredient.">
+            <span className="up">↑ 3 pts vs last month</span>
+          </KpiCard>
+          <KpiCard icon={CurrencyDollar} label="Food cost" value="29" unit="% of sales" explain="What you spent on ingredients, divided by your sales. Most restaurants aim for 28–32%.">
+            <div className="home-target" role="img" aria-label="29% is inside the 28 to 32% target">
+              <span className="home-target-band" />
+              <span className="home-target-mark" />
+            </div>
+            <span className="label">Target 28–32% · on track</span>
+          </KpiCard>
+          <KpiCard icon={Truck} label="Orders this week" value="$839" explain="The total of this week's supplier orders, approved or waiting for you.">
+            <span className="label">3 suppliers · 1 approved, 2 waiting</span>
+          </KpiCard>
         </div>
       </section>
 
-      <div className="row">
-        <div className="card home-half">
-          <h2 className="home-card-title">Ordered vs actually used</h2>
-          <div className="label home-card-caption">Kilograms per week · the gap is food you over-ordered</div>
-          <OrderedVsUsedChart />
-          <div className="label">
-            <span className="home-legend-ordered">■</span> Ordered &nbsp;&nbsp;
-            <span className="home-legend-used">■</span> Used
+      <div className="home-charts">
+        <div className="card">
+          <div className="home-card-head">
+            <div>
+              <h2 className="home-card-title">Ordered vs actually used</h2>
+              <p className="label home-card-caption">Kilograms per week · the gap is food you over-ordered</p>
+            </div>
+            <div className="home-legend label">
+              <span><i className="ordered" />{' '}Ordered</span>
+              <span><i className="used" />{' '}Used</span>
+            </div>
           </div>
+          <OrderedVsUsedChart />
         </div>
-        <div className="card home-half">
-          <h2 className="home-card-title">Most over-ordered ingredients</h2>
-          <div className="label home-card-caption spaced">Last month · bought but not used</div>
-          <OverOrderedList />
+        <div className="card">
+          <div className="home-card-head">
+            <div>
+              <h2 className="home-card-title">Most over-ordered</h2>
+              <p className="label home-card-caption">Last 30 days · bought but not used</p>
+            </div>
+            <span className="label">Sorted by $ lost</span>
+          </div>
+          <OverOrderedList onOpen={enabledPages.has('inventory') ? () => onNavigate('inventory') : undefined} />
         </div>
       </div>
 
-      <div className="row">
-        <div className="card home-wide">
-          <h2>Menu item sales trends</h2>
-          <table>
-            <thead><tr><th>Dish</th><th>Sold this month</th><th>vs last month</th><th>Main ingredients</th></tr></thead>
-            <tbody>
-              {DISHES.map((dish) => {
-                const isDown = dish.change.startsWith('−')
-                return (
-                  <tr key={dish.name}>
-                    <td>{dish.name}</td>
-                    <td>{dish.units}</td>
-                    <td className={isDown ? 'down' : 'up'}>{isDown ? '↓' : '↑'} {dish.change}</td>
-                    <td><span className="home-tags">{dish.ingredients.map((ing) => <span key={ing} className="tag">{ing}</span>)}</span></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {enabledPages.has('orders') && (
-          <div className="card home-narrow">
-            <h2>Next orders</h2>
-            <table>
-              <thead><tr><th>Vendor</th><th>Delivery</th><th>Status</th><th>Total</th></tr></thead>
-              <tbody>
-                {NEXT_ORDERS.map((order) => (
-                  <tr key={order.vendor}>
-                    <td>{order.vendor}</td>
-                    <td>{order.delivery}</td>
-                    <td><span className={`badge ${order.status === 'APPROVED' ? 'success' : ''}`}>{order.status}</span></td>
-                    <td>{order.total}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <button className="link home-link" onClick={() => onNavigate('orders')}>Go to recommended orders →</button>
-          </div>
-        )}
+      <div className="home-bottom">
+        <TopDishes onOpen={enabledPages.has('menu') ? () => onNavigate('menu') : undefined} />
+        {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
       </div>
     </>
   )

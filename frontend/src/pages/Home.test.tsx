@@ -14,7 +14,7 @@ describe('Home page feature flags', () => {
     render(<Home onNavigate={onNavigate} enabledPages={new Set(['home'])} />)
 
     expect(screen.queryByText('Needs attention')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Next orders' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).toBeNull()
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
@@ -23,16 +23,18 @@ describe('Home page feature flags', () => {
 
     render(<Home onNavigate={onNavigate} enabledPages={new Set(['orders'])} />)
 
-    expect(screen.getByText('2 orders to review')).not.toBeNull()
-    expect(screen.queryByText('Eggs will run out Saturday')).toBeNull()
+    expect(screen.getByText('2 orders to approve')).not.toBeNull()
+    expect(screen.queryByText('Busy Saturday for eggs')).toBeNull()
     expect(screen.queryByText('3 menu items not mapped')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Next orders' })).not.toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).not.toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Review orders' }))
+    const [taskButton, deliveriesButton] = screen.getAllByRole('button', { name: 'Review orders' })
+    fireEvent.click(taskButton)
 
     expect(onNavigate).toHaveBeenCalledWith('orders')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to recommended orders →' }))
+    fireEvent.click(deliveriesButton)
+    expect(onNavigate).toHaveBeenCalledTimes(2)
 
     expect(onNavigate).toHaveBeenLastCalledWith('orders')
   })
@@ -43,7 +45,46 @@ describe('Home page feature flags', () => {
     render(<Home onNavigate={onNavigate} enabledPages={new Set()} />)
 
     expect(screen.queryByText('Needs attention')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Next orders' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'How POWR is doing' })).not.toBeNull()
+  })
+
+  it('says which period the numbers compare', () => {
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+
+    expect(screen.getByText('Last 30 days vs previous 30')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }))
+    expect(screen.getByText('Last 7 days vs previous 7')).toBeTruthy()
+  })
+
+  it('sorts over-ordered ingredients by money lost and opens Vendors', () => {
+    const onNavigate = vi.fn()
+    render(<Home onNavigate={onNavigate} enabledPages={new Set(['inventory'])} />)
+
+    const rows = screen.getAllByRole('button', { name: /over-ordered/ })
+    expect(rows.map((row) => row.getAttribute('aria-label')?.split(':')[0])).toEqual([
+      'Lamb leg', 'Feta', 'Ground beef', 'Greek yogurt', 'Tomatoes',
+    ])
+    fireEvent.click(rows[0])
+    expect(onNavigate).toHaveBeenCalledWith('inventory')
+  })
+
+  it('does not make over-ordered rows clickable when Vendors is off', () => {
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+
+    expect(screen.queryAllByRole('button', { name: /over-ordered/ })).toHaveLength(0)
+    expect(screen.getByText('Most over-ordered')).toBeTruthy()
+  })
+
+  it('lists the top dishes and opens Menu Mapping from one', () => {
+    const onNavigate = vi.fn()
+    render(<Home onNavigate={onNavigate} enabledPages={new Set(['menu'])} />)
+
+    const dishes = screen.getAllByRole('button', { name: /sold,/ })
+    expect(dishes[0].getAttribute('aria-label')).toBe(
+      'Chicken Souvlaki Plate: 820 sold, up 12% vs last month. Open in Menu Mapping',
+    )
+    fireEvent.click(dishes[2])
+    expect(onNavigate).toHaveBeenCalledWith('menu')
   })
 })
