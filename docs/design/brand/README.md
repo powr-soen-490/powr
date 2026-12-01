@@ -13,6 +13,10 @@
 
 The hi-fi mockups that apply this proposal are in [`../mockups/`](../mockups/).
 
+## Logo
+
+[`powr-logo-original.png`](powr-logo-original.png) is the full-size logo (white letters and chef hat, gold swoosh and bars, transparent background), made for dark backgrounds. The app uses resized copies from `frontend/src/assets/brand/`: `powr-logo-light.png` (white letters, for dark backgrounds) and `powr-logo-dark.png` (Prussian Blue letters, for light backgrounds). An SVG version is still to be made.
+
 ## Brand colours (as used in the mockups)
 
 | Name | Hex | Use |
