@@ -56,6 +56,7 @@ Running without Docker, the prerequisites and troubleshooting are in
 | CI/CD workflows | [docs/development/ci.md](docs/development/ci.md) |
 | Branches, commits and pull requests | [docs/development/contributing.md](docs/development/contributing.md) |
 | Toast integration and the saved login | [docs/integrations/toast.md](docs/integrations/toast.md) |
+| Vendor marketplace data (USDA prices, sample vendors) and rules | [docs/integrations/vendor-marketplace.md](docs/integrations/vendor-marketplace.md) |
 | Staging deployment, rollback, release strategy | [docs/operations/deployment.md](docs/operations/deployment.md) |
 | Repository layout, architecture rules, AI declarations | [AGENTS.md](AGENTS.md) |
 | Everything else in `docs/` | [docs/README.md](docs/README.md) |

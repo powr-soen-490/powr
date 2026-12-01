@@ -1,6 +1,7 @@
 -- Source-File AI Declaration
 -- AI contribution: 50% or more AI-generated
--- Issue #186: the vendor marketplace catalog. Read this before changing it.
+-- Issue #186: the vendor marketplace catalog. Read this before changing it; the full guide,
+-- including how to refresh the USDA prices, is docs/integrations/vendor-marketplace.md.
 --
 -- WHERE THE DATA COMES FROM
 -- * Vendors and their products are SAMPLE DATA: the vendors are made up, phone numbers use the
