@@ -61,7 +61,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
       />
     ),
     orders: <RecommendedOrders />,
-    forecast: <Forecast />,
+    forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
     inventory: <Inventory />,
     settings: <Settings initialView={settingsView} />,

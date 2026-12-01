@@ -2,120 +2,118 @@
 // AI contribution: 50% or more AI-generated
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { MockDataProvider } from '../mocks/MockDataProvider'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Forecast } from './Forecast'
 
-function renderForecast() {
-  return render(
-    <MockDataProvider>
-      <Forecast />
-    </MockDataProvider>,
-  )
-}
+const detail = () => screen.getByRole('region', { name: /this week|over the next/ })
+const table = () => screen.getByRole('table')
+const tableNames = () =>
+  within(table()).getAllByRole('row').slice(1).map((row) => row.querySelector('strong')?.textContent)
+// The value of one of the four tiles in the detail card, e.g. stat('Forecast') -> '81'.
+const stat = (label: string) => within(detail()).getByText(label).nextElementSibling?.textContent
 
-/** Ingredient names in the "All ingredients" table, top to bottom. */
-function tableNames(): string[] {
-  const table = screen.getByRole('table')
-  return within(table)
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0].textContent ?? '')
-}
-
-function rowFor(name: string): HTMLElement {
-  const row = within(screen.getByRole('table'))
-    .getAllByRole('row')
-    .find((candidate) => within(candidate).queryAllByRole('cell')[0]?.textContent === name)
-  if (!row) throw new Error(`no row for ${name}`)
-  return row
-}
+beforeEach(() => {
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+})
+afterEach(cleanup)
 
 describe('Forecast page', () => {
-  afterEach(cleanup)
+  it('opens on the most used ingredient for this week', () => {
+    render(<Forecast />)
 
-  it('lists every ingredient by name with its stock, forecast, difference and status', () => {
-    renderForecast()
+    expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 18')).toBeTruthy()
+    expect(within(detail()).getByRole('heading', { name: 'Eggs this week' })).toBeTruthy()
+    expect(stat('Forecast')).toBe('81 each')
+    expect(stat('vs last week')).toBe('+13%')
+    expect(stat('Expected busiest day')).toBe('Saturday')
+    expect(stat('Order by')).toBe('Monday')
+  })
+
+  it('never shows stock on hand', () => {
+    render(<Forecast />)
+
+    expect(screen.queryByText(/in stock|on hand|short by|runs out|out of stock/i)).toBeNull()
+  })
+
+  it('switches ingredients from the top cards', () => {
+    render(<Forecast />)
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Most used ingredients' })).getByRole('button', { name: /Tomatoes/ }))
+
+    expect(within(detail()).getByRole('heading', { name: 'Tomatoes this week' })).toBeTruthy()
+    expect(stat('Forecast')).toBe('30 kg')
+  })
+
+  it('recomputes the numbers and dates for 14 and 30 days', () => {
+    render(<Forecast />)
+
+    fireEvent.click(screen.getByRole('button', { name: '14 days' }))
+    expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 25')).toBeTruthy()
+    expect(within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' })).toBeTruthy()
+    expect(stat('Forecast')).toBe('162 each')
+
+    fireEvent.click(screen.getByRole('button', { name: '30 days' }))
+    expect(screen.getByText('Monday, Oct 12 – Tuesday, Nov 10')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /for 30 days/ })).toBeTruthy()
+  })
+
+  it('opens the supplier order when one is available', () => {
+    const onNavigate = vi.fn()
+    render(<Forecast onNavigate={onNavigate} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Costco order' }))
+
+    expect(onNavigate).toHaveBeenCalledWith('orders')
+  })
+
+  it('lists every ingredient, biggest increase first, and filters them', () => {
+    render(<Forecast />)
 
     const names = tableNames()
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
-    expect(within(rowFor('Eggs')).getByText('-21 each')).toBeTruthy()
-    expect(within(rowFor('Eggs')).getByText('Below forecast')).toBeTruthy()
-    expect(within(rowFor('Chicken thigh, boneless')).getByText('Sufficient')).toBeTruthy()
-    expect(within(rowFor('Lamb leg')).getByText('+2 kg')).toBeTruthy()
-    expect(within(rowFor('Lemon')).getByText('Out of stock')).toBeTruthy()
+    expect(names).toHaveLength(12)
+    expect(names[0]).toBe('Eggs')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Going up 5' }))
+    expect(tableNames()).toEqual(['Eggs', 'Chicken thigh, boneless', 'Grape leaves', 'Pita', 'Greek yogurt'])
+    fireEvent.click(screen.getByRole('button', { name: 'Steady 4' }))
+    expect(tableNames()).toEqual(['Lamb leg', 'Tomatoes', 'Red onion', 'Ground beef'])
+    fireEvent.click(screen.getByRole('button', { name: 'Going down 3' }))
+    expect(tableNames()).toEqual(['Cucumbers', 'Rice', 'Feta, block'])
+    fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+
+    fireEvent.change(screen.getByLabelText('Search ingredients'), { target: { value: '  LAMB ' } })
+    expect(tableNames()).toEqual(['Lamb leg'])
+
+    fireEvent.change(screen.getByLabelText('Search ingredients'), { target: { value: 'caviar' } })
+    expect(screen.getByText(/No ingredients match/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(tableNames()).toHaveLength(12)
   })
 
-  it('sorts by stock and by the difference between stock and forecast', () => {
-    renderForecast()
-    const sort = screen.getByLabelText('Sort by')
+  it('shows an ingredient from the table in the detail card', () => {
+    render(<Forecast />)
 
-    fireEvent.change(sort, { target: { value: 'stock' } })
-    expect(tableNames()[0]).toBe('Pita')
+    fireEvent.click(screen.getByRole('button', { name: 'Show the forecast for Greek yogurt' }))
 
-    fireEvent.change(sort, { target: { value: 'difference-asc' } })
-    expect(tableNames()[0]).toBe('Pita')
-    expect(tableNames().at(-1)).toBe('Lamb leg')
-
-    fireEvent.change(sort, { target: { value: 'difference-desc' } })
-    expect(tableNames()[0]).toBe('Lamb leg')
+    expect(within(detail()).getByRole('heading', { name: 'Greek yogurt this week' })).toBeTruthy()
+    expect(window.scrollTo).toHaveBeenCalled()
   })
 
-  it('filters by name and offers to clear filters when nothing matches', () => {
-    renderForecast()
-    const search = screen.getByLabelText('Search items')
+  it('compares each ingredient with last week, green when up and red when down', () => {
+    render(<Forecast />)
+    const row = (name: string) =>
+      within(table()).getAllByRole('row').find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
 
-    fireEvent.change(search, { target: { value: '  FETA ' } })
-    expect(tableNames()).toEqual(['Feta, block'])
+    const yogurt = within(row('Greek yogurt'))
+    expect(yogurt.getByText('20.7 kg')).toBeTruthy()
+    expect(yogurt.getByText('22 kg')).toBeTruthy()
+    expect(yogurt.getByText('▲ 1.3 kg').className).toContain('up')
+    expect(yogurt.getByText('Going up')).toBeTruthy()
 
-    fireEvent.change(search, { target: { value: 'caviar' } })
-    expect(tableNames()).toEqual([])
-    expect(screen.getByText(/No ingredients match your filters/)).toBeTruthy()
+    const feta = within(row('Feta, block'))
+    expect(feta.getByText('▼ 0.5 kg').className).toContain('down')
+    expect(feta.getByText('Going down')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByLabelText<HTMLInputElement>('Search items').value).toBe('')
-    expect(screen.getByLabelText<HTMLSelectElement>('Sort by').value).toBe('difference-asc')
-    expect(tableNames()[0]).toBe('Pita')
-  })
-
-  it('opens a top item forecast and recomputes it for each timeframe', () => {
-    renderForecast()
-    const eggs = within(screen.getByRole('region', { name: 'Top forecast ingredients' })).getByRole(
-      'button',
-      { name: /Eggs/ },
-    )
-
-    fireEvent.click(eggs)
-    expect(eggs.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Next 7 days · each · Current stock: 60 each')).toBeTruthy()
-    expect(screen.getByText('83 each')).toBeTruthy()
-    expect(screen.getByText('23 each')).toBeTruthy()
-
-    fireEvent.change(screen.getByLabelText('Timeframe'), { target: { value: '14' } })
-    expect(screen.getByText(/^Next 14 days/)).toBeTruthy()
-    expect(screen.getByText('162 each')).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Egg forecast by day' }).getAttribute('class')).toBe(
-      'forecast-chart',
-    )
-
-    fireEvent.change(screen.getByLabelText('Timeframe'), { target: { value: '31' } })
-    expect(screen.getByText(/^Next 31 days/)).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Egg forecast by day' }).getAttribute('class')).toBe(
-      'forecast-chart forecast-chart-wide',
-    )
-
-    fireEvent.click(eggs)
-    expect(eggs.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText(/^Next 31 days/)).toBeNull()
-  })
-
-  it('expands and collapses an ingredient row in the table', () => {
-    renderForecast()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Expand forecast for Feta, block' }))
-    expect(screen.getByText('Next 7 days · kg · Current stock: 2 kg')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse forecast for Feta, block' }))
-    expect(screen.queryByText('Next 7 days · kg · Current stock: 2 kg')).toBeNull()
+    expect(within(row('Ground beef')).getByText('Steady')).toBeTruthy()
   })
 })

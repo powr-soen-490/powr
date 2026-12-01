@@ -1,277 +1,228 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { PageHeader } from '../layout/PageHeader'
-import { Fragment, useState } from 'react'
-import { Badge } from '../components/Badge'
-import { Icon } from '../components/Icon'
-import { SearchField, Select } from '../components/fields'
-import { useMockData } from '../mocks/MockDataProvider'
-import { formatQty } from '../mocks/helpers'
+import { useState } from 'react'
+import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react'
+import { Segmented } from '../components/Segmented'
+import type { PageId } from '../layout/navigation'
+import {
+  busiestDay,
+  dailyForecast,
+  formatAmount,
+  INGREDIENTS,
+  lastPeriod,
+  needed,
+  ORDER_BY,
+  periodLabel,
+  periodName,
+  PERIODS,
+  TOP_IDS,
+  trend,
+  TREND_LABELS,
+  weekChange,
+  type Ingredient,
+  type Period,
+  type Trend,
+} from './forecast/forecastData'
+import { UsageChart } from './forecast/UsageChart'
+import './Forecast.css'
 
-type ForecastPoint = { label: string; actual: number; forecast: number }
-type Timeframe = 7 | 14 | 31
+const byId = (id: string) => INGREDIENTS.find((i) => i.id === id) ?? INGREDIENTS[0]
+const periodText = (period: Period) => `${period} days`
+const FILTERS: (Trend | 'all')[] = ['all', 'up', 'steady', 'down']
 
-const FORECAST_USAGE: Record<string, number> = {
-  'i-chicken': 8, 'i-lamb': 3, 'i-beef': 15, 'i-feta': 3, 'i-yogurt': 22,
-  'i-tomato': 30, 'i-cucumber': 12, 'i-pita': 180, 'i-tzatziki': 8,
-  'i-onion': 14, 'i-rice': 24, 'i-eggs': 81, 'i-grape-leaves': 6, 'i-lemon': 9,
+function FoodTile({ ingredient, small }: { ingredient: Ingredient; small?: boolean }) {
+  return <span className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} aria-hidden="true">{ingredient.emoji}</span>
 }
 
-const TOP_ITEM_IDS = ['i-eggs', 'i-chicken', 'i-lamb', 'i-feta', 'i-tomato']
-const FORECAST_SORT_OPTIONS = [
-  { value: 'name', label: 'Name A–Z' },
-  { value: 'stock', label: 'Stock on hand' },
-  { value: 'difference-asc', label: 'Difference ascending' },
-  { value: 'difference-desc', label: 'Difference descending' },
-] as const
-type ForecastSort = typeof FORECAST_SORT_OPTIONS[number]['value']
-
-const EGGS_FORECAST: ForecastPoint[] = [
-  { label: 'Mon', actual: 1, forecast: 0 },
-  { label: 'Tue', actual: 0, forecast: 12 },
-  { label: 'Wed', actual: 0, forecast: 24 },
-  { label: 'Thu', actual: 0, forecast: 18 },
-  { label: 'Fri', actual: 0, forecast: 20 },
-  { label: 'Sat', actual: 0, forecast: 6 },
-  { label: 'Sun', actual: 0, forecast: 3 },
-]
-
-function ForecastStatus({ stock, forecast }: { stock: number; forecast: number }) {
-  if (stock === 0) return <Badge tone="error">Out of stock</Badge>
-  if (forecast > stock) return <Badge tone="warning">Below forecast</Badge>
-  return <Badge tone="success">Sufficient</Badge>
-}
-
-function ForecastChart({ points }: { points: ForecastPoint[] }) {
-  const chartHeight = 190
-  const chartWidth = points.length > 14 ? points.length * 26 + 100 : 760
-  const plotLeft = 64
-  const plotRight = chartWidth - 20
-  const plotWidth = plotRight - plotLeft
-  const max = Math.max(24, ...points.map((point) => point.actual + point.forecast))
-  const barWidth = points.length > 14 ? 14 : 46
-  const gap = (plotWidth - points.length * barWidth) / (points.length + 1)
-  const y = (value: number) => chartHeight - (value / max) * 150
-
+function Change({ ingredient }: { ingredient: Ingredient }) {
+  const change = weekChange(ingredient)
+  if (change === 0) return <span className="fc-change flat">Same as last week</span>
   return (
-    <div className="forecast-chart-wrap">
-      <svg className={`forecast-chart${points.length > 14 ? ' forecast-chart-wide' : ''}`} viewBox={`0 0 ${chartWidth} 255`} role="img" aria-label="Egg forecast by day">
-        {[0, 6, 12, 18, 24].map((tick) => (
-          <g key={tick}>
-            <line x1={plotLeft} y1={y(tick)} x2={plotRight} y2={y(tick)} className="chart-gridline" />
-            <text x={plotLeft - 10} y={y(tick) + 4} textAnchor="end" className="chart-label">{tick}</text>
-          </g>
-        ))}
-        {points.map((point, index) => {
-          const x = plotLeft + gap + index * (barWidth + gap)
-          const actualHeight = (point.actual / max) * 150
-          const forecastHeight = (point.forecast / max) * 150
-          return (
-            <g key={point.label}>
-              <rect x={x} y={chartHeight - actualHeight} width={barWidth} height={actualHeight} className="chart-actual" rx="3" />
-              <rect x={x} y={chartHeight - actualHeight - forecastHeight} width={barWidth} height={forecastHeight} className="chart-forecast" rx="3" />
-              <text x={x + barWidth / 2} y="220" textAnchor="middle" className="chart-label">{point.label}</text>
-              <text x={x + barWidth / 2} y={chartHeight - actualHeight - forecastHeight - 8} textAnchor="middle" className="chart-value">{point.actual + point.forecast}</text>
-            </g>
-          )
-        })}
-        <line x1={plotLeft} y1={chartHeight} x2={plotRight} y2={chartHeight} className="chart-axis" />
-        <text x="18" y="105" textAnchor="middle" className="chart-axis-title" transform="rotate(-90 18 105)">Quantity</text>
-        <text x={(plotLeft + plotRight) / 2} y="247" textAnchor="middle" className="chart-axis-title">Day</text>
-      </svg>
-      <div className="forecast-legend">
-        <span><i className="legend-swatch actual" />Actual usage</span>
-        <span><i className="legend-swatch forecast" />Forecast</span>
-      </div>
-    </div>
+    <span className={`fc-change ${change > 0 ? 'up' : 'down'}`}>
+      {change > 0 ? '▲' : '▼'} {Math.abs(change)}% vs last week
+    </span>
   )
 }
 
-function IngredientForecast({ itemId, stock, unit, forecast }: {
-  itemId: string
-  stock: number
-  unit: string
-  forecast: number
+// Green when more is used than last week, red when less.
+const changeTone = (change: number) => {
+  if (change > 0) return 'up'
+  return change < 0 ? 'down' : ''
+}
+
+// How much more or less than the same days last week, e.g. "▲ 1.3 kg".
+function Difference({ ingredient, period }: { ingredient: Ingredient; period: Period }) {
+  const diff = needed(ingredient, period) - lastPeriod(ingredient, period)
+  if (Math.abs(diff) < 0.05) return <span className="fc-change flat">Same</span>
+  return (
+    <strong className={`fc-change ${changeTone(diff)}`}>
+      {diff > 0 ? '▲' : '▼'} {formatAmount(Math.abs(diff), ingredient.unit)}
+    </strong>
+  )
+}
+
+function Detail({ ingredient, period, onViewOrder }: {
+  ingredient: Ingredient
+  period: Period
+  onViewOrder?: () => void
 }) {
-  const [timeframe, setTimeframe] = useState<Timeframe>(7)
-  const points = Array.from({ length: timeframe }, (_, index) => {
-    const source = EGGS_FORECAST[index % EGGS_FORECAST.length]
-    if (itemId === 'i-eggs' && timeframe === 7) return source
-    return {
-      label: timeframe === 7 ? source.label : `${index + 1}`,
-      actual: index === 0 ? Math.min(stock, 5) : 0,
-      forecast: Math.max(1, Math.round(forecast / 7 * (0.7 + (index % 7) / 10))),
-    }
-  })
-  const forecastTotal = points.reduce((sum, point) => sum + point.forecast, 0)
-
+  const change = weekChange(ingredient)
   return (
-    <div className="forecast-expanded">
-      <div className="forecast-detail-head">
-        <div>
-          <h2>Projected usage</h2>
-          <div className="label">Next {timeframe} days · {unit} · Current stock: {formatQty(stock, unit)}</div>
-        </div>
-        <div className="forecast-controls">
-          <label className="label" htmlFor={`forecast-timeframe-${itemId}`}>Timeframe</label>
-          <select
-            id={`forecast-timeframe-${itemId}`}
-            className="select input-compact"
-            value={timeframe}
-            onChange={(event) => setTimeframe(Number(event.target.value) as Timeframe)}
-          >
-            <option value={7}>7 days</option>
-            <option value={14}>14 days</option>
-            <option value={31}>31 days</option>
-          </select>
-        </div>
-        <div className="forecast-total"><strong>{forecastTotal} {unit}</strong><span className="label">expected usage</span></div>
+    <section className="card fc-detail" aria-labelledby="fc-detail-title">
+      <div className="fc-detail-text">
+        <h2 id="fc-detail-title">{ingredient.name} {periodName(period)}</h2>
+        {ingredient.insight && <p className="label">{ingredient.insight}</p>}
+        <dl className="fc-stats">
+          <div><dt>Forecast</dt><dd>{formatAmount(needed(ingredient, period), ingredient.unit)}</dd></div>
+          <div className={`fc-stat-change ${changeTone(change)}`}>
+            <dt>vs last week</dt><dd>{change > 0 ? '+' : ''}{change}%</dd>
+          </div>
+          <div><dt>Expected busiest day</dt><dd>{busiestDay(ingredient)}</dd></div>
+          <div className="accent"><dt>Order by</dt><dd>{ORDER_BY[ingredient.supplier]}</dd></div>
+        </dl>
+        {onViewOrder && (
+          <button type="button" className="btn btn-primary fc-detail-action" onClick={onViewOrder}>
+            View {ingredient.supplier} order <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      <ForecastChart points={points} />
-      <div className="forecast-reason">
-        <div>
-          <span className="label">Reason for forecast</span>
-          <strong>Seasonal demand + recent sales</strong>
-        </div>
-        <div className="forecast-order">
-          <span className="label">Suggested order</span>
-          <strong>{Math.max(0, Math.ceil(forecastTotal - stock))} {unit}</strong>
-        </div>
-      </div>
-    </div>
+      <UsageChart ingredient={ingredient} days={dailyForecast(ingredient, period)} />
+    </section>
   )
 }
 
-export function Forecast() {
-  const { items } = useMockData()
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [topExpandedId, setTopExpandedId] = useState<string | null>(null)
+function AllIngredients({ period, selectedId, onSelect }: {
+  period: Period
+  selectedId: string
+  onSelect: (id: string) => void
+}) {
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<ForecastSort>('name')
-  const topItems = TOP_ITEM_IDS
-    .map((id) => items.find((item) => item.id === id))
-    .filter((item): item is typeof items[number] => item !== undefined)
-  const shown = [...items]
-    .filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => {
-      const difference = (item: typeof a) => item.stockOnHand - (FORECAST_USAGE[item.id] ?? 0)
-      if (sort === 'name') return a.name.localeCompare(b.name)
-      if (sort === 'stock') return b.stockOnHand - a.stockOnHand
-      return sort === 'difference-asc' ? difference(a) - difference(b) : difference(b) - difference(a)
-    })
+  const [filter, setFilter] = useState<Trend | 'all'>('all')
+  const q = query.trim().toLowerCase()
+  const shown = INGREDIENTS
+    .filter((i) => filter === 'all' || trend(i) === filter)
+    .filter((i) => i.name.toLowerCase().includes(q))
+    .sort((a, b) => weekChange(b) - weekChange(a))
+
+  return (
+    <section className="card fc-all" aria-labelledby="fc-all-title">
+      <div className="fc-all-head">
+        <div>
+          <h2 id="fc-all-title">All ingredients</h2>
+          <p className="label">All numbers are forecasts for the next {periodText(period)}, compared with last week. Biggest increase first.</p>
+        </div>
+        <div className="fc-filters">
+          <label className="fc-search">
+            <MagnifyingGlass size={18} aria-hidden="true" />
+            <input type="search" placeholder="Search, e.g. feta" aria-label="Search ingredients" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <div className="fc-chips" role="group" aria-label="Filter by trend">
+            {FILTERS.map((option) => {
+              const count = option === 'all' ? INGREDIENTS.length : INGREDIENTS.filter((i) => trend(i) === option).length
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className={`fc-chip ${option} ${filter === option ? 'on' : ''}`}
+                  aria-pressed={filter === option}
+                  onClick={() => setFilter(option)}
+                >
+                  {option === 'all' ? 'All' : TREND_LABELS[option]} {count}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="fc-table-wrap">
+        <table className="fc-table">
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th className="num">Last week</th>
+              <th className="num">Forecast</th>
+              <th className="num">Change</th>
+              <th className="center">Expected busiest day</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((ingredient) => (
+              <tr key={ingredient.id} className={ingredient.id === selectedId ? 'on' : ''}>
+                <td>
+                  <button type="button" className="fc-row-name" onClick={() => onSelect(ingredient.id)} aria-label={`Show the forecast for ${ingredient.name}`}>
+                    <FoodTile ingredient={ingredient} small />
+                    <strong>{ingredient.name}</strong>
+                  </button>
+                </td>
+                <td className="num">{formatAmount(lastPeriod(ingredient, period), ingredient.unit)}</td>
+                <td className="num"><strong>{formatAmount(needed(ingredient, period), ingredient.unit)}</strong></td>
+                <td className="num"><Difference ingredient={ingredient} period={period} /></td>
+                <td className="center">{busiestDay(ingredient)}</td>
+                <td><span className={`fc-status ${trend(ingredient)}`}>{TREND_LABELS[trend(ingredient)]}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {shown.length === 0 && (
+          <p className="fc-empty label">
+            No ingredients match.{' '}
+            <button type="button" className="link" onClick={() => { setQuery(''); setFilter('all') }}>Show all</button>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }) {
+  const [period, setPeriod] = useState<Period>(7)
+  const [selectedId, setSelectedId] = useState(TOP_IDS[0])
+  const selected = byId(selectedId)
 
   return (
     <>
-      <PageHeader title="Forecast" subtitle="Predicted ingredient needs" />
-      <section className="forecast-top-items" aria-label="Top forecast ingredients">
-        <div className="forecast-section-heading">
-          <div>
-            <h2>Top items</h2>
-            <div className="label">Open an ingredient forecast</div>
-          </div>
+      <header className="fc-header">
+        <div>
+          <p className="fc-kicker">{periodLabel(period)}</p>
+          <h1>Forecast</h1>
+          <p className="subtitle">What your kitchen will use, based on Toast sales and your recipes.</p>
         </div>
-        <div className="forecast-item-cards">
-          {topItems.map((item) => {
-            const expanded = topExpandedId === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`forecast-item-card${expanded ? ' selected' : ''}`}
-                aria-expanded={expanded}
-                onClick={() => setTopExpandedId(expanded ? null : item.id)}
-              >
-                <strong>{item.name}</strong>
-                <span className="label">Stock {formatQty(item.stockOnHand, item.stockUnit)}</span>
-              </button>
-            )
-          })}
-        </div>
-        {topExpandedId && (() => {
-          const item = topItems.find((candidate) => candidate.id === topExpandedId)
-          if (!item) return null
-          return (
-            <div className="forecast-top-dropdown">
-              <IngredientForecast
-                itemId={item.id}
-                stock={item.stockOnHand}
-                unit={item.stockUnit}
-                forecast={FORECAST_USAGE[item.id] ?? 0}
-              />
-            </div>
-          )
-        })()}
-      </section>
-      <section className="card flush" aria-label="Ingredient forecast">
-        <div className="card-head" style={{ padding: '20px 20px 0' }}>
-          <div>
-            <h2>All ingredients</h2>
-            <p className="card-intro label">Projected usage for the next 7 days based on recent sales.</p>
-          </div>
-        </div>
-        <div className="filter-bar">
-          <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
-          <Select className="w-240" label="Sort by" value={sort} options={[...FORECAST_SORT_OPTIONS]} onChange={(value) => setSort(value as ForecastSort)} />
-        </div>
-        <div className="table-scroll">
-          <table className="items-table">
-            <thead>
-              <tr>
-                <th>Ingredient</th>
-                <th className="num">Stock on hand</th>
-                <th className="num">7-day forecast</th>
-                <th className="num">Difference</th>
-                <th>Status</th>
-                <th><span className="visually-hidden">Ingredient menu</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((item) => {
-                const forecast = FORECAST_USAGE[item.id] ?? 0
-                const difference = item.stockOnHand - forecast
-                const expanded = expandedId === item.id
-                return (
-                  <Fragment key={item.id}>
-                  <tr>
-                    <td><span className="strong">{item.name}</span></td>
-                    <td className="num">{formatQty(item.stockOnHand, item.stockUnit)}</td>
-                    <td className="num">{formatQty(forecast, item.stockUnit)}</td>
-                    <td className={`num ${difference < 0 ? 'missing' : ''}`}>
-                      {difference > 0 ? '+' : ''}{formatQty(difference, item.stockUnit)}
-                    </td>
-                    <td><ForecastStatus stock={item.stockOnHand} forecast={forecast} /></td>
-                    <td className="row-action">
-                      <button
-                        type="button"
-                        className="btn btn-icon btn-ghost btn-sm"
-                        aria-label={`${expanded ? 'Collapse' : 'Expand'} forecast for ${item.name}`}
-                        aria-expanded={expanded}
-                        onClick={() => setExpandedId(expanded ? null : item.id)}
-                      >
-                        <Icon name="chevron-down" size={20} />
-                      </button>
-                    </td>
-                  </tr>
-                  {expanded && (
-                    <tr className="forecast-expanded-row">
-                      <td colSpan={6}>
-                        <IngredientForecast itemId={item.id} stock={item.stockOnHand} unit={item.stockUnit} forecast={forecast} />
-                      </td>
-                    </tr>
-                  )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
-          {shown.length === 0 && (
-            <p className="list-empty">
-              No ingredients match your filters. <button type="button" className="link" onClick={() => { setQuery(''); setSort('difference-asc') }}>Clear filters</button>
-            </p>
-          )}
-        </div>
-      </section>
+        <Segmented
+          label="Forecast period"
+          options={PERIODS.map(periodText)}
+          value={periodText(period)}
+          onChange={(option) => setPeriod(Number.parseInt(option, 10) as Period)}
+        />
+      </header>
+
+      <div className="fc-top" role="group" aria-label="Most used ingredients">
+        {TOP_IDS.map(byId).map((ingredient) => (
+          <button
+            key={ingredient.id}
+            type="button"
+            className={`fc-top-card ${ingredient.id === selectedId ? 'on' : ''}`}
+            aria-pressed={ingredient.id === selectedId}
+            onClick={() => setSelectedId(ingredient.id)}
+          >
+            <span className="fc-top-name"><FoodTile ingredient={ingredient} small /> {ingredient.name}</span>
+            <span className="fc-top-need">{formatAmount(needed(ingredient, period), ingredient.unit)} forecast</span>
+            <Change ingredient={ingredient} />
+          </button>
+        ))}
+      </div>
+
+      <Detail
+        ingredient={selected}
+        period={period}
+        onViewOrder={onNavigate ? () => onNavigate('orders') : undefined}
+      />
+
+      <AllIngredients period={period} selectedId={selectedId} onSelect={(id) => {
+        setSelectedId(id)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }} />
     </>
   )
 }
