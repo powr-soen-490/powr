@@ -1,6 +1,6 @@
 ---
 name: LLL - Release 1
-about: Architectural Gap Idenficiation
+about: Architectural Gap Identification
 labels: LLL
 ---
 

@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Api endpoints for managing POS credentials for integration."""
+"""Owner-only endpoints for managing POS credentials (/api/pos/credentials)."""
 
 from typing import Annotated
 

@@ -17,7 +17,6 @@ from app.integrations.pos.toast.locations import RESTAURANTS_PATH
 from app.integrations.pos.toast.menus import MENUS_PATH
 from app.integrations.pos.toast.orders import ORDERS_PATH
 from app.integrations.pos.toast.recording import FAKE_RESTAURANT_GUID
-from app.integrations.pos.toast.stock import STOCK_PATH
 
 # Recorded by scripts/record_toast_fixtures.py: the menu, and orders from Nov 9 to 15, 2026.
 RECORDED_WEEK_DIR = Path(__file__).resolve().parents[4] / "dev_data" / "toast_week"
@@ -43,8 +42,6 @@ def recorded_toast_transport(folder: Path = RECORDED_WEEK_DIR) -> httpx2.MockTra
             return _file(folder / "menus.json")
         if path == ORDERS_PATH:
             return _orders(folder, request.url.params)
-        if path == STOCK_PATH:
-            return httpx2.Response(200, json=[])
         return httpx2.Response(404, json={"message": "Not part of the recorded Toast data."})
 
     return httpx2.MockTransport(handle)

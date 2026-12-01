@@ -1,6 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { send } from './client'
+
 export interface PosCredentials {
   id: string
   pos_name: string
@@ -24,12 +26,11 @@ export interface ToastConnection {
   location_name: string | null
 }
 
-const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? ''
 const CREDENTIALS_URL = '/api/pos/credentials'
 const CONNECTION_URL = '/api/pos/toast/connection'
 
 // Why connecting failed, by status code. The server's own text is never shown. When adding or
-// changing a status code here, update CONNECT_ERRORS in backend/app/api/toast_connection.py too.
+// changing a status code here, update CONNECT_ERRORS in backend/app/api/pos/toast_connection.py too.
 const CONNECT_ERRORS: Record<number, string> = {
   400: "Toast didn't accept this client ID and secret. Check them and try again.",
   404: "These Toast credentials can't access any restaurant.",
@@ -42,19 +43,7 @@ const CONNECT_ERRORS: Record<number, string> = {
 async function request(
   method: string, path: string, body?: unknown, errors: Record<number, string> = {},
 ): Promise<Response> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      credentials: 'include',
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    })
-  } catch {
-    throw new PosError('Could not reach the server. Check your connection and try again.')
-  }
+  const response = await send(method, path, body, (message) => new PosError(message))
   if (!response.ok && !(method === 'GET' && response.status === 404)) {
     // A message in `errors` wins, so each caller can word its own failures.
     const message = errors[response.status] ?? (response.status === 401
@@ -120,7 +109,7 @@ export interface SalesImportJob {
 const IMPORTS_URL = '/api/pos/toast/imports'
 
 // Why starting or retrying failed, by status code. When adding or changing a status code here,
-// update IMPORT_ERRORS in backend/app/api/toast_import.py too.
+// update IMPORT_ERRORS in backend/app/api/pos/toast_import.py too.
 const IMPORT_ERRORS: Record<number, string> = {
   0: 'Could not start or load the import. Try again.',
   403: 'Only restaurant owners can import sales.',

@@ -2,7 +2,7 @@
 
 ## Overview
 
-powr integrates with Toast via the **Toast Standard API** to import sales history, menu items, and stock information. This document covers the integration architecture, credentials, endpoints, field mappings, known limitations, and version history.
+powr integrates with Toast via the **Toast Standard API** to import sales history and menu items. powr does not read Toast stock: the stakeholder dropped inventory, and the stock reading code was removed in #194. This document covers the integration architecture, credentials, endpoints, field mappings, known limitations, and version history.
 
 ## Table of Contents
 
@@ -84,7 +84,7 @@ This script pulls the last 30 days of sales and prints a summary.
 
 ### Step 4: Use the REST Endpoints
 
-Both endpoints require **owner authentication**. Credentials are stored encrypted in the database, not in `.env`, and a `pos_connections` row links the restaurant to its Toast restaurant GUID. The legacy `pos_integrations` table does not store a location GUID and is not used by these endpoints.
+Both endpoints require **owner authentication**. Credentials are stored encrypted in the database, not in `.env`, and a `pos_connections` row links the restaurant to its Toast restaurant GUID.
 
 The owner connects Toast on the Toast connection page (`/settings/pos`, linked from **Settings → POS Settings**), which fills both; see [Connecting a Restaurant](#connecting-a-restaurant).
 
@@ -236,7 +236,6 @@ Toast Standard API provides **read-only access** to:
 
 - **Orders**: Order history with line items, modifiers, timestamps, and prices
 - **Menus**: Menu items, prices, and modifier groups
-- **Stock**: Real-time stock availability and limitations
 
 Scopes are **not** explicitly restricted; access is determined by the application level.
 
@@ -505,7 +504,7 @@ Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
 1. Set `TOAST_USE_RECORDED_DATA=true` in `.env` and recreate the backend
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database
    existed before #53, add the new tables first; see
-   [Run the backend](../../README.md#option-a-with-docker) in the README.
+   [Run the backend](../development/setup.md#option-a-with-docker) in the setup guide.
 2. Connect Toast on `/settings/pos` with **any** client ID and secret. The page shows
    "Connected to: Recorded Toast week (Nov 9-15, 2026)".
 3. On **Import sales history**, import **2026-11-09 to 2026-11-15**: 367 orders, 743 items.
@@ -563,15 +562,6 @@ number. The repository is public, so read the files before committing them.
 | `item.price` | `price` | Base price (Decimal, may be null) |
 | `modifierGroupReferences` | `modifier_groups` | Nested groups with options |
 
-### Stock → StockItem
-
-| Toast Field | StockItem Field | Notes |
-|---|---|---|
-| `item.guid` | `item_id` | Unique item identifier |
-| `item.name` | `item_name` | Item name (may be null) |
-| `item.quantity` | `quantity` | Available quantity (may be null) |
-| `item.available` | `is_available` | Availability status (may be null) |
-
 ## Known Limitations
 
 ### API Limits
@@ -588,10 +578,9 @@ number. The repository is public, so read the files before committing them.
 ### Data Gaps
 
 1. **Ingredient Recipes**: Toast does not provide recipe/ingredient mappings; powr manages these separately in the `recipes` table.
-2. **Stock Details**: Stock endpoint returns only items that are out of stock or have limits; in-stock items are not included.
-3. **Discounts**: Line-level prices reflect discounts, but the original full price is not available.
-4. **Modifiers**: Modifier pricing appears only on sold items; modifier group pricing rules are not exposed.
-5. **Menu Availability**: Menu endpoint returns the full menu; real-time availability (after hours, etc.) must be managed separately.
+2. **Discounts**: Line-level prices reflect discounts, but the original full price is not available.
+3. **Modifiers**: Modifier pricing appears only on sold items; modifier group pricing rules are not exposed.
+4. **Menu Availability**: Menu endpoint returns the full menu; real-time availability (after hours, etc.) must be managed separately.
 
 ### Open Items
 
@@ -648,7 +637,7 @@ If Toast returns an order or menu item without a name, powr uses the constant `M
 **Features**:
 - Sales data retrieval by date range with 30-day default
 - Menu items with prices and modifier groups
-- Stock item status (out of stock, limited availability)
+- Stock item status (out of stock, limited availability); removed in #194
 - Automatic 7-day window splitting for large date ranges
 - Retry logic with exponential backoff for rate limits and transient errors
 - Token refresh before expiry and on-demand refresh on 401
@@ -681,7 +670,6 @@ backend/app/
 │       ├── client.py         # HTTP client with auth and retries
 │       ├── orders.py         # Order response parsing
 │       ├── menus.py          # Menu response parsing
-│       ├── stock.py          # Stock response parsing
 │       ├── locations.py      # Restaurants a login can access (finds the GUID)
 │       ├── recording.py      # Scrubs recorded Toast responses (allow-list)
 │       ├── recorded.py       # Answers Toast requests from the recorded week

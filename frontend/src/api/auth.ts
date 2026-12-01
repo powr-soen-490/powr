@@ -1,6 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { readDetail, send, SERVER_ERROR } from './client'
+
 // The signed-in user, as returned by login and sign-up.
 export interface AuthUser {
   user_id: string
@@ -24,34 +26,10 @@ export class AuthError extends Error {
   }
 }
 
-const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? ''
+const authError = (message: string) => new AuthError(message)
 
-const NETWORK_ERROR = 'Could not reach the server. Check your connection and try again.'
-const SERVER_ERROR = 'Something went wrong on our side. Try again in a moment.'
-
-async function postJson(path: string, body: unknown): Promise<Response> {
-  try {
-    return await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-  } catch {
-    throw new AuthError(NETWORK_ERROR)
-  }
-}
-
-async function readDetail(response: Response): Promise<string | null> {
-  try {
-    const body: unknown = await response.json()
-    if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') {
-      return body.detail
-    }
-  } catch {
-    // Not JSON; fall through.
-  }
-  return null
+function postJson(path: string, body: unknown): Promise<Response> {
+  return send('POST', path, body, authError)
 }
 
 // Log in with email and password, then the backend sets the session cookie after successful authentication.
@@ -72,7 +50,7 @@ export async function login(email: string, password: string): Promise<AuthUser> 
 // Restore the signed-in user from the session cookie; null when there is no valid session.
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: 'include' })
+    const response = await send('GET', '/api/auth/me', undefined, authError)
     return response.ok ? ((await response.json()) as AuthUser) : null
   } catch {
     return null
@@ -109,15 +87,7 @@ export async function signup(request: SignupRequest): Promise<AuthUser> {
 
 // Ends the session on the server and clears the cookie.
 export async function logout(): Promise<void> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    })
-  } catch {
-    throw new AuthError(NETWORK_ERROR)
-  }
+  const response = await send('POST', '/api/auth/logout', undefined, authError)
   if (!response.ok) {
     throw new AuthError(SERVER_ERROR)
   }

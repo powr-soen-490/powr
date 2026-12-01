@@ -7,15 +7,15 @@ developer's own data.
 """
 
 import uuid
-from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import Connection, Engine, inspect, text
+from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import migrate_down, migrate_up
+from tests.integration.helpers import add_restaurant, table_names
 
 SALES_IMPORT_TABLES = {
     "menu_items",
@@ -26,23 +26,6 @@ SALES_IMPORT_TABLES = {
 }
 OLD_PLACEHOLDER_TABLES = {"pos_orders", "pos_order_line_items"}
 NOV_9 = date(2026, 11, 9)
-
-
-@pytest.fixture
-def migrated(scratch_engine: Engine) -> Iterator[Connection]:
-    migrate_up(scratch_engine)
-    with scratch_engine.connect() as connection:
-        yield connection
-
-
-def table_names(engine: Engine) -> set[str]:
-    return set(inspect(engine).get_table_names())
-
-
-def add_restaurant(connection: Connection, name: str = "Mykonos Grill") -> uuid.UUID:
-    statement = text("INSERT INTO restaurants (name) VALUES (:name) RETURNING id")
-    restaurant_id: uuid.UUID = connection.execute(statement, {"name": name}).scalar_one()
-    return restaurant_id
 
 
 def add_order(connection: Connection, restaurant_id: uuid.UUID, pos_order_id: str) -> uuid.UUID:

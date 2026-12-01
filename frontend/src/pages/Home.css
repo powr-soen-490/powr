@@ -1,0 +1,57 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Styles of the Home page that the shared classes in styles/global.css don't cover. */
+
+.home-chart { width: 100%; height: 200px; }
+
+.home-section-title { margin: 0; }
+.home-card-title { margin-bottom: 4px; }
+.home-card-caption { margin-bottom: 8px; }
+.home-card-caption.spaced { margin-bottom: 16px; }
+
+.home-tasks { padding: 0; }
+.home-task {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  flex-wrap: wrap;
+}
+.home-task + .home-task { border-top: 1px solid var(--color-divider); }
+.home-task-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.home-task-icon.info { background: var(--color-primary-light); }
+.home-task-icon.warning { background: var(--color-warning-bg); }
+.home-task-icon.error { background: var(--color-error-bg); }
+.home-task-text { flex: 1 1 260px; }
+
+.home-header { align-items: center; }
+
+.home-half { flex: 1 1 440px; }
+.home-wide { flex: 3 1 520px; }
+.home-narrow { flex: 2 1 340px; }
+
+.home-legend-ordered { color: var(--color-chart-light); }
+.home-legend-used { color: var(--color-primary); }
+
+.home-over-ordered { gap: 14px; }
+.home-over-ordered-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 52px 52px;
+  align-items: center;
+  gap: 12px;
+}
+.home-over-ordered-row .progress { height: 12px; }
+.home-amount { text-align: right; font-weight: 600; }
+.home-cost { text-align: right; }
+
+.home-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.home-link { margin-top: 12px; }

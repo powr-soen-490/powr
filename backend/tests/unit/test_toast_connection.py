@@ -17,7 +17,7 @@ from pydantic_settings import SettingsConfigDict
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api import toast_connection
+from app.api.pos import toast_connection
 from app.core import encryption
 from app.core.auth import CurrentUser
 from app.core.config import Settings, get_settings

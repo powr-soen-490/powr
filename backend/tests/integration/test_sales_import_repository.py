@@ -21,6 +21,7 @@ from app.integrations.pos.toast.menus import menu_items_from_toast
 from app.integrations.pos.toast.orders import sale_lines_from_order
 from app.modules.pos.import_mapper import MenuRows, menu_rows, order_rows
 from app.modules.pos.import_repository import save_menu, save_sales_day
+from tests.integration.helpers import add_restaurant
 from tests.unit.toast_fakes import RECORDED_WEEK_DIR
 
 NOV_9 = date(2026, 11, 9)
@@ -31,12 +32,6 @@ TOAST = "TOAST"
 def db(migrated_engine: Engine) -> Iterator[Session]:
     with Session(migrated_engine) as session:
         yield session
-
-
-def add_restaurant(db: Session, name: str = "Mykonos Grill") -> uuid.UUID:
-    statement = text("INSERT INTO restaurants (name) VALUES (:name) RETURNING id")
-    restaurant_id: uuid.UUID = db.execute(statement, {"name": name}).scalar_one()
-    return restaurant_id
 
 
 def connection_for(restaurant_id: uuid.UUID) -> PosConnection:

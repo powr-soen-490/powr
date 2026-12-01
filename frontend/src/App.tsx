@@ -24,11 +24,11 @@ import { Forecast } from './pages/Forecast'
 import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
-import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import ToastSettingsPage from './pages/ToastSettingsPage'
+import { Login } from './pages/Login'
+import { Signup } from './pages/Signup'
+import { ToastSettings } from './pages/ToastSettings'
 
-function Dashboard({ user, onLoggedOut }: { user?: AuthUser; onLoggedOut?: () => void }) {
+function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => void }) {
   // A link can ask to open a given page first (see DashboardLinkState). It only sets the
   // starting page, so moving around afterwards works as usual.
   const opening = readDashboardLinkState(useLocation().state)
@@ -118,11 +118,11 @@ function App() {
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to="/" replace /> : <LoginPage onLoggedIn={setUser} />}
+        element={user ? <Navigate to="/" replace /> : <Login onLoggedIn={setUser} />}
       />
       <Route
         path="/signup"
-        element={user ? <Navigate to="/" replace /> : <SignupPage onSignedUp={setUser} />}
+        element={user ? <Navigate to="/" replace /> : <Signup onSignedUp={setUser} />}
       />
       <Route
         path="/"
@@ -134,12 +134,11 @@ function App() {
           )
         }
       />
-      <Route path="/mockup" element={<Dashboard />} />
       <Route
         path="/settings/pos"
         element={
           user ? (
-            <ToastSettingsPage key={user.restaurant_id} user={user} />
+            <ToastSettings key={user.restaurant_id} user={user} />
           ) : (
             <Navigate to="/login" replace />
           )

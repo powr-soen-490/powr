@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from app.api import toast as toast_api
+from app.api.pos import toast as toast_api
 from app.integrations.pos.models import SaleLine
 from app.modules.pos.import_mapper import order_rows
 from app.modules.pos.import_repository import save_sales_day

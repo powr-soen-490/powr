@@ -16,7 +16,6 @@ from app.integrations.pos.models import (
     MenuModifierOption,
     SaleLine,
     SaleModifier,
-    StockItem,
 )
 
 CONNECTION_ID = uuid4()
@@ -144,25 +143,3 @@ class TestSaleLine:
         with pytest.raises(ValidationError):
             line.modifiers = ()  # type: ignore[misc]
         assert not hasattr(line.modifiers, "append")
-
-
-class TestStockItem:
-    def test_name_is_optional(self) -> None:
-        item = StockItem(
-            connection_id=CONNECTION_ID,
-            restaurant_id=RESTAURANT_ID,
-            item_id="item-1",
-            quantity=Decimal("4"),
-            is_available=True,
-        )
-
-        assert item.item_name is None
-
-    def test_rejects_empty_name(self) -> None:
-        with pytest.raises(ValidationError):
-            StockItem(
-                connection_id=CONNECTION_ID,
-                restaurant_id=RESTAURANT_ID,
-                item_id="item-1",
-                item_name="",
-            )

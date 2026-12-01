@@ -11,7 +11,7 @@ from typing import Any
 import httpx2
 
 from app.integrations.pos.interface import PosAdapter
-from app.integrations.pos.models import MenuItem, PosConnection, SaleLine, StockItem
+from app.integrations.pos.models import MenuItem, PosConnection, SaleLine
 from app.integrations.pos.toast.client import (
     ToastApiError,
     ToastAuthenticationError,
@@ -28,7 +28,6 @@ from app.integrations.pos.toast.orders import (
     toast_datetime,
 )
 from app.integrations.pos.toast.retry import RetryPolicy
-from app.integrations.pos.toast.stock import STOCK_PATH, stock_items_from_toast
 from app.integrations.pos.toast.token_store import ToastTokenStore
 
 logger = logging.getLogger(__name__)
@@ -112,14 +111,6 @@ class ToastAdapter(PosAdapter):
             self.connection.id,
         )
         return lines
-
-    def fetch_stock_items(self) -> list[StockItem]:
-        """Items that are out of stock or limited; see ``stock.py`` for what Toast omits."""
-        items = stock_items_from_toast(self._client.get(STOCK_PATH), self.connection)
-        logger.info(
-            "Fetched %d Toast stock items for connection %s", len(items), self.connection.id
-        )
-        return items
 
     def _orders_in_window(self, start: datetime, end: datetime) -> Iterator[dict[str, Any]]:
         """Request pages until one comes back with fewer than ORDERS_PAGE_SIZE orders."""

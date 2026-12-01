@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../layout/PageHeader'
 import { Segmented } from '../components/Segmented'
+import './RecommendedOrders.css'
 
 type Line = {
   ingredient: string
@@ -85,22 +86,21 @@ function RecommendedCell({ line }: { line: Line }) {
 function VendorSummary({ selectedId, onSelect }: { selectedId: string; onSelect: (id: string) => void }) {
   const drafts = ORDERS.filter((o) => !o.approved).length
   return (
-    <div className="list" style={{ width: 240, flex: 'none' }}>
-      <div className="list-item" style={{ background: 'var(--color-bg)' }}>
+    <div className="list orders-vendors">
+      <div className="list-item orders-vendors-summary">
         <strong>{plural(ORDERS.length, 'order')} · {drafts} to approve</strong>
         <span className="label">Total ${ORDERS.reduce((sum, o) => sum + total(o), 0)}</span>
       </div>
       {ORDERS.map((order) => (
         <button
           key={order.id}
-          className={`list-item ${order.id === selectedId ? 'on' : ''}`}
+          className={`list-item orders-vendor ${order.id === selectedId ? 'on' : ''}`}
           aria-pressed={order.id === selectedId}
-          style={{ cursor: 'pointer' }}
           onClick={() => onSelect(order.id)}
         >
           <strong>{order.vendor}</strong>
           <span className="label">{order.delivery} · ${total(order)} <StatusBadge approved={order.approved} /></span>
-          {shortBy(order) > 0 && <span className="label" style={{ color: 'var(--color-warning)' }}>Below order minimum</span>}
+          {shortBy(order) > 0 && <span className="label orders-below-minimum">Below order minimum</span>}
         </button>
       ))}
     </div>
@@ -110,17 +110,17 @@ function VendorSummary({ selectedId, onSelect }: { selectedId: string; onSelect:
 function VendorOrder({ order }: { order: Order }) {
   const missing = shortBy(order)
   return (
-    <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--color-divider)' }}>
-        <h2 style={{ fontSize: 20, marginBottom: 4 }}>{order.vendor} <StatusBadge approved={order.approved} /></h2>
+    <section className="card orders-vendor-card">
+      <div className="orders-vendor-head">
+        <h2 className="orders-vendor-title">{order.vendor} <StatusBadge approved={order.approved} /></h2>
         <div className="label">
           Delivery {order.delivery} · {order.minimum ? `Order minimum $${order.minimum}` : 'No order minimum'} · Lead time {plural(order.leadDays, 'day')}
         </div>
       </div>
 
-      <div style={{ padding: '0 12px' }}>
+      <div className="orders-table-wrap">
         <table>
-          <thead><tr><th>Ingredient</th><th>14-day need</th><th>On hand</th><th>Recommended</th><th>Order qty</th><th style={{ textAlign: 'right' }}>Line total</th></tr></thead>
+          <thead><tr><th>Ingredient</th><th>14-day need</th><th>On hand</th><th>Recommended</th><th>Order qty</th><th className="orders-number">Line total</th></tr></thead>
           <tbody>
             {order.lines.map((line) => (
               <tr key={line.ingredient} className={line.edited !== undefined ? 'edited' : ''}>
@@ -129,22 +129,22 @@ function VendorOrder({ order }: { order: Order }) {
                 <td>{line.onHand}</td>
                 <td><RecommendedCell line={line} /></td>
                 <td><QtyCell line={line} approved={order.approved} /></td>
-                <td style={{ textAlign: 'right' }}>${qty(line) * line.price}</td>
+                <td className="orders-number">${qty(line) * line.price}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={5} style={{ textAlign: 'right', fontWeight: 600 }}>Order total</td>
-              <td style={{ textAlign: 'right', fontSize: 20, fontWeight: 600 }}>${total(order)}</td>
+              <td colSpan={5} className="orders-total-label">Order total</td>
+              <td className="orders-total">${total(order)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      <div className="header" style={{ alignItems: 'center', padding: '14px 20px' }}>
+      <div className="header orders-footer">
         {missing > 0
-          ? <div className="alert warning" style={{ padding: '8px 12px' }}><strong>${missing} below the ${order.minimum} order minimum</strong></div>
+          ? <div className="alert warning orders-alert"><strong>${missing} below the ${order.minimum} order minimum</strong></div>
           : <span className="label">{order.approved ? 'Approved on Oct 12 · locked' : 'Meets the order minimum'}</span>}
         {!order.approved && (
           <div className="actions">
@@ -164,7 +164,7 @@ function ByVendor() {
   return (
     <div className="row">
       <VendorSummary selectedId={selected.id} onSelect={setSelectedId} />
-      <div style={{ flex: '1 1 560px', minWidth: 0 }}>
+      <div className="orders-selected">
         <VendorOrder order={selected} />
       </div>
     </div>
@@ -194,9 +194,9 @@ function ByIngredient() {
           ))}
         </tbody>
       </table>
-      <div className="header" style={{ marginTop: 16, alignItems: 'center' }}>
+      <div className="header orders-ingredients-footer">
         {belowMinimum.map((o) => (
-          <div key={o.id} className="alert warning" style={{ padding: '8px 12px' }}>
+          <div key={o.id} className="alert warning orders-alert">
             <strong>{o.vendor} order is ${shortBy(o)} below its ${o.minimum} minimum</strong>
           </div>
         ))}

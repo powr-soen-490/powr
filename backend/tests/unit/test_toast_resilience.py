@@ -29,11 +29,6 @@ MENUS_PATH = "/menus/v2/menus"
 TOKEN_LIFETIME_SECONDS = load_fixture("login_success.json")["token"]["expiresIn"]
 
 
-@pytest.fixture
-def toast() -> FakeToast:
-    return FakeToast()
-
-
 def client(toast: FakeToast, retry_policy: RetryPolicy | None = None) -> ToastClient:
     return toast.adapter(retry_policy)._client
 

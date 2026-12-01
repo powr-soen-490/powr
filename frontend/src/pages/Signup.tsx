@@ -11,9 +11,9 @@ import {
   validateEula,
   validateNewPassword,
   validateRestaurantName,
-} from './validation'
+} from '../lib/validation'
 
-interface SignupPageProps {
+interface SignupProps {
   onSignedUp: (user: AuthUser) => void
 }
 
@@ -22,7 +22,7 @@ type FieldErrors = Record<Field, string | null>
 
 const NO_ERRORS: FieldErrors = { restaurantName: null, email: null, password: null, eula: null }
 
-function SignupPage({ onSignedUp }: SignupPageProps) {
+export function Signup({ onSignedUp }: SignupProps) {
   const [restaurantName, setRestaurantName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -193,5 +193,3 @@ function SignupPage({ onSignedUp }: SignupPageProps) {
     </AuthLayout>
   )
 }
-
-export default SignupPage
