@@ -2,11 +2,10 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
-import { PageHeader } from '../layout/PageHeader'
+import { CalendarBlank, CheckCircle, ForkKnife, Receipt } from '@phosphor-icons/react'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { DateField } from '../components/fields'
-import { SummaryCard } from '../components/SummaryCard'
 import { SyncStatus } from '../components/SyncStatus'
 import {
   PosError,
@@ -15,6 +14,7 @@ import {
   startSalesImport,
   type SalesImportJob,
 } from '../api/pos'
+import './SalesImport.css'
 
 // Mykonos Grill's Toast history starts in 2024 (story #52); the server uses the same default.
 const HISTORY_START = '2024-01-01'
@@ -33,6 +33,22 @@ function lastFinishedBusinessDay(now: number = Date.now()): string {
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// "Last 30 days" ends on the newest finished business day and counts it as one of the 30.
+function daysBefore(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - (days - 1))
+  return date.toISOString().slice(0, 10)
+}
+
+function presetsFor(latestDay: string) {
+  return [
+    { label: 'Last 7 days', start: daysBefore(latestDay, 7) },
+    { label: 'Last 30 days', start: daysBefore(latestDay, 30) },
+    { label: 'Last 90 days', start: daysBefore(latestDay, 90) },
+    { label: 'All history', start: HISTORY_START },
+  ]
 }
 
 function errorMessage(error: unknown): string {
@@ -87,15 +103,16 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Import sales history"
-        subtitle="Bring your Toast orders into POWR so the forecast learns from what you actually sold."
-        actions={<>
-          <Button variant="ghost" onClick={onBack}>‹ Back to Settings</Button>
-          <a className="btn btn-secondary" href="/settings/pos">Manage Toast connection</a>
-        </>}
-      />
+    <div className="si-page">
+      <header className="si-header">
+        <div>
+          <Button variant="ghost" className="si-back" onClick={onBack}>‹ Back to Settings</Button>
+          <p className="si-kicker">Toast POS</p>
+          <h1>Import sales history</h1>
+          <p className="subtitle">Bring your Toast orders into POWR so the forecast learns from what you actually sold.</p>
+        </div>
+        <a className="btn btn-primary" href="/settings/pos">Manage Toast connection</a>
+      </header>
 
       {requestError && <Alert title="Something went wrong.">{requestError}</Alert>}
 
@@ -108,12 +125,25 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
         </Alert>
       )}
 
-      <section className="card import-card" aria-label="Import range">
-        <div className="card-head">
-          <div>
-            <h2>Date range</h2>
-            <div className="label">Defaults to all the history available in Toast.</div>
-          </div>
+      <section className="card si-card import-card" aria-label="Import range">
+        <h2>Which days to import</h2>
+        <p className="label">The more history POWR has, the better it learns your busy days. Defaults to everything available in Toast.</p>
+        <div className="si-presets" role="group" aria-label="Quick ranges">
+          {presetsFor(latestDay).map((preset) => {
+            const on = start === preset.start && end === latestDay
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                className={on ? 'on' : undefined}
+                aria-pressed={on}
+                disabled={running}
+                onClick={() => { setStart(preset.start); setEnd(latestDay) }}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
         </div>
         <div className="field-row import-range">
           <DateField label="From" value={start} onChange={setStart} min={HISTORY_START} max={latestDay}
@@ -128,32 +158,50 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
       </section>
 
       {(job?.status === 'running' || job?.status === 'failed') && (
-        <section className="card" aria-label="Import progress">
-          <h2>Importing orders</h2>
+        <section className="card si-card si-progress" aria-label="Import progress">
+          <div className="si-progress-head">
+            <h2>Importing orders</h2>
+            <span className="si-percent">{job.percent}%</span>
+          </div>
           <SyncStatus
             text={`${number.format(job.orders_imported)} orders imported · ${job.percent}% done`}
             progress={job.percent}
           />
           {running && (
-            <div className="label">
+            <p className="label">
               Day {number.format(job.days_completed)} of {number.format(job.total_days)}.
               Keep this page open until the import finishes.
-            </div>
+            </p>
           )}
         </section>
       )}
 
       {job?.status === 'done' && (
-        <section className="stack" aria-label="Import summary">
-          <SyncStatus text={`Import complete · ${formatDate(job.start_date)} – ${formatDate(job.end_date)}`} />
-          <div className="grid-3">
-            <SummaryCard label="Orders imported" value={number.format(job.orders_imported)} />
-            <SummaryCard label="Items imported" value={number.format(job.items_imported)} />
-            <SummaryCard label="Date span" value={`${number.format(job.total_days)} days`}
-              note={`${formatDate(job.start_date)} – ${formatDate(job.end_date)}`} />
+        <section className="si-done" aria-label="Import summary">
+          <p className="si-complete">
+            <CheckCircle size={22} weight="fill" aria-hidden="true" />
+            Import complete · {formatDate(job.start_date)} – {formatDate(job.end_date)}
+          </p>
+          <div className="si-stats">
+            <div className="card si-stat">
+              <span className="si-stat-icon" aria-hidden="true"><Receipt size={22} weight="duotone" /></span>
+              <span className="label">Orders imported</span>
+              <strong>{number.format(job.orders_imported)}</strong>
+            </div>
+            <div className="card si-stat">
+              <span className="si-stat-icon" aria-hidden="true"><ForkKnife size={22} weight="duotone" /></span>
+              <span className="label">Items imported</span>
+              <strong>{number.format(job.items_imported)}</strong>
+            </div>
+            <div className="card si-stat">
+              <span className="si-stat-icon" aria-hidden="true"><CalendarBlank size={22} weight="duotone" /></span>
+              <span className="label">Date span</span>
+              <strong>{number.format(job.total_days)} days</strong>
+              <span className="label">{formatDate(job.start_date)} – {formatDate(job.end_date)}</span>
+            </div>
           </div>
         </section>
       )}
-    </>
+    </div>
   )
 }

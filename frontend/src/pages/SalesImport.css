@@ -1,0 +1,37 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Styles of the Import sales history page. The date fields keep their layout from .import-range
+   in styles/global.css. */
+
+.si-page { display: flex; flex-direction: column; gap: var(--space-24); }
+.si-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
+.si-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
+.si-header .subtitle { margin: var(--space-4) 0 0; }
+.si-back { margin: 0 0 var(--space-8) calc(-1 * var(--space-16)); }
+.si-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+
+.si-card { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-24); border-radius: var(--radius-12); }
+.si-card h2 { margin: 0; font-size: 20px; }
+.si-card > .label { margin: 0; }
+
+.si-presets { display: flex; flex-wrap: wrap; gap: var(--space-8); margin: var(--space-4) 0; }
+.si-presets button { height: 36px; padding: 0 var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
+.si-presets button:hover:not(:disabled) { border-color: var(--color-border-strong); }
+.si-presets button.on { border-color: var(--color-prussian); background: var(--color-prussian); color: #FFFFFF; }
+.si-presets button:disabled { opacity: .6; cursor: default; }
+.si-presets button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* Progress */
+.si-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); }
+.si-percent { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 700; color: var(--color-primary); }
+.si-progress .progress { height: 10px; }
+.si-progress p { margin: 0; }
+
+/* Summary */
+.si-done { display: flex; flex-direction: column; gap: var(--space-16); }
+.si-complete { display: flex; align-items: center; gap: var(--space-12); margin: 0; padding: var(--space-12) var(--space-16); border: 1px solid #B9DCC2; border-radius: var(--radius-12); background: var(--color-success-bg); font-weight: 600; color: var(--color-success); }
+.si-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-16); }
+.si-stat { display: flex; flex-direction: column; gap: var(--space-4); border-radius: var(--radius-12); }
+.si-stat strong { font-size: 36px; line-height: 44px; }
+.si-stat-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: var(--space-8); border-radius: var(--radius-8); background: var(--color-primary-light); color: var(--color-primary); }
