@@ -21,6 +21,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // CSS is blank in tests, except the colour tokens that tokens.test.ts checks for contrast.
+    css: { include: [/styles\/tokens\.css/] },
     coverage: {
       provider: 'v8',
       // lcov is uploaded to Codecov in CI; text prints a summary in the job log

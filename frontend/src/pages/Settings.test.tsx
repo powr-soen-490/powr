@@ -83,6 +83,8 @@ describe('Settings page', () => {
     expect(us.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Metric (kg)' }).getAttribute('aria-pressed')).toBe('false')
     expect(dark.getAttribute('aria-pressed')).toBe('true')
+    expect(localStorage.getItem('powr.theme')).toBe('dark')
+    localStorage.clear()
   })
 
   it('has no notification settings yet', () => {

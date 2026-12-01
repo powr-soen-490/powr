@@ -15,7 +15,7 @@
 
 /* Left column: week summary and one card per supplier */
 .orders-side { display: flex; flex-direction: column; gap: var(--space-12); }
-.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-prussian); color: var(--color-sidebar-text); font-size: 14px; }
+.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-sidebar-text); font-size: 14px; }
 .orders-summary p { margin: 0; }
 .orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-family: var(--font-display); font-size: 40px; line-height: 48px; font-weight: 700; color: var(--color-honey); }
 .orders-supplier { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-12); background: var(--color-surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }

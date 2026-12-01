@@ -26,7 +26,7 @@
 .fc-top-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .fc-top-name { display: flex; align-items: center; gap: var(--space-8); font-weight: 700; }
 .fc-top-need { font-size: 14px; color: var(--color-text-muted); }
-.fc-top-card.on { border-color: var(--color-prussian); background: var(--color-prussian); color: #FFFFFF; }
+.fc-top-card.on { border-color: var(--color-inverse); background: var(--color-inverse); color: #FFFFFF; }
 .fc-top-card.on .fc-top-need { color: var(--color-sidebar-text); }
 .fc-top-card.on .fc-change.up { color: #8FD3A2; }
 .fc-top-card.on .fc-change.down { color: #F2B8AE; }
@@ -75,9 +75,10 @@
 .fc-search input { width: 180px; border: none; outline: none; background: none; font: inherit; color: var(--color-text); }
 .fc-chip { height: 40px; padding: 0 var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
 .fc-chips { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-.fc-chip.on { border-color: var(--color-prussian); background: var(--color-prussian); color: #FFFFFF; }
+.fc-chip.on { border-color: var(--color-inverse); background: var(--color-inverse); color: #FFFFFF; }
 .fc-chip.up.on { border-color: var(--color-success); background: var(--color-success); }
 .fc-chip.down.on { border-color: var(--color-error); background: var(--color-error); }
+.fc-chip.up.on, .fc-chip.down.on { color: var(--color-on-fill); }
 
 .fc-table-wrap { overflow-x: auto; }
 .fc-table th { padding: var(--space-12) var(--space-24); background: var(--color-bg); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }

@@ -47,7 +47,7 @@
 }
 
 .toast-banner.ok {
-  border-color: #B9DCC2;
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
   background: var(--color-success-bg);
 }
 
@@ -57,7 +57,7 @@
 
 .toast-banner.ok .toast-banner-icon {
   background: var(--color-success);
-  color: #FFFFFF;
+  color: var(--color-on-fill);
 }
 
 .toast-banner.warning {
@@ -146,7 +146,7 @@
 
 .toast-disconnect .toast-danger {
   color: var(--color-error);
-  border-color: #E3B3AB;
+  border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
 }
 
 .toast-disconnect .toast-danger:hover:not(:disabled) {
@@ -173,7 +173,7 @@
   margin-top: 24px;
   padding: 18px 20px;
   border-radius: var(--radius-12);
-  background: var(--color-prussian);
+  background: var(--color-inverse);
   color: var(--color-sidebar-text);
   text-decoration: none;
 }
@@ -196,7 +196,7 @@
 }
 
 .toast-next:hover {
-  background: #1C2E4A;
+  background: var(--color-inverse-hover);
 }
 
 .toast-next-icon {

@@ -9,7 +9,7 @@
 .st-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
 
 /* Toast POS */
-.st-toast { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-radius: var(--radius-12); background: var(--color-prussian); color: var(--color-sidebar-text); }
+.st-toast { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-sidebar-text); }
 .st-toast-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: var(--radius-12); background: rgba(76, 175, 106, .18); color: #8FD3A2; }
 .st-toast.off .st-toast-icon { background: rgba(255, 255, 255, .08); color: var(--color-sidebar-text); }
 .st-toast-text { flex: 1 1 280px; display: flex; flex-direction: column; gap: var(--space-4); font-size: 14px; }

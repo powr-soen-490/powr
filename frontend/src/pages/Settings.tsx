@@ -7,6 +7,7 @@ import type { AuthUser } from '../api/auth'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
 import { saveFirstName, useFirstName } from '../lib/profile'
+import { saveTheme, useTheme } from '../lib/theme'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
 
@@ -128,7 +129,7 @@ function ToastCard({ onImport }: { onImport: () => void }) {
 
 // initialView lets a link open Import sales history directly; it only sets the first view.
 export function Settings({ initialView = 'main', user }: { initialView?: SettingsView; user?: AuthUser }) {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const theme = useTheme()
   const [unit, setUnit] = useState<'metric' | 'us'>('metric')
   const [view, setView] = useState<SettingsView>(initialView)
 
@@ -170,7 +171,7 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
           <Choice
             label="Theme"
             value={theme}
-            onChange={setTheme}
+            onChange={saveTheme}
             options={[
               { value: 'light', text: 'Light', icon: <Sun size={18} aria-hidden="true" /> },
               { value: 'dark', text: 'Dark', icon: <Moon size={18} aria-hidden="true" /> },
