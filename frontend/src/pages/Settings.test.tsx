@@ -87,15 +87,19 @@ describe('Settings page', () => {
     localStorage.clear()
   })
 
-  it('removes the restaurant photo kept in this browser', () => {
+  it('removes the restaurant photo only when the edit is saved', () => {
     backend(true)
     localStorage.setItem('powr.picture.restaurant.restaurant-1', 'data:image/jpeg;base64,AAAA')
     render(<Settings user={OWNER} />)
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
+    fireEvent.click(within(account).getByRole('button', { name: 'Remove photo' }))
+    expect(localStorage.getItem('powr.picture.restaurant.restaurant-1')).not.toBeNull()
+    fireEvent.click(within(account).getByRole('button', { name: 'Save' }))
 
     expect(localStorage.getItem('powr.picture.restaurant.restaurant-1')).toBeNull()
-    expect(screen.getByText('Upload picture')).toBeTruthy()
+    expect(within(account).getByText('MG')).toBeTruthy()
     localStorage.clear()
   })
 
@@ -106,19 +110,24 @@ describe('Settings page', () => {
     expect(screen.queryByText(/notifications|running low/i)).toBeNull()
   })
 
-  it('saves the first name Home greets you with', () => {
+  it('edits the first name Home greets you with', () => {
     backend(true)
     render(<Settings user={OWNER} />)
-    const input = screen.getByLabelText('Your first name') as HTMLInputElement
-    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
+    expect(within(account).queryByRole('textbox', { name: 'Name' })).toBeNull()
+    expect(within(account).getByText('Not added')).toBeTruthy()
 
-    expect(save.disabled).toBe(true)
-    fireEvent.change(input, { target: { value: ' Marco ' } })
-    fireEvent.click(save)
+    fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
+    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), { target: { value: 'Nobody' } })
+    fireEvent.click(within(account).getByRole('button', { name: 'Cancel' }))
+    expect(localStorage.getItem('powr.firstName.user-1')).toBeNull()
+
+    fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
+    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), { target: { value: ' Marco ' } })
+    fireEvent.click(within(account).getByRole('button', { name: 'Save' }))
 
     expect(localStorage.getItem('powr.firstName.user-1')).toBe('Marco')
-    expect(input.value).toBe('Marco')
-    expect(screen.getByText('Saved. Home now greets you by name.')).toBeTruthy()
+    expect(within(account).getByText('Marco')).toBeTruthy()
     localStorage.clear()
   })
 })

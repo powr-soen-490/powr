@@ -4,13 +4,10 @@
 import { useState, type ReactNode } from 'react'
 import { Moon, Plug, Sun } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
-import { PictureInput } from '../components/PictureInput'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
-import { initials } from '../lib/initials'
-import { PictureError, restaurantPictureKey, savePicture, squarePicture, usePicture } from '../lib/pictures'
-import { saveFirstName, useFirstName } from '../lib/profile'
 import { saveTheme, useTheme } from '../lib/theme'
+import { AccountCard } from './settings/AccountCard'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
 
@@ -47,79 +44,6 @@ function Choice<T extends string>({ label, value, options, onChange }: {
           {option.text}
         </button>
       ))}
-    </div>
-  )
-}
-
-// The name Home greets you with. Kept in this browser until the account API stores it (#192).
-function FirstNameField({ userId }: { userId: string }) {
-  const saved = useFirstName(userId)
-  const [draft, setDraft] = useState<string | null>(null)
-  const [justSaved, setJustSaved] = useState(false)
-  const value = draft ?? saved
-  const changed = value.trim() !== saved
-
-  return (
-    <form
-      className="st-name"
-      onSubmit={(event) => {
-        event.preventDefault()
-        saveFirstName(userId, value)
-        setDraft(null)
-        setJustSaved(true)
-      }}
-    >
-      <label htmlFor="st-first-name">Your first name</label>
-      <div className="st-name-row">
-        <input
-          id="st-first-name"
-          className="input"
-          autoComplete="given-name"
-          placeholder="e.g. Marco"
-          maxLength={50}
-          value={value}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            setJustSaved(false)
-          }}
-        />
-        <button type="submit" className="btn btn-primary" disabled={!changed}>Save</button>
-      </div>
-      <span className="label" role="status">
-        {justSaved && !changed ? 'Saved. Home now greets you by name.' : 'Home greets you with it.'}
-      </span>
-    </form>
-  )
-}
-
-// The photo the left menu shows instead of the restaurant's initials. Kept in this browser
-// until the API stores it (#192).
-function RestaurantPhotoField({ restaurantId, name }: { restaurantId: string; name: string }) {
-  const key = restaurantPictureKey(restaurantId)
-  const photo = usePicture(key)
-  const [error, setError] = useState<string | null>(null)
-
-  async function choose(file: File) {
-    setError(null)
-    try {
-      if (!savePicture(key, await squarePicture(file, 160))) setError('This browser has no room left to keep the photo.')
-    } catch (problem) {
-      setError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
-    }
-  }
-
-  return (
-    <div className="st-photo">
-      <PictureInput
-        title="Restaurant photo"
-        help="Shown in the menu on the left. A square photo works best."
-        preview={<span className="picture-preview" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>}
-        hasPicture={Boolean(photo)}
-        removeText="Remove photo"
-        error={error}
-        onPick={(file) => void choose(file)}
-        onRemove={() => savePicture(key, null)}
-      />
     </div>
   )
 }
@@ -180,18 +104,7 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
 
       <ToastCard onImport={() => setView('pos')} />
 
-      {user && (
-        <section className="card st-card" aria-labelledby="st-account">
-          <h2 id="st-account">Restaurant &amp; account</h2>
-          <dl className="st-facts">
-            {user.restaurant_name && <div><dt>Restaurant</dt><dd>{user.restaurant_name}</dd></div>}
-            <div><dt>Email</dt><dd>{user.email}</dd></div>
-            <div><dt>Role</dt><dd className="st-role">{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>
-          </dl>
-          <RestaurantPhotoField restaurantId={user.restaurant_id} name={user.restaurant_name ?? user.email} />
-          <FirstNameField userId={user.user_id} />
-        </section>
-      )}
+      {user && <AccountCard user={user} />}
 
       <section className="card st-card" aria-labelledby="st-preferences">
         <h2 id="st-preferences">Preferences</h2>
