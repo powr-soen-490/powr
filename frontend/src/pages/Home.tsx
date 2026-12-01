@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ClipboardText,
   CurrencyDollar,
@@ -22,6 +22,7 @@ import { SavingsHero } from './home/SavingsHero'
 import { SyncPill } from './home/SyncPill'
 import { TopDishes } from './home/TopDishes'
 import { UpcomingDeliveries } from './home/UpcomingDeliveries'
+import { describeGap, useMenuGap, type MenuGap } from './home/useMenuGap'
 import './Home.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
@@ -60,16 +61,21 @@ const TASKS: Task[] = [
     tone: 'todo',
     icon: Egg,
   },
-  {
-    title: '3 menu items not mapped',
+]
+
+// The set-up task, from the real menu: only shown while some dishes are still unmapped.
+function menuTask(gap: MenuGap | null): Task | null {
+  if (!gap || gap.unmapped === 0) return null
+  return {
+    title: `${gap.unmapped} menu ${gap.unmapped === 1 ? 'item' : 'items'} not mapped`,
     tag: 'Setup',
-    detail: "Their sales aren't counted in the forecast yet",
+    detail: describeGap(gap),
     action: 'Map items',
     target: 'menu',
     tone: 'setup',
     icon: LinkSimple,
-  },
-]
+  }
+}
 
 const PERIODS: Record<string, string> = {
   Week: 'Last 7 days vs previous 7',
@@ -169,7 +175,11 @@ export function Home({
   const [period, setPeriod] = useState('Month')
   const firstName = useFirstName(user?.user_id)
   const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
-  const visibleTasks = TASKS.filter((task) => enabledPages.has(task.target))
+  const menuGap = useMenuGap(enabledPages.has('menu'))
+  const visibleTasks = useMemo(() => {
+    const mapping = menuTask(menuGap)
+    return [...TASKS, ...(mapping ? [mapping] : [])].filter((task) => enabledPages.has(task.target))
+  }, [menuGap, enabledPages])
 
   return (
     <>

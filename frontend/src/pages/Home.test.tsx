@@ -115,3 +115,41 @@ describe('Home page feature flags', () => {
     expect(onNavigate).toHaveBeenCalledWith('settings')
   })
 })
+
+describe('Home menu mapping task', () => {
+  const item = (id: string, status: string, isActive = true) => ({
+    id, name: id, price: null, is_active: isActive, status, review_reasons: [], unmapped_modifiers: [],
+    revenue_90d: '10', recipe_effective_from: null,
+  })
+
+  function menu(items: ReturnType<typeof item>[], revenueShare: string | null) {
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => String(input).endsWith('/api/menu-items')
+      ? Promise.resolve(Response.json({
+        coverage: { items_total: items.length, items_mapped: 0, item_share: null, revenue_total: '0', revenue_mapped: '0', revenue_share: revenueShare },
+        items,
+      }))
+      : Promise.resolve(new Response(null, { status: 404 }))))
+  }
+
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('counts unmapped dishes the same way as Menu Mapping, removed ones included', async () => {
+    menu([item('a', 'unmapped'), item('b', 'unmapped'), item('c', 'mapped'), item('d', 'unmapped', false)], '0.25')
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set(['menu'])} />)
+
+    expect(await screen.findByText('3 menu items not mapped')).toBeTruthy()
+    expect(screen.getByText("They make 75% of your sales, which the forecast can't count yet")).toBeTruthy()
+  })
+
+  it('shows no mapping task once every dish is mapped', async () => {
+    menu([item('a', 'mapped')], '1')
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set(['menu'])} />)
+
+    await screen.findByRole('heading', { name: 'How POWR is doing' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByText(/menu items? not mapped/)).toBeNull()
+  })
+})
