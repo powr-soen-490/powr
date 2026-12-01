@@ -4,10 +4,11 @@
 from decimal import Decimal
 from uuid import UUID
 
+import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.modules.vendors import repository
+from app.modules.vendors import repository, service
 
 
 def _seed_restaurant_and_ingredient(db: Session, name: str) -> tuple[UUID, UUID]:
@@ -131,3 +132,81 @@ def test_vendor_items_and_preferred_uniqueness(migrated_engine: Engine) -> None:
         assert upd is not None and upd.pack_description == "12 lb box"
         assert repository.delete_vendor_item(db, rest_a, items[0].id)
         db.commit()
+
+
+def test_cross_tenant_vendor_item_rejected(migrated_engine: Engine) -> None:
+    with Session(migrated_engine) as db:
+        rest_a, _ing_a = _seed_restaurant_and_ingredient(db, "Mykonos A")
+        rest_b, ing_b = _seed_restaurant_and_ingredient(db, "Mykonos B")
+        v_a = repository.insert_vendor(
+            db,
+            restaurant_id=rest_a,
+            name="FreshCo",
+            contact_email=None,
+            contact_phone=None,
+            delivery_weekdays=[0],
+            order_cutoff_time=None,
+            order_minimum_amount=None,
+        )
+        v_b = repository.insert_vendor(
+            db,
+            restaurant_id=rest_b,
+            name="OtherVendor",
+            contact_email=None,
+            contact_phone=None,
+            delivery_weekdays=[0],
+            order_cutoff_time=None,
+            order_minimum_amount=None,
+        )
+        db.commit()
+
+        # Restaurant A cannot attach items to Restaurant B's vendor or ingredient.
+        with pytest.raises(service.VendorNotFoundError):
+            service.create_vendor_item(
+                db,
+                restaurant_id=rest_a,
+                vendor_id=v_b.id,
+                ingredient_id=ing_b,
+                pack_description="Case",
+                pack_size_base_unit=Decimal("100"),
+                price_per_pack=Decimal("10.00"),
+                is_preferred=False,
+            )
+        with pytest.raises(service.VendorNotFoundError):
+            service.create_vendor_item(
+                db,
+                restaurant_id=rest_a,
+                vendor_id=v_a.id,
+                ingredient_id=ing_b,
+                pack_description="Case",
+                pack_size_base_unit=Decimal("100"),
+                price_per_pack=Decimal("10.00"),
+                is_preferred=False,
+            )
+
+
+def test_csv_import_rejects_foreign_ingredient(migrated_engine: Engine) -> None:
+    with Session(migrated_engine) as db:
+        rest_a, ing_a = _seed_restaurant_and_ingredient(db, "Mykonos A")
+        _rest_b, ing_b = _seed_restaurant_and_ingredient(db, "Mykonos B")
+        v_a = repository.insert_vendor(
+            db,
+            restaurant_id=rest_a,
+            name="FreshCo",
+            contact_email=None,
+            contact_phone=None,
+            delivery_weekdays=[0],
+            order_cutoff_time=None,
+            order_minimum_amount=None,
+        )
+        db.commit()
+
+        csv_text = (
+            "ingredient_id,pack_description,pack_size_base_unit,price_per_pack\n"
+            f"{ing_a},Good,100,10.00\n"
+            f"{ing_b},Foreign,100,10.00\n"
+        )
+        res = service.import_vendor_items_csv(db, rest_a, v_a.id, csv_text)
+        assert res.imported_count == 1
+        assert len(res.rejected_rows) == 1
+        assert res.rejected_rows[0].row_number == 3

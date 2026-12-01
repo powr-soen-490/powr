@@ -7,6 +7,8 @@ import { SearchField } from '../../components/fields'
 import { plural } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
   vendors: Vendor[]
   items: InventoryItem[]
@@ -49,7 +51,9 @@ export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
                 </div>
                 <div className="field-row">
                   <Button size="sm" icon="pencil" className="vendor-edit" onClick={() => onEdit(v)}>Edit</Button>
-                  <Button size="sm" onClick={() => onImportCsv(v)}>Import CSV</Button>
+                  {UUID_RE.test(v.id) && (
+                    <Button size="sm" onClick={() => onImportCsv(v)}>Import CSV</Button>
+                  )}
                 </div>
               </article>
             )

@@ -26,16 +26,31 @@ router = APIRouter(
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-class VendorPayload(BaseModel):
+class VendorCreatePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=255)
     contact_email: str | None = Field(default=None, max_length=255)
     contact_phone: str | None = Field(default=None, max_length=50)
     delivery_weekdays: list[int] = Field(min_length=1)
-    order_cutoff_time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
-    order_minimum_amount: Decimal | None = Field(default=None, ge=Decimal("0"))
+    order_cutoff_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    order_minimum_amount: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False
+    )
     source: VendorSource = "manual"
+
+
+class VendorUpdatePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=255)
+    contact_email: str | None = Field(default=None, max_length=255)
+    contact_phone: str | None = Field(default=None, max_length=50)
+    delivery_weekdays: list[int] = Field(min_length=1)
+    order_cutoff_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    order_minimum_amount: Decimal | None = Field(
+        default=None, ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False
+    )
 
 
 class VendorItemCreatePayload(BaseModel):
@@ -43,8 +58,10 @@ class VendorItemCreatePayload(BaseModel):
 
     ingredient_id: UUID
     pack_description: str = Field(min_length=1, max_length=255)
-    pack_size_base_unit: Decimal = Field(gt=Decimal("0"))
-    price_per_pack: Decimal = Field(ge=Decimal("0"))
+    pack_size_base_unit: Decimal = Field(
+        gt=Decimal("0"), le=Decimal("9999999999.9999"), allow_inf_nan=False
+    )
+    price_per_pack: Decimal = Field(ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False)
     is_preferred: bool = False
 
 
@@ -52,8 +69,10 @@ class VendorItemUpdatePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     pack_description: str = Field(min_length=1, max_length=255)
-    pack_size_base_unit: Decimal = Field(gt=Decimal("0"))
-    price_per_pack: Decimal = Field(ge=Decimal("0"))
+    pack_size_base_unit: Decimal = Field(
+        gt=Decimal("0"), le=Decimal("9999999999.9999"), allow_inf_nan=False
+    )
+    price_per_pack: Decimal = Field(ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False)
 
 
 class PreferredVendorPayload(BaseModel):
@@ -65,7 +84,7 @@ class PreferredVendorPayload(BaseModel):
 class CsvImportPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    csv_content: str = Field(min_length=1)
+    csv_content: str = Field(min_length=1, max_length=1_000_000)
 
 
 class RejectedRowResponse(BaseModel):
@@ -97,7 +116,7 @@ def list_vendors(user: CurrentUserDep, db: DbSession) -> list[Vendor]:
 
 
 @router.post("", response_model=Vendor, status_code=status.HTTP_201_CREATED)
-def create_vendor(payload: VendorPayload, user: CurrentUserDep, db: DbSession) -> Vendor:
+def create_vendor(payload: VendorCreatePayload, user: CurrentUserDep, db: DbSession) -> Vendor:
     try:
         vendor = service.create_vendor(
             db,
@@ -126,7 +145,7 @@ def get_vendor(vendor_id: UUID, user: CurrentUserDep, db: DbSession) -> Vendor:
 
 @router.put("/{vendor_id}", response_model=Vendor)
 def update_vendor(
-    vendor_id: UUID, payload: VendorPayload, user: CurrentUserDep, db: DbSession
+    vendor_id: UUID, payload: VendorUpdatePayload, user: CurrentUserDep, db: DbSession
 ) -> Vendor:
     try:
         return service.update_vendor(

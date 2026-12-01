@@ -1,7 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { listVendors, type ApiVendor } from '../api/vendors'
 import { PageHeader } from '../layout/PageHeader'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
@@ -9,7 +10,7 @@ import { SearchField, Select } from '../components/fields'
 import { useToast } from '../components/Toast'
 import { isIncomplete, plural } from '../mocks/helpers'
 import { useMockData } from '../mocks/MockDataProvider'
-import type { InventoryItem, Vendor } from '../mocks/types'
+import type { InventoryItem, Vendor, Weekday } from '../mocks/types'
 import { CsvImportDialog } from './inventory/CsvImportDialog'
 import { filterItems, SORT_OPTIONS, type ItemSort } from './inventory/filterItems'
 import { ItemDialog } from './inventory/ItemDialog'
@@ -17,9 +18,33 @@ import { ItemsTable } from './inventory/ItemsTable'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
 
+const WEEKDAYS: Weekday[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+]
+
+function toUiVendor(v: ApiVendor): Vendor {
+  const firstDay = v.delivery_weekdays[0]
+  return {
+    id: v.id,
+    name: v.name,
+    phone: v.contact_phone ?? '',
+    email: v.contact_email ?? '',
+    location: '',
+    orderByDay: firstDay !== undefined ? (WEEKDAYS[firstDay] ?? null) : null,
+    notes: v.order_cutoff_time ? `Cutoff ${v.order_cutoff_time}` : '',
+  }
+}
+
 export function Inventory() {
   const { items, vendors, saveItem, saveVendor } = useMockData()
   const { showToast } = useToast()
+  const [apiVendors, setApiVendors] = useState<Vendor[] | null>(null)
   const [query, setQuery] = useState('')
   const [vendorId, setVendorId] = useState('all')
   const [sort, setSort] = useState<ItemSort>('name')
@@ -28,6 +53,22 @@ export function Inventory() {
   // undefined = closed, null = adding a new vendor
   const [editingVendor, setEditingVendor] = useState<Vendor | null | undefined>(undefined)
   const [importingVendor, setImportingVendor] = useState<Vendor | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    listVendors()
+      .then((rows) => {
+        if (!cancelled && rows.length > 0) setApiVendors(rows.map(toUiVendor))
+      })
+      .catch(() => {
+        // Fallback to mock vendors when unauthenticated (e.g. /mockup).
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const displayVendors = apiVendors ?? vendors
 
   const incomplete = items.filter(isIncomplete).length
   // Once nothing is incomplete the filter would only show an empty table.
@@ -80,7 +121,7 @@ export function Inventory() {
       </section>
 
       <VendorsSection
-        vendors={vendors}
+        vendors={displayVendors}
         items={items}
         onAdd={() => setEditingVendor(null)}
         onEdit={setEditingVendor}

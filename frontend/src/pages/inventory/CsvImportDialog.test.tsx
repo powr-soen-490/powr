@@ -7,7 +7,7 @@ import type { Vendor } from '../../mocks/types'
 import { CsvImportDialog } from './CsvImportDialog'
 
 const VENDOR: Vendor = {
-  id: 'v-1',
+  id: '11111111-1111-1111-1111-111111111111',
   name: 'FreshCo',
   phone: '305-555-0100',
   email: 'orders@freshco.test',

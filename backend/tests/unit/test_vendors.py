@@ -66,15 +66,20 @@ def client(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
 
 
 @pytest.mark.parametrize(
-    ("name", "days", "minimum"),
+    ("name", "days", "cutoff", "minimum"),
     [
-        ("   ", [0], Decimal("50")),
-        ("FreshCo", [], Decimal("50")),
-        ("FreshCo", [7], Decimal("50")),
-        ("FreshCo", [0], Decimal("-1")),
+        ("   ", [0], None, Decimal("50")),
+        ("FreshCo", [], None, Decimal("50")),
+        ("FreshCo", [7], None, Decimal("50")),
+        ("FreshCo", [0], "25:00", Decimal("50")),
+        ("FreshCo", [0], None, Decimal("-1")),
+        ("FreshCo", [0], None, Decimal("NaN")),
+        ("FreshCo", [0], None, Decimal("1e20")),
     ],
 )
-def test_create_vendor_validation_errors(name: str, days: list[int], minimum: Decimal) -> None:
+def test_create_vendor_validation_errors(
+    name: str, days: list[int], cutoff: str | None, minimum: Decimal
+) -> None:
     db = _fake_db()
     with pytest.raises(service.VendorValidationError):
         service.create_vendor(
@@ -84,7 +89,7 @@ def test_create_vendor_validation_errors(name: str, days: list[int], minimum: De
             contact_email=None,
             contact_phone=None,
             delivery_weekdays=days,
-            order_cutoff_time=None,
+            order_cutoff_time=cutoff,
             order_minimum_amount=minimum,
         )
     db.commit.assert_not_called()
@@ -198,7 +203,11 @@ def test_vendor_storage_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         (Decimal("0"), Decimal("10.00")),
         (Decimal("-5"), Decimal("10.00")),
+        (Decimal("NaN"), Decimal("10.00")),
+        (Decimal("1e20"), Decimal("10.00")),
         (Decimal("100"), Decimal("-0.01")),
+        (Decimal("100"), Decimal("Infinity")),
+        (Decimal("100"), Decimal("1e20")),
     ],
 )
 def test_create_vendor_item_validation(pack_size: Decimal, price: Decimal) -> None:
@@ -216,11 +225,46 @@ def test_create_vendor_item_validation(pack_size: Decimal, price: Decimal) -> No
         )
 
 
-def test_vendor_item_crud_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_vendor_item_enforces_tenant_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
     db = _fake_db()
     vid, iid = uuid4(), uuid4()
+
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: None)
+    with pytest.raises(service.VendorNotFoundError):
+        service.create_vendor_item(
+            db,
+            restaurant_id=RESTAURANT_A,
+            vendor_id=vid,
+            ingredient_id=iid,
+            pack_description="Case",
+            pack_size_base_unit=Decimal("10"),
+            price_per_pack=Decimal("5.00"),
+            is_preferred=False,
+        )
+
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: _sample_vendor())
+    monkeypatch.setattr(repository, "ingredient_exists", lambda *_a, **_k: False)
+    with pytest.raises(service.VendorNotFoundError):
+        service.create_vendor_item(
+            db,
+            restaurant_id=RESTAURANT_A,
+            vendor_id=vid,
+            ingredient_id=iid,
+            pack_description="Case",
+            pack_size_base_unit=Decimal("10"),
+            price_per_pack=Decimal("5.00"),
+            is_preferred=False,
+        )
+
+
+def test_vendor_item_crud_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    db = _fake_db()
+    vendor = _sample_vendor()
+    vid, iid = vendor.id, uuid4()
     item = _sample_item(vid, iid)
 
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: vendor)
+    monkeypatch.setattr(repository, "ingredient_exists", lambda *_a, **_k: True)
     monkeypatch.setattr(repository, "list_vendor_items", lambda *_a, **_k: [item])
     assert service.list_vendor_items(db, RESTAURANT_A, vendor_id=vid) == [item]
 
@@ -246,10 +290,10 @@ def test_vendor_item_crud_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
         == item
     )
 
-    def raise_integrity(*_a: object, **_k: object) -> None:
-        raise IntegrityError("stmt", {}, Exception("uq"))
+    def raise_pref_conflict(*_a: object, **_k: object) -> None:
+        raise IntegrityError("stmt", {}, Exception("uq_preferred_vendor_per_ingredient"))
 
-    monkeypatch.setattr(repository, "insert_vendor_item", raise_integrity)
+    monkeypatch.setattr(repository, "insert_vendor_item", raise_pref_conflict)
     with pytest.raises(service.VendorConflictError):
         service.create_vendor_item(
             db,
@@ -260,6 +304,22 @@ def test_vendor_item_crud_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
             pack_size_base_unit=Decimal("10"),
             price_per_pack=Decimal("5.00"),
             is_preferred=True,
+        )
+
+    def raise_other_integrity(*_a: object, **_k: object) -> None:
+        raise IntegrityError("stmt", {}, Exception("some_other_fk"))
+
+    monkeypatch.setattr(repository, "insert_vendor_item", raise_other_integrity)
+    with pytest.raises(service.VendorStorageError):
+        service.create_vendor_item(
+            db,
+            restaurant_id=RESTAURANT_A,
+            vendor_id=vid,
+            ingredient_id=iid,
+            pack_description="Case",
+            pack_size_base_unit=Decimal("10"),
+            price_per_pack=Decimal("5.00"),
+            is_preferred=False,
         )
 
     monkeypatch.setattr(repository, "update_vendor_item", lambda *_a, **_k: item)
@@ -307,41 +367,63 @@ def test_set_preferred_vendor_item(monkeypatch: pytest.MonkeyPatch) -> None:
     db2.rollback.assert_called_once()
 
 
-def test_csv_import_reports_all_bad_row_reasons(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_csv_import_handles_edge_cases_per_row(monkeypatch: pytest.MonkeyPatch) -> None:
     db = _fake_db()
-    vendor_id = uuid4()
+    vendor = _sample_vendor()
     tomato_id = uuid4()
+    other_ing_id = uuid4()
     captured: list[dict[str, object]] = []
 
     def fake_bulk_insert(
         _db: object, _rid: UUID, rows: list[dict[str, object]]
     ) -> list[VendorItem]:
         captured.extend(rows)
-        return [_sample_item(vendor_id, tomato_id)]
+        return [_sample_item(vendor.id, tomato_id)]
 
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: vendor)
+    monkeypatch.setattr(repository, "list_ingredient_ids", lambda *_a, **_k: {tomato_id})
     monkeypatch.setattr(repository, "bulk_insert_vendor_items", fake_bulk_insert)
 
+    # Spaces after commas in header, NaN/Infinity/1e20, unquoted comma, wrong vendor_name,
+    # missing ingredient_id, and duplicate preferred row.
     csv_text = (
-        "vendor_name,ingredient_id,pack_description,pack_size_base_unit,price_per_pack,is_preferred\n"
-        f"FreshCo,{tomato_id},Case 10 lb,4535.92,24.50,true\n"
-        f"FreshCo,{tomato_id},,4535.92,12.00,false\n"
-        f"FreshCo,{tomato_id},Bad size,abc,12.00,false\n"
-        f"FreshCo,{tomato_id},Zero size,0,12.00,false\n"
-        f"FreshCo,{tomato_id},Bad price,100,xyz,false\n"
-        f"FreshCo,{tomato_id},Neg price,100,-1,false\n"
-        "FreshCo,not-a-uuid,Valid fields,100,10.00,false\n"
+        "vendor_name, ingredient_id, pack_description, pack_size_base_unit, "
+        "price_per_pack, is_preferred\n"
+        f", {tomato_id}, Case 10 lb, 4535.92, 24.50, true\n"
+        f"FreshCo Produce, {tomato_id}, , 4535.92, 12.00, false\n"
+        f", {tomato_id}, Case, 10 lb, 4535.92, 12.00, false\n"
+        f", {tomato_id}, NaN size, NaN, 12.00, false\n"
+        f", {tomato_id}, Inf price, 100, Infinity, false\n"
+        f", {tomato_id}, Huge size, 1e20, 12.00, false\n"
+        f", {other_ing_id}, Other restaurant ing, 100, 12.00, false\n"
+        f"AltFarm, {tomato_id}, Wrong vendor, 100, 12.00, false\n"
+        f", {tomato_id}, Second preferred, 500, 5.00, true\n"
+        ", not-a-uuid, Valid fields, 100, 10.00, false\n"
     )
-    result = service.import_vendor_items_csv(db, RESTAURANT_A, vendor_id, csv_text)
+    result = service.import_vendor_items_csv(db, RESTAURANT_A, vendor.id, csv_text)
 
     assert result.imported_count == 1
     assert len(captured) == 1
-    assert captured[0]["is_preferred"] is True
-    assert [r.row_number for r in result.rejected_rows] == [3, 4, 5, 6, 7, 8]
+    assert [r.row_number for r in result.rejected_rows] == [3, 4, 5, 6, 7, 8, 9, 10, 11]
+    assert "too many columns" in result.rejected_rows[1].reason
+    assert "finite" in result.rejected_rows[2].reason
+    assert "finite" in result.rejected_rows[3].reason
+    assert "exceeds maximum" in result.rejected_rows[4].reason
+    assert "not found for this restaurant" in result.rejected_rows[5].reason
+    assert "does not match target vendor" in result.rejected_rows[6].reason
+    assert "multiple preferred" in result.rejected_rows[7].reason
     db.commit.assert_called_once()
 
 
-def test_csv_import_empty_and_missing_columns() -> None:
+def test_csv_import_missing_vendor_empty_and_missing_columns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     db = _fake_db()
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: None)
+    with pytest.raises(service.VendorNotFoundError):
+        service.import_vendor_items_csv(db, RESTAURANT_A, uuid4(), "ingredient_id\n")
+
+    monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: _sample_vendor())
     empty = service.import_vendor_items_csv(db, RESTAURANT_A, uuid4(), "")
     assert empty.imported_count == 0
     assert empty.rejected_rows == []
@@ -355,7 +437,9 @@ def test_csv_import_empty_and_missing_columns() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_router_vendor_crud(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_router_vendor_crud_and_validation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     vendor = _sample_vendor()
     seen_restaurant_ids: list[UUID] = []
 
@@ -367,6 +451,13 @@ def test_router_vendor_crud(client: TestClient, monkeypatch: pytest.MonkeyPatch)
     resp = client.get("/api/vendors")
     assert resp.status_code == 200
     assert seen_restaurant_ids == [RESTAURANT_A]
+
+    # Impossible cutoff time returns 422, not 500.
+    bad_cutoff = client.post(
+        "/api/vendors",
+        json={"name": "FreshCo", "delivery_weekdays": [0], "order_cutoff_time": "25:00"},
+    )
+    assert bad_cutoff.status_code == 422
 
     monkeypatch.setattr(service, "create_vendor", lambda *_a, **_k: vendor)
     post_resp = client.post(
@@ -382,6 +473,13 @@ def test_router_vendor_crud(client: TestClient, monkeypatch: pytest.MonkeyPatch)
 
     monkeypatch.setattr(service, "get_vendor", lambda *_a, **_k: vendor)
     assert client.get(f"/api/vendors/{vendor.id}").status_code == 200
+
+    # source is not mutable via PUT.
+    bad_update = client.put(
+        f"/api/vendors/{vendor.id}",
+        json={"name": "FreshCo", "delivery_weekdays": [0], "source": "marketplace"},
+    )
+    assert bad_update.status_code == 422
 
     monkeypatch.setattr(service, "update_vendor", lambda *_a, **_k: vendor)
     put_resp = client.put(
@@ -461,13 +559,15 @@ def test_router_csv_import(client: TestClient, monkeypatch: pytest.MonkeyPatch) 
     fake_result = service.CsvImportResult(
         imported_count=1,
         rejected_rows=[
-            service.RejectedRow(row_number=3, reason="pack_size_base_unit must be > 0", raw_data={})
+            service.RejectedRow(
+                row_number=3, reason="pack_size_base_unit must be finite and > 0", raw_data={}
+            )
         ],
     )
     monkeypatch.setattr(service, "import_vendor_items_csv", lambda *_a, **_k: fake_result)
     csv_resp = client.post(
         f"/api/vendors/{vendor_id}/items/import-csv",
-        json={"csv_content": "vendor_name,ingredient_id\n"},
+        json={"csv_content": "ingredient_id\n"},
     )
     assert csv_resp.status_code == 200
     body = csv_resp.json()

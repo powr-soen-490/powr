@@ -174,6 +174,22 @@ def delete_vendor(db: Session, restaurant_id: UUID, vendor_id: UUID) -> bool:
     return _changed_one_row(result)
 
 
+def ingredient_exists(db: Session, restaurant_id: UUID, ingredient_id: UUID) -> bool:
+    row = db.execute(
+        text("SELECT 1 FROM ingredients WHERE restaurant_id = :r AND id = :i"),
+        {"r": restaurant_id, "i": ingredient_id},
+    ).first()
+    return row is not None
+
+
+def list_ingredient_ids(db: Session, restaurant_id: UUID) -> set[UUID]:
+    rows = db.execute(
+        text("SELECT id FROM ingredients WHERE restaurant_id = :r"),
+        {"r": restaurant_id},
+    ).scalars()
+    return {UUID(str(row_id)) for row_id in rows}
+
+
 def list_vendor_items(
     db: Session, restaurant_id: UUID, *, vendor_id: UUID | None = None
 ) -> list[VendorItem]:

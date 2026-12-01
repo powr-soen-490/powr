@@ -53,9 +53,9 @@ export function CsvImportDialog({
       }
     >
       <p className="caption">
-        Required columns: <code>vendor_name</code>, <code>ingredient_id</code>,{' '}
-        <code>pack_description</code>, <code>pack_size_base_unit</code>,{' '}
-        <code>price_per_pack</code> (optional: <code>is_preferred</code>).
+        Required columns: <code>ingredient_id</code>, <code>pack_description</code>,{' '}
+        <code>pack_size_base_unit</code>, <code>price_per_pack</code> (optional:{' '}
+        <code>vendor_name</code>, <code>is_preferred</code>).
       </p>
       <input
         type="file"
