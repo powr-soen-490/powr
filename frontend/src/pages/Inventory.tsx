@@ -2,7 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
-import { listVendors, type ApiVendor } from '../api/vendors'
+import { listVendors, needsDetails, type ApiVendor } from '../api/vendors'
 import { PageHeader } from '../layout/PageHeader'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
@@ -12,6 +12,7 @@ import { useToast } from '../components/Toast'
 import { isIncomplete, plural } from '../mocks/helpers'
 import { useMockData } from '../mocks/MockDataProvider'
 import type { InventoryItem, Vendor, Weekday } from '../mocks/types'
+import { ApiVendorDialog } from './inventory/ApiVendorDialog'
 import { CsvImportDialog } from './inventory/CsvImportDialog'
 import { filterItems, SORT_OPTIONS, type ItemSort } from './inventory/filterItems'
 import { ItemDialog } from './inventory/ItemDialog'
@@ -41,7 +42,12 @@ function toUiVendor(v: ApiVendor): Vendor {
     email: v.contact_email ?? '',
     location: '',
     orderByDay: firstDay !== undefined ? (WEEKDAYS[firstDay] ?? null) : null,
-    notes: v.order_cutoff_time ? `Cutoff ${v.order_cutoff_time}` : '',
+    notes: [
+      v.order_minimum_amount !== null && `$${v.order_minimum_amount} minimum`,
+      v.order_cutoff_time && `Cutoff ${v.order_cutoff_time}`,
+    ].filter(Boolean).join(' · '),
+    fromMarketplace: v.source === 'marketplace',
+    needsDetails: needsDetails(v),
   }
 }
 
@@ -51,7 +57,9 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
   const { items, vendors, saveItem, saveVendor } = useMockData()
   const { showToast } = useToast()
   const [tab, setTab] = useState(TABS[0])
-  const [apiVendors, setApiVendors] = useState<Vendor[] | null>(null)
+  // Vendors saved on the server; the mockup's sample vendors are shown while there are none
+  const [savedVendors, setSavedVendors] = useState<ApiVendor[] | null>(null)
+  const [editingSaved, setEditingSaved] = useState<ApiVendor | null>(null)
   const [query, setQuery] = useState('')
   const [vendorId, setVendorId] = useState('all')
   const [sort, setSort] = useState<ItemSort>('name')
@@ -61,11 +69,14 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
   const [editingVendor, setEditingVendor] = useState<Vendor | null | undefined>(undefined)
   const [importingVendor, setImportingVendor] = useState<Vendor | null>(null)
 
+  // Loaded again each time My vendors is shown, so vendors added on the Marketplace tab appear
+  const [reload, setReload] = useState(0)
   useEffect(() => {
+    if (tab !== TABS[0]) return
     let cancelled = false
     listVendors()
       .then((rows) => {
-        if (!cancelled && rows.length > 0) setApiVendors(rows.map(toUiVendor))
+        if (!cancelled && rows.length > 0) setSavedVendors(rows)
       })
       .catch(() => {
         // Fallback to mock vendors when unauthenticated (e.g. /mockup).
@@ -73,9 +84,15 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [tab, reload])
 
-  const displayVendors = apiVendors ?? vendors
+  const displayVendors = savedVendors ? savedVendors.map(toUiVendor) : vendors
+
+  function editVendor(vendor: Vendor) {
+    const saved = savedVendors?.find((v) => v.id === vendor.id)
+    if (saved) setEditingSaved(saved)
+    else setEditingVendor(vendor)
+  }
 
   const incomplete = items.filter(isIncomplete).length
   // Once nothing is incomplete the filter would only show an empty table.
@@ -139,7 +156,7 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
             vendors={displayVendors}
             items={items}
             onAdd={() => setEditingVendor(null)}
-            onEdit={setEditingVendor}
+            onEdit={editVendor}
             onImportCsv={setImportingVendor}
           />
         </>
@@ -164,6 +181,17 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
           onSave={(vendor) => {
             saveVendor(vendor)
             setEditingVendor(undefined)
+            showToast(`${vendor.name} saved`)
+          }}
+        />
+      )}
+      {editingSaved && (
+        <ApiVendorDialog
+          vendor={editingSaved}
+          onClose={() => setEditingSaved(null)}
+          onSaved={(vendor) => {
+            setEditingSaved(null)
+            setReload((n) => n + 1)
             showToast(`${vendor.name} saved`)
           }}
         />

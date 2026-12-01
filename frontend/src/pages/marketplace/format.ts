@@ -3,7 +3,8 @@
 
 // Display and sorting helpers for the vendor marketplace (issue #186).
 
-import type { PriceComparison } from '../../api/marketplace'
+import type { MarketplaceProduct, PriceComparison } from '../../api/marketplace'
+import type { Ingredient } from '../../api/recipes'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -83,4 +84,11 @@ export function cheapestQuoteIds(rows: PriceComparison[]): Set<string> {
     if (!current || Number(row.price_per_unit) < Number(current.price_per_unit)) best.set(row.unit, row)
   }
   return new Set([...best.values()].map((row) => row.id))
+}
+
+// The restaurant's ingredient with the same name (any capitals) that is measured the same way
+// (weight, volume or count), if any. "Add to my vendors" chooses it for the product.
+export function matchingIngredient(product: MarketplaceProduct, ingredients: Ingredient[]): Ingredient | undefined {
+  const name = product.ingredient_name.trim().toLowerCase()
+  return ingredients.find((i) => i.kind === product.kind && i.name.trim().toLowerCase() === name)
 }

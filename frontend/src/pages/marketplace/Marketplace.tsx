@@ -4,18 +4,21 @@
 // The Marketplace tab of the Vendors page (issue #186): vendors that deliver to the
 // restaurant, and a side-by-side price comparison when Marco searches an ingredient.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
 import { SearchField, Select } from '../../components/fields'
+import { useToast } from '../../components/Toast'
 import {
   comparePrices,
   isAddressMissing,
   listMarketplaceVendors,
   MarketplaceApiError,
+  type AddToMyVendorsResult,
   type MarketplaceVendor,
   type PriceComparison,
 } from '../../api/marketplace'
+import { AddToMyVendorsDialog } from './AddToMyVendorsDialog'
 import { MarketplaceVendorCards } from './MarketplaceVendorCards'
 import { PriceComparisonTable } from './PriceComparisonTable'
 import { COMPARISON_SORTS, sortComparisons, type ComparisonSort } from './format'
@@ -43,29 +46,45 @@ function AddressNeeded({ onOpenRestaurantDetails }: { onOpenRestaurantDetails?: 
   )
 }
 
+function addedMessage(result: AddToMyVendorsResult): string {
+  const count = result.added_items.length
+  const products = `${count} product${count === 1 ? '' : 's'}`
+  if (result.created_vendor) return `${result.vendor.name} added to your vendors with ${products}.`
+  if (count === 0) return `Those products were already in ${result.vendor.name}.`
+  return `${products} added to ${result.vendor.name}.`
+}
+
 export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetails?: () => void }) {
+  const { showToast } = useToast()
   const [vendors, setVendors] = useState<MarketplaceVendor[] | null>(null)
   const [addressMissing, setAddressMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<{ query: string; rows: PriceComparison[] } | null>(null)
   const [sort, setSort] = useState<ComparisonSort>('price-asc')
+  const [adding, setAdding] = useState<{ vendor: MarketplaceVendor; productId?: string } | null>(null)
+  // Bumped after an add, so the vendors and the comparison show the new "In my vendors"
+  const [version, setVersion] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
+  const loadVendors = useCallback((isCancelled: () => boolean) => {
     listMarketplaceVendors()
       .then((found) => {
-        if (!cancelled) setVendors(found)
+        if (!isCancelled()) setVendors(found)
       })
       .catch((err: unknown) => {
-        if (cancelled) return
+        if (isCancelled()) return
         if (isAddressMissing(err)) setAddressMissing(true)
         else setError(errorMessage(err))
       })
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    loadVendors(() => cancelled)
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [loadVendors, version])
 
   const search = query.trim()
   useEffect(() => {
@@ -87,11 +106,32 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
       cancelled = true
       clearTimeout(timer)
     }
-  }, [search, addressMissing])
+  }, [search, addressMissing, version])
 
   if (addressMissing) return <AddressNeeded onOpenRestaurantDetails={onOpenRestaurantDetails} />
 
   const shownResults = search && results?.query === search ? results.rows : null
+
+  function addButton(vendor: MarketplaceVendor, productId?: string) {
+    const label = productId
+      ? 'Add'
+      : vendor.my_vendor_id ? 'Add more products' : 'Add to my vendors'
+    return (
+      <Button
+        size="sm"
+        variant={vendor.my_vendor_id ? 'secondary' : 'primary'}
+        aria-label={productId ? `Add from ${vendor.name}` : undefined}
+        onClick={() => setAdding({ vendor, productId })}
+      >
+        {label}
+      </Button>
+    )
+  }
+
+  function rowAction(row: PriceComparison) {
+    const vendor = vendors?.find((v) => v.id === row.vendor?.id)
+    return vendor ? addButton(vendor, row.id) : null
+  }
 
   return (
     <>
@@ -121,7 +161,7 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
           ) : shownResults.length === 0 ? (
             <p className="list-empty">No vendor near you sells “{search}”. Try another ingredient.</p>
           ) : (
-            <PriceComparisonTable rows={sortComparisons(shownResults, sort)} />
+            <PriceComparisonTable rows={sortComparisons(shownResults, sort)} action={rowAction} />
           )
         ) : (
           <div className="marketplace-browse">
@@ -131,11 +171,23 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
             {vendors === null ? (
               !error && <p className="list-empty" role="status">Loading vendors…</p>
             ) : (
-              <MarketplaceVendorCards vendors={vendors} />
+              <MarketplaceVendorCards vendors={vendors} action={(vendor) => addButton(vendor)} />
             )}
           </div>
         )}
       </section>
+      {adding && (
+        <AddToMyVendorsDialog
+          vendor={adding.vendor}
+          preselectProductId={adding.productId}
+          onClose={() => setAdding(null)}
+          onAdded={(result) => {
+            setAdding(null)
+            showToast(addedMessage(result))
+            setVersion((v) => v + 1)
+          }}
+        />
+      )}
     </>
   )
 }

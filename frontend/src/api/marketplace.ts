@@ -5,6 +5,7 @@
 // price comparisons per kg, L or each. Money and quantities arrive as decimal strings.
 
 import { readDetail, send, SERVER_ERROR } from './client'
+import type { ApiVendor, ApiVendorItem } from './vendors'
 
 export type UnitKind = 'mass' | 'volume' | 'count'
 
@@ -103,5 +104,30 @@ export function comparePrices(query: string): Promise<PriceComparison[]> {
   return request<PriceComparison[]>(
     'GET',
     `/api/marketplace/products?q=${encodeURIComponent(query)}`,
+  )
+}
+
+export interface ProductChoice {
+  marketplace_product_id: string
+  ingredient_id: string // the restaurant's ingredient this product is for
+}
+
+export interface AddToMyVendorsResult {
+  vendor: ApiVendor
+  created_vendor: boolean // false when the products went into the existing copy
+  added_items: ApiVendorItem[]
+  already_added_product_ids: string[]
+}
+
+// Copies the vendor and the chosen products into the restaurant's vendors. Adding a vendor
+// that was already added puts the new products into the existing copy.
+export function addToMyVendors(
+  marketplaceVendorId: string,
+  products: ProductChoice[],
+): Promise<AddToMyVendorsResult> {
+  return request<AddToMyVendorsResult>(
+    'POST',
+    `/api/marketplace/vendors/${encodeURIComponent(marketplaceVendorId)}/add`,
+    { products },
   )
 }

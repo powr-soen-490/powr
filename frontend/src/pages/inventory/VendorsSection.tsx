@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
+import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { SearchField } from '../../components/fields'
 import { plural } from '../../mocks/helpers'
@@ -40,6 +41,15 @@ export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
                   <span className="avatar" aria-hidden="true">{v.name.charAt(0).toUpperCase()}</span>
                   <h3>{v.name}</h3>
                 </div>
+                {(v.fromMarketplace || v.needsDetails) && (
+                  <div className="field-row">
+                    {v.fromMarketplace && <Badge tone="info" icon="info">Marketplace</Badge>}
+                    {v.needsDetails && <Badge tone="warning">Needs details</Badge>}
+                  </div>
+                )}
+                {v.needsDetails && (
+                  <div className="caption">Add the order minimum and cutoff time before ordering.</div>
+                )}
                 <div className="vendor-details">
                   {contact && <div className="caption">{contact}</div>}
                   {v.location && <div className="caption">{v.location}</div>}

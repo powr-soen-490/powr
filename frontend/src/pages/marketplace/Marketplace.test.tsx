@@ -110,7 +110,7 @@ describe('Marketplace', () => {
 
   it('lists the vendors that deliver to the restaurant', async () => {
     serve({ [VENDORS]: json([aegean, biscayne]) })
-    render(<Marketplace />)
+    render(<ToastProvider><Marketplace /></ToastProvider>)
 
     const card = await screen.findByRole('article', { name: 'Aegean Imports Wholesale' })
     expect(within(card).getByText('In my vendors')).not.toBeNull()
@@ -124,7 +124,7 @@ describe('Marketplace', () => {
   it('asks for the address when the restaurant has none', async () => {
     serve({ [VENDORS]: json({ detail: "Add your restaurant's address in Settings to see vendors near you." }, 409) })
     const open = vi.fn()
-    render(<Marketplace onOpenRestaurantDetails={open} />)
+    render(<ToastProvider><Marketplace onOpenRestaurantDetails={open} /></ToastProvider>)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Open Restaurant details' }))
     expect(open).toHaveBeenCalledOnce()
@@ -133,7 +133,7 @@ describe('Marketplace', () => {
 
   it('compares prices per unit, cheapest first, with sources and labels', async () => {
     serve({ [VENDORS]: json([aegean, biscayne]), 'GET /api/marketplace/products?q=feta': json(fetaRows) })
-    render(<Marketplace />)
+    render(<ToastProvider><Marketplace /></ToastProvider>)
     await screen.findByRole('article', { name: 'Aegean Imports Wholesale' })
 
     searchFor(' feta ')
@@ -155,7 +155,7 @@ describe('Marketplace', () => {
 
   it('lets Marco change the sort order', async () => {
     serve({ [VENDORS]: json([aegean]), 'GET /api/marketplace/products?q=feta': json(fetaRows) })
-    render(<Marketplace />)
+    render(<ToastProvider><Marketplace /></ToastProvider>)
     searchFor('feta')
     await screen.findByRole('table')
 
@@ -170,7 +170,7 @@ describe('Marketplace', () => {
 
   it('says when no vendor sells the ingredient', async () => {
     serve({ [VENDORS]: json([aegean]), 'GET /api/marketplace/products?q=saffron': json([]) })
-    render(<Marketplace />)
+    render(<ToastProvider><Marketplace /></ToastProvider>)
     searchFor('saffron')
     expect(await screen.findByText('No vendor near you sells “saffron”. Try another ingredient.')).not.toBeNull()
   })
