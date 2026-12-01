@@ -23,7 +23,7 @@ export const PAGE_FLAG_NAMES: PageFlag[] = Object.values(PAGE_FLAGS)
 
 export const NAV: NavigationItem[] = [
   { id: 'home', label: 'Home', flag: PAGE_FLAGS.home },
-  { id: 'orders', label: 'Recommended Orders', flag: PAGE_FLAGS.orders },
+  { id: 'orders', label: 'Orders', flag: PAGE_FLAGS.orders },
   { id: 'forecast', label: 'Forecast', flag: PAGE_FLAGS.forecast },
   { id: 'menu', label: 'Menu Mapping', flag: PAGE_FLAGS.menu },
   { id: 'inventory', label: 'Vendors', flag: PAGE_FLAGS.inventory },

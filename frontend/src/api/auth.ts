@@ -7,6 +7,7 @@ import { readDetail, send, SERVER_ERROR } from './client'
 export interface AuthUser {
   user_id: string
   restaurant_id: string
+  restaurant_name?: string
   email: string
   role: string
 }

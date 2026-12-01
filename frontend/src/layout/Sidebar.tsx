@@ -2,10 +2,33 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
+import {
+  ChartLineUp,
+  ClipboardText,
+  ForkKnife,
+  Gear,
+  House,
+  SignOut,
+  Truck,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react'
 import { logout, type AuthUser } from '../api/auth'
-// Dark letters for the light sidebar; use powr-logo-light.png once the sidebar is dark blue.
-import logo from '../assets/brand/powr-logo-dark.png'
+import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
+// White letters for the dark blue sidebar.
+import logo from '../assets/brand/powr-logo-light.png'
+import { initials } from '../lib/initials'
 import type { NavigationItem, PageId } from './navigation'
+import { PosStatus } from './PosStatus'
+
+const NAV_ICONS: Record<PageId, PhosphorIcon> = {
+  home: House,
+  orders: ClipboardText,
+  forecast: ChartLineUp,
+  menu: ForkKnife,
+  inventory: Truck,
+  settings: Gear,
+}
 
 export function Sidebar({
   page,
@@ -20,15 +43,19 @@ export function Sidebar({
   user?: AuthUser
   onLoggedOut?: () => void
 }) {
+  const [confirming, setConfirming] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
 
   async function handleLogout() {
     setLoggingOut(true)
+    setLogoutError(false)
     try {
       await logout()
       onLoggedOut?.()
     } catch {
       // Stay signed in when the server cannot be reached. The session is still valid.
+      setLogoutError(true)
     } finally {
       setLoggingOut(false)
     }
@@ -37,24 +64,73 @@ export function Sidebar({
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="wordmark"><img src={logo} alt="POWR" /></div>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          className={`nav-item ${item.id === page ? 'active' : ''}`}
-          aria-current={item.id === page ? 'page' : undefined}
-          onClick={() => onNavigate(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-      {user && onLoggedOut && (
-        <div className="sidebar-session">
-          <p>Logged in as {user.email}</p>
-          <button type="button" className="nav-item" onClick={() => void handleLogout()} disabled={loggingOut}>
-            {loggingOut ? 'Logging out…' : 'Log out'}
-          </button>
+
+      {user?.restaurant_name && (
+        <div className="sidebar-restaurant">
+          <span className="sidebar-avatar" aria-hidden="true">{initials(user.restaurant_name)}</span>
+          <strong>{user.restaurant_name}</strong>
         </div>
       )}
+
+      <p className="sidebar-section">Kitchen</p>
+      {items.map((item) => {
+        const NavIcon = NAV_ICONS[item.id]
+        const active = item.id === page
+        return (
+          <button
+            key={item.id}
+            className={`nav-item ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => onNavigate(item.id)}
+          >
+            <NavIcon size={20} weight={active ? 'duotone' : 'regular'} aria-hidden="true" />
+            {item.label}
+          </button>
+        )
+      })}
+
+      <div className="sidebar-footer">
+        {user && <PosStatus />}
+
+        {user && onLoggedOut && (
+          <div className="sidebar-session">
+            <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>
+            <p>Logged in as <span className="sidebar-email" title={user.email}>{user.email}</span></p>
+            <button
+              type="button"
+              className="sidebar-logout"
+              onClick={() => setConfirming(true)}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <SignOut size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="sidebar-pattern" aria-hidden="true" />
+
+      <Dialog
+        open={confirming}
+        title="Log out of POWR?"
+        onClose={() => {
+          setConfirming(false)
+          setLogoutError(false)
+        }}
+        actions={
+          <>
+            <Button onClick={() => { setConfirming(false); setLogoutError(false) }} disabled={loggingOut}>Cancel</Button>
+            <Button variant="primary" onClick={() => void handleLogout()} disabled={loggingOut}>
+              {loggingOut ? 'Logging out…' : 'Log out'}
+            </Button>
+          </>
+        }
+      >
+        {logoutError
+          ? <p role="alert" className="logout-error">Could not reach the server, so you are still logged in. Try again.</p>
+          : <p>You will need your email and password to log back in.</p>}
+      </Dialog>
     </nav>
   )
 }
