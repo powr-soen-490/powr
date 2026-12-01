@@ -1,9 +1,10 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useRef, useState, type ReactNode } from 'react'
-import { PencilSimple, Trash, UploadSimple } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
+import { PencilSimple } from '@phosphor-icons/react'
 import type { AuthUser } from '../../api/auth'
+import { PictureDropZone } from '../../components/PictureDropZone'
 import { initials } from '../../lib/initials'
 import { PictureError, restaurantPictureKey, savePicture, squarePicture, usePicture } from '../../lib/pictures'
 import { saveFirstName, useFirstName } from '../../lib/profile'
@@ -13,49 +14,6 @@ import { saveFirstName, useFirstName } from '../../lib/profile'
 
 function Avatar({ photo, name }: { photo: string | null; name: string }) {
   return <span className="st-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>
-}
-
-// Edit mode only: a dashed area to drop a picture on, or click to choose one.
-function PhotoDropZone({ hasPhoto, onPick }: { hasPhoto: boolean; onPick: (file: File) => void }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        className={`st-dropzone${dragging ? ' dragging' : ''}`}
-        onClick={() => input.current?.click()}
-        onDragOver={(event) => {
-          event.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault()
-          setDragging(false)
-          const file = event.dataTransfer.files[0]
-          if (file) onPick(file)
-        }}
-      >
-        <UploadSimple size={22} aria-hidden="true" />
-        <span>
-          <strong>Drag and drop {hasPhoto ? 'a new' : 'a'} restaurant photo</strong>
-          <span className="label">or click here to upload. A square photo works best.</span>
-        </span>
-      </button>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = '' // So choosing the same file again still triggers a change.
-          if (file) onPick(file)
-        }}
-      />
-    </>
-  )
 }
 
 function Facts({ user, name }: { user: AuthUser; name: ReactNode }) {
@@ -129,14 +87,13 @@ function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
           )}
         />
       </div>
-      <div className="st-photo-edit">
-        <PhotoDropZone hasPhoto={Boolean(photo)} onPick={(file) => void pick(file)} />
-        {photo && (
-          <button type="button" className="btn btn-icon btn-ghost st-photo-remove" aria-label="Remove photo" title="Remove photo" onClick={() => setPhoto(null)}>
-            <Trash size={20} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <PictureDropZone
+        subject="restaurant photo"
+        hasPicture={Boolean(photo)}
+        removeLabel="Remove photo"
+        onPick={(file) => void pick(file)}
+        onRemove={() => setPhoto(null)}
+      />
       {error && <p role="alert" className="field-error">{error}</p>}
     </form>
   )
