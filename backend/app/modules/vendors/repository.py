@@ -349,11 +349,89 @@ def set_preferred_vendor_item(
     return _changed_one_row(result)
 
 
-def bulk_insert_vendor_items(
-    db: Session, restaurant_id: UUID, rows: list[dict[str, Any]]
+def upsert_vendor_item(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    vendor_id: UUID,
+    ingredient_id: UUID,
+    pack_description: str,
+    pack_size_base_unit: Decimal,
+    price_per_pack: Decimal,
+    is_preferred: bool,
+    overwrite_preferred: bool = True,
+) -> VendorItem:
+    row = (
+        db.execute(
+            text(f"""
+                INSERT INTO vendor_items (
+                    restaurant_id, vendor_id, ingredient_id,
+                    pack_description, pack_size_base_unit, price_per_pack, is_preferred
+                )
+                VALUES (
+                    :restaurant_id, :vendor_id, :ingredient_id,
+                    :pack_description, :pack_size_base_unit, :price_per_pack, :is_preferred
+                )
+                ON CONFLICT (restaurant_id, vendor_id, ingredient_id) DO UPDATE
+                SET pack_description    = EXCLUDED.pack_description,
+                    pack_size_base_unit = EXCLUDED.pack_size_base_unit,
+                    price_per_pack      = EXCLUDED.price_per_pack,
+                    is_preferred        = CASE
+                        WHEN :overwrite_preferred THEN EXCLUDED.is_preferred
+                        ELSE vendor_items.is_preferred
+                    END,
+                    updated_at          = CURRENT_TIMESTAMP
+                RETURNING {_ITEM_COLS}
+            """),
+            {
+                "restaurant_id": restaurant_id,
+                "vendor_id": vendor_id,
+                "ingredient_id": ingredient_id,
+                "pack_description": pack_description,
+                "pack_size_base_unit": pack_size_base_unit,
+                "price_per_pack": price_per_pack,
+                "is_preferred": is_preferred,
+                "overwrite_preferred": overwrite_preferred,
+            },
+        )
+        .mappings()
+        .one()
+    )
+    return _vendor_item_from_row(row)
+
+
+def _clear_preferred_for_ingredient(db: Session, restaurant_id: UUID, ingredient_id: UUID) -> None:
+    db.execute(
+        text("""
+            SELECT id FROM vendor_items
+            WHERE restaurant_id = :r AND ingredient_id = :ing
+            ORDER BY id
+            FOR UPDATE
+        """),
+        {"r": restaurant_id, "ing": ingredient_id},
+    ).all()
+    db.execute(
+        text("""
+            UPDATE vendor_items
+            SET is_preferred = FALSE, updated_at = CURRENT_TIMESTAMP
+            WHERE restaurant_id = :r AND ingredient_id = :ing AND is_preferred = TRUE
+        """),
+        {"r": restaurant_id, "ing": ingredient_id},
+    )
+
+
+def bulk_upsert_vendor_items(
+    db: Session,
+    restaurant_id: UUID,
+    rows: list[dict[str, Any]],
+    *,
+    overwrite_preferred: bool = True,
 ) -> list[VendorItem]:
+    if overwrite_preferred:
+        for ing_id in sorted({r["ingredient_id"] for r in rows if r["is_preferred"]}):
+            _clear_preferred_for_ingredient(db, restaurant_id, ing_id)
     return [
-        insert_vendor_item(
+        upsert_vendor_item(
             db,
             restaurant_id=restaurant_id,
             vendor_id=r["vendor_id"],
@@ -362,6 +440,7 @@ def bulk_insert_vendor_items(
             pack_size_base_unit=r["pack_size_base_unit"],
             price_per_pack=r["price_per_pack"],
             is_preferred=r["is_preferred"],
+            overwrite_preferred=overwrite_preferred,
         )
         for r in rows
     ]

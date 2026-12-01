@@ -73,6 +73,11 @@ def _is_preferred_conflict(exc: IntegrityError) -> bool:
     return "uq_preferred_vendor_per_ingredient" in orig
 
 
+def _is_duplicate_item_conflict(exc: IntegrityError) -> bool:
+    orig = str(getattr(exc, "orig", exc))
+    return "uq_vendor_item_per_vendor_ingredient" in orig
+
+
 def _validate_vendor_fields(
     name: str,
     delivery_weekdays: list[int],
@@ -250,6 +255,8 @@ def create_vendor_item(
         db.rollback()
         if _is_preferred_conflict(exc):
             raise VendorConflictError("preferred vendor already set for this ingredient") from exc
+        if _is_duplicate_item_conflict(exc):
+            raise VendorConflictError("vendor already has an item for this ingredient") from exc
         logger.exception("DB integrity error creating vendor item (vendor_id=%s)", vendor_id)
         raise VendorStorageError from exc
     except SQLAlchemyError as exc:
@@ -359,7 +366,7 @@ def _validate_csv_row(
     has_extra: bool,
     vendor_name: str,
     valid_ing_ids: set[UUID],
-    seen_preferred: set[UUID],
+    seen_ingredients: set[UUID],
 ) -> tuple[dict[str, object] | None, str]:
     if has_extra:
         return None, "row has too many columns (check for unquoted commas)"
@@ -380,11 +387,10 @@ def _validate_csv_row(
         return None, "ingredient_id is not a valid UUID"
     if ing_id not in valid_ing_ids:
         return None, "ingredient_id not found for this restaurant"
+    if ing_id in seen_ingredients:
+        return None, "duplicate ingredient_id in CSV"
+    seen_ingredients.add(ing_id)
     is_pref = raw.get("is_preferred", "").lower() in ("1", "true", "yes")
-    if is_pref and ing_id in seen_preferred:
-        return None, "multiple preferred rows for the same ingredient in CSV"
-    if is_pref:
-        seen_preferred.add(ing_id)
     return {
         "ingredient_id": ing_id,
         "pack_description": raw["pack_description"],
@@ -432,14 +438,15 @@ def import_vendor_items_csv(
     reader = csv.DictReader(io.StringIO(csv_content))
     if reader.fieldnames is None:
         return CsvImportResult(imported_count=0, rejected_rows=[])
-    missing = _CSV_REQUIRED - {f.strip() for f in reader.fieldnames}
+    header_cols = {f.strip() for f in reader.fieldnames}
+    missing = _CSV_REQUIRED - header_cols
     if missing:
         raise VendorValidationError(f"CSV missing required columns: {missing}")
 
     valid_ing_ids = repository.list_ingredient_ids(db, restaurant_id)
     valid_rows: list[dict[str, object]] = []
     rejected: list[RejectedRow] = []
-    seen_preferred: set[UUID] = set()
+    seen_ingredients: set[UUID] = set()
 
     for row_num, row in enumerate(reader, start=2):
         if row_num - 1 > MAX_CSV_ROWS:
@@ -450,7 +457,7 @@ def import_vendor_items_csv(
             has_extra=has_extra,
             vendor_name=vendor.name,
             valid_ing_ids=valid_ing_ids,
-            seen_preferred=seen_preferred,
+            seen_ingredients=seen_ingredients,
         )
         if parsed is None:
             rejected.append(RejectedRow(row_number=row_num, reason=reason, raw_data=raw))
@@ -458,7 +465,13 @@ def import_vendor_items_csv(
             parsed["vendor_id"] = vendor_id
             valid_rows.append(parsed)
 
-    _persist_csv_rows(db, restaurant_id, vendor_id, valid_rows)
+    _persist_csv_rows(
+        db,
+        restaurant_id,
+        vendor_id,
+        valid_rows,
+        overwrite_preferred="is_preferred" in header_cols,
+    )
     logger.info(
         "CSV import complete (vendor_id=%s, restaurant_id=%s, imported=%d, rejected=%d)",
         vendor_id,
@@ -474,11 +487,15 @@ def _persist_csv_rows(
     restaurant_id: UUID,
     vendor_id: UUID,
     valid_rows: list[dict[str, object]],
+    *,
+    overwrite_preferred: bool = True,
 ) -> None:
     if not valid_rows:
         return
     try:
-        repository.bulk_insert_vendor_items(db, restaurant_id, valid_rows)
+        repository.bulk_upsert_vendor_items(
+            db, restaurant_id, valid_rows, overwrite_preferred=overwrite_preferred
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()

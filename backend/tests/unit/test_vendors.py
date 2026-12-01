@@ -392,18 +392,23 @@ def test_csv_import_handles_edge_cases_per_row(monkeypatch: pytest.MonkeyPatch) 
     other_ing_id = uuid4()
     captured: list[dict[str, object]] = []
 
-    def fake_bulk_insert(
-        _db: object, _rid: UUID, rows: list[dict[str, object]]
+    def fake_bulk_upsert(
+        _db: object,
+        _rid: UUID,
+        rows: list[dict[str, object]],
+        *,
+        overwrite_preferred: bool = True,
     ) -> list[VendorItem]:
+        _ = overwrite_preferred
         captured.extend(rows)
         return [_sample_item(vendor.id, tomato_id)]
 
     monkeypatch.setattr(repository, "get_vendor", lambda *_a, **_k: vendor)
     monkeypatch.setattr(repository, "list_ingredient_ids", lambda *_a, **_k: {tomato_id})
-    monkeypatch.setattr(repository, "bulk_insert_vendor_items", fake_bulk_insert)
+    monkeypatch.setattr(repository, "bulk_upsert_vendor_items", fake_bulk_upsert)
 
     # Spaces after commas in header, NaN/Infinity/1e20, unquoted comma, wrong vendor_name,
-    # missing ingredient_id, and duplicate preferred row.
+    # missing ingredient_id, and duplicate ingredient_id in CSV.
     csv_text = (
         "vendor_name, ingredient_id, pack_description, pack_size_base_unit, "
         "price_per_pack, is_preferred\n"
@@ -415,7 +420,7 @@ def test_csv_import_handles_edge_cases_per_row(monkeypatch: pytest.MonkeyPatch) 
         f", {tomato_id}, Huge size, 1e20, 12.00, false\n"
         f", {other_ing_id}, Other restaurant ing, 100, 12.00, false\n"
         f"AltFarm, {tomato_id}, Wrong vendor, 100, 12.00, false\n"
-        f", {tomato_id}, Second preferred, 500, 5.00, true\n"
+        f", {tomato_id}, Duplicate ingredient, 500, 5.00, true\n"
         ", not-a-uuid, Valid fields, 100, 10.00, false\n"
     )
     result = service.import_vendor_items_csv(db, RESTAURANT_A, vendor.id, csv_text)
@@ -429,7 +434,7 @@ def test_csv_import_handles_edge_cases_per_row(monkeypatch: pytest.MonkeyPatch) 
     assert "exceeds maximum" in result.rejected_rows[4].reason
     assert "not found for this restaurant" in result.rejected_rows[5].reason
     assert "does not match target vendor" in result.rejected_rows[6].reason
-    assert "multiple preferred" in result.rejected_rows[7].reason
+    assert "duplicate ingredient_id" in result.rejected_rows[7].reason
     db.commit.assert_called_once()
 
 

@@ -9,6 +9,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from app.modules.vendors import repository, service
+from app.modules.vendors.models import Vendor
 
 
 def _seed_restaurant_and_ingredient(db: Session, name: str) -> tuple[UUID, UUID]:
@@ -86,7 +87,7 @@ def test_vendor_items_and_preferred_uniqueness(migrated_engine: Engine) -> None:
             order_minimum_amount=None,
             source="marketplace",
         )
-        items = repository.bulk_insert_vendor_items(
+        items = repository.bulk_upsert_vendor_items(
             db,
             rest_a,
             [
@@ -210,3 +211,51 @@ def test_csv_import_rejects_foreign_ingredient(migrated_engine: Engine) -> None:
         assert res.imported_count == 1
         assert len(res.rejected_rows) == 1
         assert res.rejected_rows[0].row_number == 3
+
+
+def _insert_test_vendor(db: Session, rest_id: UUID, name: str) -> Vendor:
+    return repository.insert_vendor(
+        db,
+        restaurant_id=rest_id,
+        name=name,
+        contact_email=None,
+        contact_phone=None,
+        delivery_weekdays=[0],
+        order_cutoff_time=None,
+        order_minimum_amount=None,
+    )
+
+
+def test_csv_reimport_is_idempotent_and_switches_preferred(migrated_engine: Engine) -> None:
+    with Session(migrated_engine) as db:
+        rest_a, ing_a = _seed_restaurant_and_ingredient(db, "Mykonos A")
+        v1 = _insert_test_vendor(db, rest_a, "FreshCo")
+        v2 = _insert_test_vendor(db, rest_a, "AltFarm")
+        db.commit()
+
+        csv_v1 = (
+            "ingredient_id,pack_description,pack_size_base_unit,price_per_pack,is_preferred\n"
+            f"{ing_a},10 lb box,4535.92,24.50,true\n"
+        )
+        assert service.import_vendor_items_csv(db, rest_a, v1.id, csv_v1).imported_count == 1
+
+        # Re-importing the same CSV (e.g. after fixing another bad row) updates in place, no 409.
+        csv_v1_updated = (
+            "ingredient_id,pack_description,pack_size_base_unit,price_per_pack,is_preferred\n"
+            f"{ing_a},10 lb box updated,4535.92,25.00,true\n"
+        )
+        assert (
+            service.import_vendor_items_csv(db, rest_a, v1.id, csv_v1_updated).imported_count == 1
+        )
+        v1_items = repository.list_vendor_items(db, rest_a, vendor_id=v1.id)
+        assert len(v1_items) == 1
+        assert v1_items[0].price_per_pack == Decimal("25.00")
+
+        # Another vendor importing preferred=true switches preferred cleanly without 409.
+        csv_v2 = (
+            "ingredient_id,pack_description,pack_size_base_unit,price_per_pack,is_preferred\n"
+            f"{ing_a},5 lb bag,2267.96,12.00,true\n"
+        )
+        assert service.import_vendor_items_csv(db, rest_a, v2.id, csv_v2).imported_count == 1
+        assert repository.list_vendor_items(db, rest_a, vendor_id=v1.id)[0].is_preferred is False
+        assert repository.list_vendor_items(db, rest_a, vendor_id=v2.id)[0].is_preferred is True

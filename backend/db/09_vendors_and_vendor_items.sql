@@ -27,6 +27,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_preferred_vendor_per_ingredient
     ON vendor_items (restaurant_id, ingredient_id)
     WHERE is_preferred = TRUE;
 
+-- one vendor item entry per vendor + ingredient per restaurant
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_item_per_vendor_ingredient
+    ON vendor_items (restaurant_id, vendor_id, ingredient_id);
+
 CREATE INDEX IF NOT EXISTS idx_vendor_items_vendor_id
     ON vendor_items (restaurant_id, vendor_id);
 
