@@ -18,12 +18,12 @@ logger = logging.getLogger(__name__)
 # minute). Five seconds still leaves room for a suspended free-tier database to wake up.
 CONNECT_TIMEOUT_SECONDS = 5
 
-# The schema scripts (01_init.sql, 02_auth_tables.sql, ...). Docker runs them in name order
-# when it first creates its database; migrate_up does the same for any existing database.
+# The schema scripts (01_init.sql, 02_auth_tables.sql, ...). migrate_up runs them in name
+# order; the backend's start command (python -m app.core.database up) calls it every start.
 DB_SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "db"
 
 # Undo db/02_auth_tables.sql and db/06_pos_sales_import.sql. Kept here instead of in db/,
-# because Docker runs every .sql file in that folder.
+# because migrate_up runs every .sql file in that folder.
 DROP_AUTH_TABLES = "DROP TABLE IF EXISTS eula_acceptances, invites, restaurant_memberships, users"
 DROP_SALES_IMPORT_TABLES = (
     "DROP TABLE IF EXISTS sync_jobs, sales_order_lines, sales_orders, menu_modifiers, menu_items"
