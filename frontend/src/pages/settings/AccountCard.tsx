@@ -22,7 +22,7 @@ function Facts({ user, name }: { user: AuthUser; name: ReactNode }) {
       {user.restaurant_name && <div><dt>Restaurant</dt><dd>{user.restaurant_name}</dd></div>}
       <div><dt id="st-name-label">Name</dt><dd>{name}</dd></div>
       <div><dt>Role</dt><dd>{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>
-      <div><dt>Email</dt><dd>{user.email}</dd></div>
+      <div><dt>Email</dt><dd className="st-email" title={user.email}>{user.email}</dd></div>
     </dl>
   )
 }
