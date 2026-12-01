@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -60,6 +60,12 @@ class PreferredVendorPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     vendor_item_id: UUID
+
+
+class CsvImportPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    csv_content: str = Field(min_length=1)
 
 
 class RejectedRowResponse(BaseModel):
@@ -208,22 +214,16 @@ def set_preferred_vendor(
 
 
 @router.post("/{vendor_id}/items/import-csv", response_model=CsvImportResponse)
-async def import_vendor_items_csv(
+def import_vendor_items_csv(
     vendor_id: UUID,
+    payload: CsvImportPayload,
     user: CurrentUserDep,
     db: DbSession,
-    file: Annotated[UploadFile, File(...)],
 ) -> CsvImportResponse:
-    raw_bytes = await file.read()
     try:
-        csv_content = raw_bytes.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="CSV file must be UTF-8 encoded."
-        ) from exc
-
-    try:
-        result = service.import_vendor_items_csv(db, user.restaurant_id, vendor_id, csv_content)
+        result = service.import_vendor_items_csv(
+            db, user.restaurant_id, vendor_id, payload.csv_content
+        )
     except service.VendorError as exc:
         _raise_http_error(exc)
 

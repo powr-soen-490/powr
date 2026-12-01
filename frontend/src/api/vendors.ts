@@ -16,13 +16,13 @@ export async function importVendorItemsCsv(
   vendorId: string,
   file: File,
 ): Promise<CsvImportResponse> {
-  const form = new FormData()
-  form.append('file', file)
+  const csv_content = await file.text()
 
   const res = await fetch(`/api/vendors/${encodeURIComponent(vendorId)}/items/import-csv`, {
     method: 'POST',
     credentials: 'include',
-    body: form,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ csv_content }),
   })
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { detail?: string } | null
