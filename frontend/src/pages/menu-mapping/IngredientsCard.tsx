@@ -5,6 +5,8 @@ import type { MenuItemSummary, UnitGroup } from '../../api/recipes'
 import { Badge } from '../../components/Badge'
 import { IconButton } from '../../components/Button'
 import { NumberField, Select } from '../../components/fields'
+import { readableDishName } from '../../lib/dishName'
+import { foodFor } from '../../lib/food'
 import { formatMoney, plural } from '../../mocks/helpers'
 import { AddIngredientBar, type CreateIngredient } from './AddIngredientBar'
 import { StatusBadge } from './DishList'
@@ -27,21 +29,21 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
   }
 
   return (
-    <section className="card">
+    <section className="card mm-dish">
       <div className="card-head">
         <div>
           <div className="caption">
-            From POS{item.price !== null && ` · ${formatMoney(Number(item.price))}`}
-            {` · ${formatMoney(Number(item.revenue_90d))} sold in the last 90 days`}
+            On Toast as “{item.name}”{item.price !== null && ` · ${formatMoney(Number(item.price))}`}
           </div>
-          <h2>{item.name}</h2>
+          <h2 className="mm-dish-name">{readableDishName(item.name)}</h2>
+          <div className="label">{formatMoney(Number(item.revenue_90d))} sold in the last 90 days</div>
         </div>
         {item.status === 'mapped'
-          ? <Badge tone="success">Mapped · {plural(draft.lines.length, 'ingredient')}</Badge>
+          ? <Badge tone="success">Done · {plural(draft.lines.length, 'ingredient')}</Badge>
           : <StatusBadge item={item} />}
       </div>
 
-      <h3 className="section-title">Ingredients per one order</h3>
+      <h3 className="section-title mm-section">Ingredients for 1 order</h3>
       {draft.lines.length === 0 ? (
         <p className="list-empty">No ingredients yet. Add the first one below so the forecast can count this dish.</p>
       ) : (
@@ -65,6 +67,7 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
                 return (
                   <tr key={line.ingredient.id}>
                     <td className="strong nowrap">
+                      <span className={`mm-food ${foodFor(name).kind}`} aria-hidden="true">{foodFor(name).picture}</span>
                       {name}
                       {!line.ingredient.active && <> <Badge tone="warning">Archived</Badge></>}
                     </td>

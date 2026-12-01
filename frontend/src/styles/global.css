@@ -129,12 +129,6 @@ a.btn { text-decoration: none; }
 .segmented { display: inline-flex; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-8); background: var(--color-surface); }
 .segmented button { font: inherit; font-weight: 600; border: none; background: none; padding: var(--space-8) 14px; border-radius: var(--radius-6); cursor: pointer; color: var(--color-text-secondary); }
 .segmented button.on { background: var(--color-primary); color: var(--color-on-fill); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-.chip { font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-12); border-radius: var(--radius-full); border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
-.chip:hover { border-color: var(--color-text-muted); }
-.chip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary); }
-.chip.on { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary-dark); }
-.chip-count { font-size: 13px; color: var(--color-text-muted); }
 .input, .select { font: inherit; font-size: 15px; line-height: 22px; height: 40px; width: 100%; padding: 0 var(--space-12); border: 1px solid var(--color-border-strong); border-radius: var(--radius-6); background: var(--color-surface); color: var(--color-text); }
 .input:hover:not(:disabled) { border-color: var(--color-text-muted); }
 .input:focus, .input-affix:focus-within { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }

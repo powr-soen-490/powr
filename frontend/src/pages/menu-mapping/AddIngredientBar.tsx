@@ -95,7 +95,7 @@ export function AddIngredientBar({ groups, disabled, excludeIds, onAdd, onCreate
           options={picked ? units.map((u) => ({ value: u, label: u })) : [{ value: '', label: '—' }]}
           onChange={setUnit}
         />
-        <Button icon="plus" disabled={disabled || !picked || already || parseQuantity(qty) === null} onClick={add}>
+        <Button variant="primary" icon="plus" disabled={disabled || !picked || already || parseQuantity(qty) === null} onClick={add}>
           Add
         </Button>
       </div>
