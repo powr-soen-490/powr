@@ -148,7 +148,7 @@ describe('App', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
   })
 
   it('shows the dashboard log out button after a successful login', async () => {

@@ -3,6 +3,7 @@
 
 import { useState, type ReactNode, type Ref } from 'react'
 import logo from '../../assets/brand/powr-logo-dark.png'
+import logoLight from '../../assets/brand/powr-logo-light.png'
 import './AuthLayout.css'
 
 export function AlertIcon() {
@@ -142,14 +143,16 @@ interface AuthLayoutProps {
   footer: ReactNode
   // Optional link shown above the title, e.g. back to the page the user came from
   backLink?: ReactNode
+  // Optional brand panel: the page is then split, dark panel on the left and the form on the right.
+  aside?: ReactNode
   children: ReactNode
 }
 
 // Shared frame for the login, sign-up and Toast connection pages: brand, card, footer and
 // error alert.
-function AuthLayout({ title, subtitle, error, footer, backLink, children }: AuthLayoutProps) {
+function AuthLayout({ title, subtitle, error, footer, backLink, aside, children }: AuthLayoutProps) {
   return (
-    <div className="auth-page">
+    <div className={aside ? 'auth-page auth-split' : 'auth-page'}>
       {error && (
         <div className="auth-alert" role="alert">
           <AlertIcon />
@@ -160,8 +163,16 @@ function AuthLayout({ title, subtitle, error, footer, backLink, children }: Auth
         </div>
       )}
 
+      {aside && (
+        <aside className="auth-aside">
+          <img className="auth-aside-logo" src={logoLight} alt="POWR" />
+          <div className="auth-aside-body">{aside}</div>
+          <div className="auth-aside-pattern" aria-hidden="true" />
+        </aside>
+      )}
+
       <main className="auth-main">
-        <p className="auth-brand"><img src={logo} alt="POWR" /></p>
+        {!aside && <p className="auth-brand"><img src={logo} alt="POWR" /></p>}
 
         <section className="auth-card" aria-labelledby="auth-heading">
           {backLink && <div className="auth-back">{backLink}</div>}

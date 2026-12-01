@@ -3,9 +3,22 @@
 
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
+import { ChartLineUp, ClipboardText, Plug } from '@phosphor-icons/react'
 import { AuthError, login, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
 import { validateEmail, validatePassword } from '../lib/validation'
+
+// The left panel: what POWR does, in one line and three points.
+const ASIDE = (
+  <>
+    <p className="auth-tagline">Order what your kitchen will use. <em>Waste less.</em></p>
+    <ul className="auth-points">
+      <li><ChartLineUp size={22} aria-hidden="true" /> Know what your kitchen will use before the weekend rush</li>
+      <li><ClipboardText size={22} aria-hidden="true" /> Supplier orders ready for you to approve</li>
+      <li><Plug size={22} aria-hidden="true" /> Works with your Toast POS</li>
+    </ul>
+  </>
+)
 
 interface LoginProps {
   onLoggedIn: (user: AuthUser) => void
@@ -48,8 +61,9 @@ export function Login({ onLoggedIn }: LoginProps) {
 
   return (
     <AuthLayout
-      title="Welcome"
-      subtitle="Log in to your account."
+      title="Welcome back"
+      subtitle="Log in to see today's orders and forecast."
+      aside={ASIDE}
       error={formError ? { title: 'Could not sign in', message: formError } : null}
       footer={
         <>

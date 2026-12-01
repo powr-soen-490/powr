@@ -1,3 +1,6 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
 .auth-page {
   min-height: 100vh;
   padding: 40px 16px;
@@ -37,9 +40,10 @@
 
 .auth-heading {
   margin: 0 0 8px;
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
 }
 
 .auth-subheading {
@@ -313,4 +317,194 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+/* Split layout (aside set): dark brand panel on the left, the form on the right, no card. */
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  padding: 0;
+  background: var(--color-parchment);
+}
+
+.auth-aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 56px 64px 0;
+  overflow: hidden;
+  background: var(--color-prussian);
+  color: var(--color-sidebar-text);
+}
+
+.auth-aside-logo {
+  align-self: center;
+  width: 460px;
+  max-width: 100%;
+  height: auto;
+  margin-top: 80px;
+}
+
+.auth-aside-body {
+  margin: 96px 0 auto;
+  padding: 0 0 32px;
+}
+
+.auth-aside-pattern {
+  flex: none;
+  height: 22px;
+  margin: 0 -64px;
+  opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2722%27%3E%3Cpath d=%27M0 20H27V2H7V15H21V9H13%27 fill=%27none%27 stroke=%27%23D9A94F%27 stroke-width=%272%27/%3E%3C/svg%3E") repeat-x left bottom;
+}
+
+.auth-split .auth-main {
+  justify-content: center;
+  align-items: stretch;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+.auth-split .auth-card {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.auth-split .auth-heading {
+  font-size: 50px;
+  line-height: 58px;
+}
+
+/* Everything on the split pages reads a size larger than the dashboard. */
+.auth-split .auth-main {
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.auth-split .field-label,
+.auth-split .checkbox-label,
+.auth-split .forgot-link {
+  font-size: 16px;
+}
+
+.auth-split .field-input,
+.auth-split .auth-button {
+  font-size: 17px;
+}
+
+/* As in the mockup: bold Steel Azure links and a bold, larger button label. */
+.auth-split .auth-link {
+  font-weight: 700;
+  color: var(--color-steel-azure);
+  text-underline-offset: 3px;
+}
+
+.auth-split .auth-link:hover {
+  color: var(--color-prussian);
+}
+
+.auth-split .auth-button {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.auth-split .field-error,
+.auth-split .field-hint {
+  font-size: 15px;
+}
+
+.auth-split .field-input {
+  height: 48px;
+  border-radius: var(--radius-8);
+}
+
+.auth-split .auth-button {
+  height: 48px;
+  border-radius: var(--radius-8);
+}
+
+.auth-split .auth-footer {
+  text-align: center;
+}
+
+/* Brand panel content */
+.auth-tagline {
+  margin: 0 0 32px;
+  font-family: var(--font-display);
+  font-size: 54px;
+  line-height: 62px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.auth-tagline em {
+  display: block;
+  font-style: normal;
+  color: var(--color-honey);
+}
+
+.auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+}
+
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-points svg {
+  flex: none;
+  color: var(--color-honey);
+}
+
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-aside {
+    position: static;
+    height: auto;
+    padding: 32px 24px 0;
+  }
+
+  .auth-aside-logo {
+    width: 200px;
+    margin-top: 0;
+  }
+
+  .auth-tagline {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .auth-aside-pattern {
+    margin: 0 -24px;
+  }
+
+  .auth-split .auth-main {
+    min-height: 0;
+  }
+
+  /* On a phone the form matters more than the selling points. */
+  .auth-points {
+    display: none;
+  }
+
+  .auth-tagline {
+    margin-bottom: 0;
+  }
 }
