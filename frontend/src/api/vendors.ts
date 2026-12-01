@@ -32,6 +32,26 @@ export async function listVendors(): Promise<ApiVendor[]> {
   return (await res.json()) as ApiVendor[]
 }
 
+export interface NewVendor {
+  name: string
+  delivery_weekdays: number[] // 0 = Monday ... 6 = Sunday; at least one
+}
+
+export async function createVendor(vendor: NewVendor): Promise<ApiVendor> {
+  const res = await fetch('/api/vendors', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(vendor),
+  })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null
+    const detail = typeof body?.detail === 'string' ? body.detail : null
+    throw new Error(detail ?? `Could not create the vendor (${res.status})`)
+  }
+  return (await res.json()) as ApiVendor
+}
+
 export async function importVendorItemsCsv(
   vendorId: string,
   file: File,

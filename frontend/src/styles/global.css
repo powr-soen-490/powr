@@ -109,6 +109,7 @@ a.btn { text-decoration: none; }
 .select-wrap { position: relative; }
 .select-wrap > .icon { position: absolute; right: var(--space-12); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--color-text-secondary); }
 .field { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+fieldset.field { border: 0; margin: 0; padding: 0; }
 .field-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-text); }
 .field-help { font-size: 13px; line-height: 18px; color: var(--color-text-muted); }
 .field-error { font-size: 13px; line-height: 18px; color: var(--color-error); display: flex; gap: 6px; align-items: center; }
@@ -241,6 +242,13 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 td .select { min-width: 88px; }
 td .input-affix { min-width: 88px; max-width: 120px; }
 .add-bar { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: flex-end; margin-top: var(--space-16); padding: var(--space-16); background: var(--color-bg); border-radius: var(--radius-8); }
+.combobox { position: relative; }
+.combobox-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: var(--space-4) 0 0; padding: var(--space-4) 0; list-style: none; max-height: 280px; overflow-y: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-8); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-text) 10%, transparent); }
+.combobox-option { padding: var(--space-8) var(--space-12); font-size: 15px; line-height: 22px; color: var(--color-text); cursor: pointer; }
+.combobox-option[aria-selected="true"] { background: var(--color-primary-subtle); }
+.combobox-create { color: var(--color-primary); border-top: 1px solid var(--color-divider); }
+.add-bar-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin: var(--space-8) 0 0; }
+.card-more { margin-top: var(--space-16); }
 .modifier-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-12); }
 .modifier-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-24); padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-8); }
 .modifier-row.unmapped { background: var(--color-warning-bg); border-color: color-mix(in srgb, var(--color-warning) 30%, transparent); }

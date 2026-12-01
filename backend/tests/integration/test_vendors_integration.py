@@ -18,7 +18,10 @@ def _seed_restaurant_and_ingredient(db: Session, name: str) -> tuple[UUID, UUID]
         {"n": name},
     ).scalar_one()
     ing_id = db.execute(
-        text("INSERT INTO ingredients (restaurant_id, name) VALUES (:r, 'Tomatoes') RETURNING id"),
+        text(
+            "INSERT INTO ingredients (restaurant_id, name, kind, base_unit)"
+            " VALUES (:r, 'Tomatoes', 'mass', 'g') RETURNING id"
+        ),
         {"r": rest_id},
     ).scalar_one()
     db.commit()
