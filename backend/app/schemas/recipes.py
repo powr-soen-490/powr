@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Pydantic request and response models for units, vendors, ingredients and recipes."""
+"""Pydantic request and response models for units, ingredients and recipes."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -21,17 +21,6 @@ class UnitGroupResponse(BaseModel):
     base_unit: str
     units: list[str]
     factors: dict[str, Decimal] = Field(description="How many base units one of each unit is.")
-
-
-class VendorCreateRequest(BaseModel):
-    name: Name
-    contact_email: Name | None = None
-
-
-class VendorResponse(BaseModel):
-    id: UUID
-    name: str
-    contact_email: str | None
 
 
 class IngredientCreateRequest(BaseModel):

@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Business rules for vendors and ingredients.
+"""Business rules for ingredients.
 
 An ingredient is measured in one kind (mass, volume or count) and stored in that kind's base
 unit (g, ml or each). People may type any unit of the right kind; it is converted here.
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.units import base_unit_for, convert, parse_unit
 from app.modules.recipes import ingredient_repository as repository
-from app.modules.recipes.ingredient_repository import Ingredient, Vendor
+from app.modules.recipes.ingredient_repository import Ingredient
 
 # Base quantities are stored with 4 decimals (NUMERIC(12, 4)).
 BASE_QUANTITY_STEP = Decimal("0.0001")
@@ -59,20 +59,6 @@ def to_base(quantity: Decimal, unit: str, base_unit: str, *, subject: str) -> De
     if base <= 0:
         raise InvalidQuantityError(f"{quantity} {unit} of {subject} is too small to store.")
     return base
-
-
-def list_vendors(db: Session, *, restaurant_id: UUID) -> list[Vendor]:
-    return repository.list_vendors(db, restaurant_id=restaurant_id)
-
-
-def create_vendor(
-    db: Session, *, restaurant_id: UUID, name: str, contact_email: str | None
-) -> Vendor:
-    vendor = repository.insert_vendor(
-        db, restaurant_id=restaurant_id, name=name, contact_email=contact_email
-    )
-    db.commit()
-    return vendor
 
 
 def search_ingredients(

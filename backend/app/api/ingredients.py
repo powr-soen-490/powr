@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Units, vendors and ingredients for the recipe editor.
+"""Units and ingredients for the recipe editor. Vendors are served by app/modules/vendors.
 
 Everyone in the restaurant can read them; RECIPE_EDITOR_ROLES (app/core/auth.py) can change
 them.
@@ -16,14 +16,12 @@ from app.core.auth import CurrentUserDep, RecipeEditorDep
 from app.core.database import get_db
 from app.core.units import BASE_UNITS, UNITS, UnitError, units_by_kind
 from app.modules.recipes import ingredient_service as service
-from app.modules.recipes.ingredient_repository import Ingredient, Vendor
+from app.modules.recipes.ingredient_repository import Ingredient
 from app.schemas.recipes import (
     IngredientCreateRequest,
     IngredientResponse,
     IngredientUpdateRequest,
     UnitGroupResponse,
-    VendorCreateRequest,
-    VendorResponse,
 )
 
 router = APIRouter(prefix="/api", tags=["ingredients"])
@@ -51,21 +49,6 @@ def list_units() -> list[UnitGroupResponse]:
         )
         for kind, units in units_by_kind().items()
     ]
-
-
-@router.get("/vendors", response_model=list[VendorResponse])
-def list_vendors(user: CurrentUserDep, db: DbSession) -> list[VendorResponse]:
-    return [_vendor(v) for v in service.list_vendors(db, restaurant_id=user.restaurant_id)]
-
-
-@router.post("/vendors", status_code=status.HTTP_201_CREATED, response_model=VendorResponse)
-def create_vendor(
-    payload: VendorCreateRequest, user: RecipeEditorDep, db: DbSession
-) -> VendorResponse:
-    vendor = service.create_vendor(
-        db, restaurant_id=user.restaurant_id, name=payload.name, contact_email=payload.contact_email
-    )
-    return _vendor(vendor)
 
 
 @router.get("/ingredients", response_model=list[IngredientResponse])
@@ -122,10 +105,6 @@ def update_ingredient(
 def _error(exc: Exception) -> NoReturn:
     code = next(code for kind, code in INGREDIENT_ERRORS.items() if isinstance(exc, kind))
     raise HTTPException(status_code=code, detail=str(exc)) from exc
-
-
-def _vendor(vendor: Vendor) -> VendorResponse:
-    return VendorResponse(id=vendor.id, name=vendor.name, contact_email=vendor.contact_email)
 
 
 def _ingredient(ingredient: Ingredient) -> IngredientResponse:

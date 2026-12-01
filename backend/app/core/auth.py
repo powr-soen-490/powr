@@ -110,7 +110,7 @@ def get_client_ip(request: Request) -> str:
     return "unknown"
 
 
-# Who may change recipes, ingredients and vendors. Remove KITCHEN_MANAGER to make these
+# Who may change recipes and ingredients. Remove KITCHEN_MANAGER to make these
 # edits owner-only; everyone in the restaurant can still read them.
 RECIPE_EDITOR_ROLES = frozenset({OWNER, KITCHEN_MANAGER})
 

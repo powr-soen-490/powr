@@ -7,6 +7,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
@@ -15,6 +16,10 @@ from app.core.security import create_session_token
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
+
+
+# Vendors are created through app/modules/vendors, which sits behind the page_inventory flag.
+pytestmark = pytest.mark.usefixtures("vendors_page_enabled")
 
 
 def create(client: TestClient, path: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -39,7 +44,7 @@ def test_owner_builds_vendors_and_ingredients(
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "owner@mykonos.example")
-    sysco = create(owner, "/api/vendors", {"name": "Sysco"})
+    sysco = create(owner, "/api/vendors", {"name": "Sysco", "delivery_weekdays": [0]})
     # A pack of 24 pitas for $10.32 costs $0.43 a pita.
     pita = create(
         owner,
@@ -102,7 +107,7 @@ def test_restaurants_and_roles(
     restaurant_id = sign_up_owner(owner, "owner@mykonos.example")["restaurant_id"]
     sign_up_owner(other, "owner@athens.example")
     feta = create(owner, "/api/ingredients", {"name": "Feta", "base_unit": "g"})
-    vendor = create(owner, "/api/vendors", {"name": "Costco"})
+    vendor = create(owner, "/api/vendors", {"name": "Costco", "delivery_weekdays": [0]})
 
     # Another restaurant cannot see, change or link to this restaurant's data.
     assert other.get("/api/ingredients").json() == []

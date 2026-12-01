@@ -1,7 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-// Client for the recipe builder: units, vendors, ingredients, the menu mapping list and recipes.
+// Client for the recipe builder: units, ingredients, the menu mapping list and recipes.
+// Vendors come from ./vendors.
 // Money and quantities arrive as decimal strings (the backend never uses floats); the page turns
 // them into numbers only to display them.
 
@@ -12,12 +13,6 @@ export interface UnitGroup {
   base_unit: string
   units: string[]
   factors: Record<string, string> // base units in one of each unit, e.g. kg: "1000"
-}
-
-export interface Vendor {
-  id: string
-  name: string
-  contact_email: string | null
 }
 
 export interface Ingredient {
@@ -197,14 +192,6 @@ async function required<T>(method: string, path: string, body?: unknown): Promis
 
 export function getUnits(): Promise<UnitGroup[]> {
   return required('GET', '/api/units')
-}
-
-export function listVendors(): Promise<Vendor[]> {
-  return required('GET', '/api/vendors')
-}
-
-export function createVendor(name: string): Promise<Vendor> {
-  return required('POST', '/api/vendors', { name })
 }
 
 // Active ingredients whose name contains `query`, names starting with it first (50 at most).

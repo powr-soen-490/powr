@@ -2,15 +2,16 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
-import {
-  createIngredient, createVendor, listVendors, RecipeApiError, type UnitGroup, type Vendor,
-} from '../../api/recipes'
+import { createIngredient, type UnitGroup } from '../../api/recipes'
+import { createVendor, listVendors, type ApiVendor } from '../../api/vendors'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { NumberField, Select, TextField } from '../../components/fields'
 import { refFromIngredient, type IngredientRef } from './recipeDraft'
 
 const NEW_VENDOR = '__new__'
+// Index is the weekday number the vendors API expects (0 = Monday).
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Creates a missing ingredient without leaving the recipe. Only the name and unit are needed;
 // the vendor and pack (what one pack holds and costs) give the recipe its cost.
@@ -22,9 +23,10 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
 }) {
   const [name, setName] = useState(initialName)
   const [unit, setUnit] = useState('g')
-  const [vendors, setVendors] = useState<Vendor[]>([])
+  const [vendors, setVendors] = useState<ApiVendor[]>([])
   const [vendorId, setVendorId] = useState('')
   const [vendorName, setVendorName] = useState('')
+  const [deliveryDays, setDeliveryDays] = useState<number[]>([])
   const [packSize, setPackSize] = useState('')
   const [packUnit, setPackUnit] = useState('')
   const [packPrice, setPackPrice] = useState('')
@@ -38,7 +40,11 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
   const kindUnits = groups.find((g) => g.units.includes(unit))?.units ?? [unit]
   const chosenPackUnit = kindUnits.includes(packUnit) ? packUnit : unit
   const unitOptions = groups.flatMap((g) => g.units.map((u) => ({ value: u, label: `${u} (${g.kind})` })))
-  const missingVendorName = vendorId === NEW_VENDOR && vendorName.trim() === ''
+  const incompleteVendor = vendorId === NEW_VENDOR && (vendorName.trim() === '' || deliveryDays.length === 0)
+
+  function toggleDay(day: number) {
+    setDeliveryDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()))
+  }
 
   async function create() {
     setSaving(true)
@@ -46,7 +52,7 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
     try {
       let vendor: string | null = vendorId === '' ? null : vendorId
       if (vendorId === NEW_VENDOR) {
-        const created = await createVendor(vendorName.trim())
+        const created = await createVendor({ name: vendorName.trim(), delivery_weekdays: deliveryDays })
         setVendors((list) => [...list, created])
         setVendorId(created.id)
         vendor = created.id
@@ -61,7 +67,8 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
       })
       onCreated(refFromIngredient(ingredient))
     } catch (e) {
-      setError(e instanceof RecipeApiError ? e.message : 'Could not create the ingredient. Try again.')
+      // RecipeApiError (ingredients) and the vendors client's Error both carry a message for the user.
+      setError(e instanceof Error ? e.message : 'Could not create the ingredient. Try again.')
       setSaving(false)
     }
   }
@@ -74,7 +81,7 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
       onClose={onClose}
       actions={<>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={saving || name.trim() === '' || missingVendorName} onClick={() => void create()}>
+        <Button variant="primary" disabled={saving || name.trim() === '' || incompleteVendor} onClick={() => void create()}>
           Create ingredient
         </Button>
       </>}
@@ -99,7 +106,20 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
         onChange={setVendorId}
       />
       {vendorId === NEW_VENDOR && (
-        <TextField label="Vendor name" placeholder="e.g. Sysco" value={vendorName} onChange={setVendorName} />
+        <>
+          <TextField label="Vendor name" placeholder="e.g. Sysco" value={vendorName} onChange={setVendorName} />
+          <fieldset className="field">
+            <legend className="field-label">Delivers on</legend>
+            <div className="field-row">
+              {WEEKDAYS.map((label, day) => (
+                <label key={label} className="checkbox">
+                  <input type="checkbox" checked={deliveryDays.includes(day)} onChange={() => toggleDay(day)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </>
       )}
       <div className="field-row">
         <NumberField className="grow" label="Pack holds (optional)" placeholder="e.g. 5" value={packSize} onChange={setPackSize} />

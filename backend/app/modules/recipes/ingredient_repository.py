@@ -1,6 +1,9 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Database reads and writes of vendors and ingredients. Nothing here commits."""
+"""Database reads and writes of ingredients. Nothing here commits.
+
+Vendors belong to app/modules/vendors; only vendor_exists is checked here, to link one.
+"""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -14,13 +17,6 @@ from sqlalchemy.orm import Session
 SEARCH_LIMIT = 50
 # The only columns update_ingredient may set; keys come from the service, never the request.
 UPDATABLE_COLUMNS = frozenset({"name", "vendor_id", "pack_size", "pack_price", "is_active"})
-
-
-@dataclass(frozen=True)
-class Vendor:
-    id: UUID
-    name: str
-    contact_email: str | None
 
 
 @dataclass(frozen=True)
@@ -41,31 +37,6 @@ class Ingredient:
         if self.pack_size is None or self.pack_price is None:
             return None
         return self.pack_price / self.pack_size
-
-
-def list_vendors(db: Session, *, restaurant_id: UUID) -> list[Vendor]:
-    rows = db.execute(
-        text("""
-            SELECT id, name, contact_email FROM vendors
-            WHERE restaurant_id = :restaurant_id ORDER BY lower(name)
-        """),
-        {"restaurant_id": restaurant_id},
-    )
-    return [Vendor(id=row.id, name=row.name, contact_email=row.contact_email) for row in rows]
-
-
-def insert_vendor(
-    db: Session, *, restaurant_id: UUID, name: str, contact_email: str | None
-) -> Vendor:
-    row = db.execute(
-        text("""
-            INSERT INTO vendors (restaurant_id, name, contact_email)
-            VALUES (:restaurant_id, :name, :contact_email)
-            RETURNING id, name, contact_email
-        """),
-        {"restaurant_id": restaurant_id, "name": name, "contact_email": contact_email},
-    ).one()
-    return Vendor(id=row.id, name=row.name, contact_email=row.contact_email)
 
 
 def vendor_exists(db: Session, *, restaurant_id: UUID, vendor_id: UUID) -> bool:

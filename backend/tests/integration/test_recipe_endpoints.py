@@ -17,6 +17,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+# Vendors are created through app/modules/vendors, which sits behind the page_inventory flag.
+pytestmark = pytest.mark.usefixtures("vendors_page_enabled")
+
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
 
@@ -62,7 +65,8 @@ def kitchen(make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: 
                 keys,
             ).scalar_one()
         )
-    sysco = owner.post("/api/vendors", json={"name": "Sysco"}).json()["id"]
+    sysco_body = {"name": "Sysco", "delivery_weekdays": [0]}
+    sysco = owner.post("/api/vendors", json=sysco_body).json()["id"]
     for name, unit, pack in [
         ("Chicken breast", "g", {"pack_size": "5", "pack_unit": "kg", "pack_price": "86.25"}),
         ("Pita", "each", {"pack_size": "24", "pack_price": "10.32", "vendor_id": sysco}),
