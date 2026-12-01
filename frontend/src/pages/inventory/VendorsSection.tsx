@@ -10,12 +10,17 @@ import type { InventoryItem, Vendor } from '../../mocks/types'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
+export function VendorsSection({
+  vendors, items, onAdd, onEdit, onImportCsv, priceChangeCounts = {}, onReviewPrices,
+}: {
   vendors: Vendor[]
   items: InventoryItem[]
   onAdd: () => void
   onEdit: (vendor: Vendor) => void
   onImportCsv: (vendor: Vendor) => void
+  // How many of each vendor's items changed price in the marketplace (issue #186)
+  priceChangeCounts?: Record<string, number>
+  onReviewPrices?: (vendor: Vendor) => void
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -49,6 +54,19 @@ export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
                 )}
                 {v.needsDetails && (
                   <div className="caption">Add the order minimum and cutoff time before ordering.</div>
+                )}
+                {(priceChangeCounts[v.id] ?? 0) > 0 && (
+                  <div className="price-change-note">
+                    <Badge tone="info" icon="info">
+                      {plural(priceChangeCounts[v.id], 'price')} changed in the marketplace
+                    </Badge>
+                    {onReviewPrices && (
+                      <Button size="sm" onClick={() => onReviewPrices(v)}
+                        aria-label={`Review price changes for ${v.name}`}>
+                        Review
+                      </Button>
+                    )}
+                  </div>
                 )}
                 <div className="vendor-details">
                   {contact && <div className="caption">{contact}</div>}

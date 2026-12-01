@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
+import { listPriceChanges, type PriceChange } from '../api/marketplace'
 import { listVendors, needsDetails, type ApiVendor } from '../api/vendors'
 import { PageHeader } from '../layout/PageHeader'
 import { Alert } from '../components/Alert'
@@ -17,6 +18,7 @@ import { CsvImportDialog } from './inventory/CsvImportDialog'
 import { filterItems, SORT_OPTIONS, type ItemSort } from './inventory/filterItems'
 import { ItemDialog } from './inventory/ItemDialog'
 import { ItemsTable } from './inventory/ItemsTable'
+import { PriceChangesDialog } from './inventory/PriceChangesDialog'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
 import { Marketplace } from './marketplace/Marketplace'
@@ -60,6 +62,9 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
   // Vendors saved on the server; the mockup's sample vendors are shown while there are none
   const [savedVendors, setSavedVendors] = useState<ApiVendor[] | null>(null)
   const [editingSaved, setEditingSaved] = useState<ApiVendor | null>(null)
+  // Marketplace price changes of copied items, and the vendor whose changes are being reviewed
+  const [priceChanges, setPriceChanges] = useState<PriceChange[]>([])
+  const [reviewing, setReviewing] = useState<Vendor | null>(null)
   const [query, setQuery] = useState('')
   const [vendorId, setVendorId] = useState('all')
   const [sort, setSort] = useState<ItemSort>('name')
@@ -81,10 +86,23 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
       .catch(() => {
         // Fallback to mock vendors when unauthenticated (e.g. /mockup).
       })
+    listPriceChanges()
+      .then((changes) => {
+        if (!cancelled) setPriceChanges(changes)
+      })
+      .catch(() => {
+        // Without them the cards simply show no price changes.
+      })
     return () => {
       cancelled = true
     }
   }, [tab, reload])
+
+  const changeCounts: Record<string, number> = {}
+  for (const change of priceChanges) {
+    changeCounts[change.vendor_id] = (changeCounts[change.vendor_id] ?? 0) + 1
+  }
+  const reviewingChanges = reviewing ? priceChanges.filter((c) => c.vendor_id === reviewing.id) : []
 
   const displayVendors = savedVendors ? savedVendors.map(toUiVendor) : vendors
 
@@ -157,6 +175,8 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
             items={items}
             onAdd={() => setEditingVendor(null)}
             onEdit={editVendor}
+            priceChangeCounts={changeCounts}
+            onReviewPrices={setReviewing}
             onImportCsv={setImportingVendor}
           />
         </>
@@ -193,6 +213,18 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
             setEditingSaved(null)
             setReload((n) => n + 1)
             showToast(`${vendor.name} saved`)
+          }}
+        />
+      )}
+      {reviewing && reviewingChanges.length > 0 && (
+        <PriceChangesDialog
+          vendorName={reviewing.name}
+          changes={reviewingChanges}
+          onClose={() => setReviewing(null)}
+          onReviewed={(message, allReviewed) => {
+            if (allReviewed) setReviewing(null)
+            setReload((n) => n + 1)
+            showToast(message)
           }}
         />
       )}

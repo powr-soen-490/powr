@@ -131,3 +131,35 @@ export function addToMyVendors(
     { products },
   )
 }
+
+// One of the restaurant's copied items whose marketplace price changed since it was copied or
+// last reviewed. Changes are measured against the marketplace price seen before, never against
+// the restaurant's own price, so a price Marco negotiated is not reported again and again.
+export interface PriceChange {
+  vendor_item_id: string
+  vendor_id: string
+  vendor_name: string
+  product_name: string
+  pack_description: string // the restaurant's item
+  my_price_per_pack: string
+  marketplace_pack_description: string
+  marketplace_pack_size_base_unit: string
+  previous_marketplace_price: string | null
+  marketplace_price_per_pack: string
+  price_source: string
+  price_updated_at: string
+}
+
+export function listPriceChanges(): Promise<PriceChange[]> {
+  return request<PriceChange[]>('GET', '/api/marketplace/price-changes')
+}
+
+// Update: the items take the marketplace pack and price.
+export function updatePrices(vendorItemIds: string[]): Promise<{ updated_count: number }> {
+  return request('POST', '/api/marketplace/price-changes/update', { vendor_item_ids: vendorItemIds })
+}
+
+// Dismiss: the items keep their own price, and these changes stop showing.
+export function dismissPriceChanges(vendorItemIds: string[]): Promise<{ updated_count: number }> {
+  return request('POST', '/api/marketplace/price-changes/dismiss', { vendor_item_ids: vendorItemIds })
+}
