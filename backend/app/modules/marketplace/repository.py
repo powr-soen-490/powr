@@ -56,6 +56,25 @@ def list_vendors_delivering_to(
     return [dict(row) for row in rows]
 
 
+def get_vendor_delivering_to(
+    db: Session, vendor_id: UUID, *, country: str, postal_code: str
+) -> dict[str, Any] | None:
+    """The vendor, or None if it does not exist or does not deliver to the postal code."""
+    row = (
+        db.execute(
+            text(f"""
+                SELECT {_VENDOR_COLS}
+                FROM marketplace_vendors v
+                WHERE v.id = :vendor_id AND {_DELIVERS_TO}
+            """),
+            {"vendor_id": vendor_id, "country": country, "postal_code": postal_code},
+        )
+        .mappings()
+        .first()
+    )
+    return dict(row) if row else None
+
+
 def list_products_of(db: Session, vendor_ids: list[UUID]) -> list[dict[str, Any]]:
     if not vendor_ids:
         return []

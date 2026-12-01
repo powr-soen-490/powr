@@ -1,0 +1,216 @@
+# Source-File AI Declaration
+# AI contribution: 50% or more AI-generated
+"""Add to my vendors, through the API on the real seed (issue #186)."""
+
+import uuid
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+
+ClientFactory = Callable[[], TestClient]
+SignUp = Callable[[TestClient, str], dict[str, Any]]
+
+pytestmark = pytest.mark.usefixtures("vendors_page_enabled")
+
+BOCA = {
+    "address_line1": "1 Main St",
+    "city": "Boca Raton",
+    "region": "FL",
+    "postal_code": "33431",
+    "country": "US",
+}
+
+
+class Kitchen:
+    """A signed-in owner in Boca Raton with a few ingredients, and the marketplace they see."""
+
+    def __init__(self, client: TestClient) -> None:
+        self.client = client
+        self.ingredients = {
+            name: self.create("/api/ingredients", {"name": name, "base_unit": unit})["id"]
+            for name, unit in [("Feta", "g"), ("Olive oil", "ml"), ("Pita", "each")]
+        }
+        self.vendors = {v["name"]: v for v in client.get("/api/marketplace/vendors").json()}
+
+    def create(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        response = self.client.post(path, json=body)
+        assert response.status_code == 201, response.text
+        created: dict[str, Any] = response.json()
+        return created
+
+    def vendor_id(self, name: str) -> str:
+        vendor_id: str = self.vendors[name]["id"]
+        return vendor_id
+
+    def product_id(self, vendor: str, ingredient_name: str) -> str:
+        products = self.vendors[vendor]["products"]
+        product_id: str = next(p["id"] for p in products if p["ingredient_name"] == ingredient_name)
+        return product_id
+
+    def add(self, vendor: str, *choices: tuple[str, str]) -> Any:
+        """choices: (marketplace ingredient name, my ingredient name)."""
+        body = {
+            "products": [
+                {
+                    "marketplace_product_id": self.product_id(vendor, product),
+                    "ingredient_id": self.ingredients[mine],
+                }
+                for product, mine in choices
+            ]
+        }
+        return self.client.post(f"/api/marketplace/vendors/{self.vendor_id(vendor)}/add", json=body)
+
+
+@pytest.fixture
+def kitchen(make_client: ClientFactory, sign_up_owner: SignUp) -> Kitchen:
+    client = make_client()
+    sign_up_owner(client, "owner@mykonos.example")
+    assert client.put("/api/restaurant/address", json=BOCA).status_code == 200
+    return Kitchen(client)
+
+
+def test_add_copies_the_vendor_and_the_chosen_products(kitchen: Kitchen) -> None:
+    response = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta"), ("Olive oil", "Olive oil"))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    vendor = body["vendor"]
+    assert body["created_vendor"] is True
+    assert (vendor["name"], vendor["source"]) == ("Aegean Imports Wholesale", "marketplace")
+    assert vendor["marketplace_vendor_id"] == kitchen.vendor_id("Aegean Imports Wholesale")
+    assert vendor["delivery_weekdays"] == [0, 2, 4]
+    assert Decimal(vendor["order_minimum_amount"]) == Decimal(250)
+    assert vendor["order_cutoff_time"] is None  # Marco fills it in himself
+    feta = next(i for i in body["added_items"] if i["ingredient_id"] == kitchen.ingredients["Feta"])
+    assert feta["pack_description"] == "2 kg tub"
+    assert (Decimal(feta["pack_size_base_unit"]), Decimal(feta["price_per_pack"])) == (
+        Decimal(2000),
+        Decimal("27.80"),
+    )
+    assert feta["is_preferred"] is True  # Feta had no preferred vendor yet
+    assert feta["marketplace_product_id"] == kitchen.product_id("Aegean Imports Wholesale", "Feta")
+
+    mine = kitchen.client.get("/api/vendors").json()
+    assert [v["id"] for v in mine] == [vendor["id"]]
+    listed = kitchen.client.get("/api/marketplace/vendors").json()
+    aegean = next(v for v in listed if v["name"] == "Aegean Imports Wholesale")
+    assert aegean["my_vendor_id"] == vendor["id"]
+
+
+def test_adding_again_fills_the_existing_copy(kitchen: Kitchen) -> None:
+    first = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta")).json()
+    again = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta"), ("Pita", "Pita"))
+    assert again.status_code == 200, again.text
+    body = again.json()
+    assert body["created_vendor"] is False
+    assert body["vendor"]["id"] == first["vendor"]["id"]
+    assert [i["ingredient_id"] for i in body["added_items"]] == [kitchen.ingredients["Pita"]]
+    assert body["already_added_product_ids"] == [
+        kitchen.product_id("Aegean Imports Wholesale", "Feta")
+    ]
+    assert len(kitchen.client.get("/api/vendors").json()) == 1
+
+
+def test_an_existing_preferred_vendor_is_kept(kitchen: Kitchen) -> None:
+    kitchen.add("Biscayne Kitchen Supply", ("Feta", "Feta"))
+    second = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta")).json()
+    assert second["added_items"][0]["is_preferred"] is False
+
+
+def test_the_price_seen_is_remembered(kitchen: Kitchen, migrated_engine: Engine) -> None:
+    item = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta")).json()["added_items"][0]
+    with migrated_engine.connect() as db:
+        seen = db.execute(
+            text("SELECT marketplace_price_seen FROM vendor_items WHERE id = :id"),
+            {"id": item["id"]},
+        ).scalar_one()
+    assert seen == Decimal("27.80")
+
+
+def test_units_must_match(kitchen: Kitchen) -> None:
+    response = kitchen.add("Aegean Imports Wholesale", ("Feta", "Olive oil"))
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Greek PDO feta, barrel-aged is sold by weight, but Olive oil is measured by volume. "
+        "Choose an ingredient measured the same way."
+    )
+    assert kitchen.client.get("/api/vendors").json() == []  # nothing was saved
+
+
+def test_one_item_per_ingredient_per_vendor(kitchen: Kitchen) -> None:
+    kitchen.add("Aegean Imports Wholesale", ("Greek yogurt", "Feta"))
+    response = kitchen.add("Aegean Imports Wholesale", ("Feta", "Feta"))
+    assert response.status_code == 409
+    assert response.json()["detail"] == ("Aegean Imports Wholesale already has a product for Feta.")
+
+
+def test_bad_choices_are_refused(kitchen: Kitchen) -> None:
+    aegean = kitchen.vendor_id("Aegean Imports Wholesale")
+    feta = kitchen.product_id("Aegean Imports Wholesale", "Feta")
+    biscayne_feta = kitchen.product_id("Biscayne Kitchen Supply", "Feta")
+    path = f"/api/marketplace/vendors/{aegean}/add"
+    cases = [
+        ({"products": []}, "products: List should have at least 1 item after validation, not 0"),
+        (
+            {
+                "products": [
+                    {"marketplace_product_id": biscayne_feta, "ingredient_id": str(uuid.uuid4())}
+                ]
+            },
+            "Aegean Imports Wholesale does not sell one of the chosen products.",
+        ),
+        (
+            {"products": [{"marketplace_product_id": feta, "ingredient_id": str(uuid.uuid4())}]},
+            "Choose one of your ingredients for Greek PDO feta, barrel-aged.",
+        ),
+    ]
+    for body, detail in cases:
+        response = kitchen.client.post(path, json=body)
+        assert response.status_code == 422, body
+        assert response.json()["detail"] == detail
+
+
+def test_another_restaurants_ingredient_cannot_be_used(
+    kitchen: Kitchen, make_client: ClientFactory, sign_up_owner: SignUp
+) -> None:
+    other = make_client()
+    sign_up_owner(other, "owner@other.example")
+    other.put("/api/restaurant/address", json=BOCA)
+    theirs = Kitchen(other)
+    kitchen.ingredients["Their feta"] = theirs.ingredients["Feta"]
+    response = kitchen.add("Aegean Imports Wholesale", ("Feta", "Their feta"))
+    assert response.status_code == 422
+
+
+def test_vendors_outside_the_area_cannot_be_added(
+    kitchen: Kitchen, migrated_engine: Engine
+) -> None:
+    with migrated_engine.connect() as db:
+        everglades = db.execute(
+            text("SELECT id FROM marketplace_vendors WHERE slug = 'everglades-dairy'")
+        ).scalar_one()
+    response = kitchen.client.post(
+        f"/api/marketplace/vendors/{everglades}/add",
+        json={
+            "products": [
+                {"marketplace_product_id": str(uuid.uuid4()), "ingredient_id": str(uuid.uuid4())}
+            ]
+        },
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "This vendor is not in the marketplace for your area."
+
+
+def test_adding_needs_an_address(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+    owner = make_client()
+    sign_up_owner(owner, "owner@mykonos.example")
+    body = {
+        "products": [
+            {"marketplace_product_id": str(uuid.uuid4()), "ingredient_id": str(uuid.uuid4())}
+        ]
+    }
+    response = owner.post(f"/api/marketplace/vendors/{uuid.uuid4()}/add", json=body)
+    assert response.status_code == 409

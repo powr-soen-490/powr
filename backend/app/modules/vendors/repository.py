@@ -47,6 +47,9 @@ def _vendor_item_from_row(row: Any) -> VendorItem:
         pack_size_base_unit=Decimal(str(row.pack_size_base_unit)),
         price_per_pack=Decimal(str(row.price_per_pack)),
         is_preferred=bool(row.is_preferred),
+        marketplace_product_id=(
+            UUID(str(row.marketplace_product_id)) if row.marketplace_product_id else None
+        ),
     )
 
 
@@ -57,7 +60,7 @@ _VENDOR_COLS = """
 
 _ITEM_COLS = """
     id, restaurant_id, vendor_id, ingredient_id,
-    pack_description, pack_size_base_unit, price_per_pack, is_preferred
+    pack_description, pack_size_base_unit, price_per_pack, is_preferred, marketplace_product_id
 """
 
 

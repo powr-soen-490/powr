@@ -1,13 +1,15 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Pydantic response models for the marketplace endpoints."""
+"""Pydantic request and response models for the marketplace endpoints."""
 
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.vendors.models import Vendor, VendorItem
 
 
 class MarketplaceProductResponse(BaseModel):
@@ -69,3 +71,26 @@ class PriceComparisonResponse(BaseModel):
     is_stale: bool
     vendor: VendorSummaryResponse | None
     market_name: str | None
+
+
+class ProductChoicePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    marketplace_product_id: UUID
+    # The restaurant's ingredient this product is for
+    ingredient_id: UUID
+
+
+class AddToMyVendorsPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    products: list[ProductChoicePayload] = Field(min_length=1, max_length=100)
+
+
+class AddToMyVendorsResponse(BaseModel):
+    vendor: Vendor
+    # False when the products were added to the restaurant's existing copy
+    created_vendor: bool
+    added_items: list[VendorItem]
+    # Chosen products that were already in the copy, so nothing was added for them
+    already_added_product_ids: list[UUID]

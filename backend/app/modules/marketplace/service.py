@@ -132,7 +132,7 @@ def _start_of_day(day: date) -> datetime:
     return datetime.combine(day, time(), tzinfo=UTC)
 
 
-def _area(db: Session, restaurant_id: UUID) -> restaurants_service.Address:
+def restaurant_area(db: Session, restaurant_id: UUID) -> restaurants_service.Address:
     try:
         address = restaurants_service.get_restaurant(db, restaurant_id).address
     except restaurants_service.RestaurantError as exc:
@@ -174,7 +174,7 @@ def browse_vendors(
 ) -> list[MarketplaceVendor]:
     """Vendors that deliver to the restaurant's postal code, with everything they sell."""
     now = now or datetime.now(UTC)
-    address = _area(db, restaurant_id)
+    address = restaurant_area(db, restaurant_id)
     try:
         vendors = repository.list_vendors_delivering_to(
             db, country=address.country, postal_code=address.postal_code
@@ -272,7 +272,7 @@ def compare_prices(
     """Every quote from vendors near the restaurant, and every reference price for its state
     or province, whose name contains the query, cheapest per kg, L or each first."""
     now = now or datetime.now(UTC)
-    address = _area(db, restaurant_id)
+    address = restaurant_area(db, restaurant_id)
     query = query.strip()
     try:
         quotes = repository.search_products(
