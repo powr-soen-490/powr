@@ -17,7 +17,6 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
   onSave: (item: InventoryItem) => void
   onClose: () => void
 }) {
-  const [stock, setStock] = useState(String(item.stockOnHand))
   const [vendorId, setVendorId] = useState(item.vendorId ?? '')
   const [packName, setPackName] = useState(item.packName ?? '')
   const [packSize, setPackSize] = useState(text(item.packSize))
@@ -27,11 +26,8 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
   const [active, setActive] = useState(item.active)
 
   function save() {
-    const stockOnHand = num(stock) ?? item.stockOnHand
     onSave({
       ...item,
-      stockOnHand,
-      lastCounted: stockOnHand !== item.stockOnHand ? new Date().toISOString() : item.lastCounted,
       vendorId: vendorId || null,
       packName: packName.trim() || null,
       packSize: num(packSize),
@@ -54,16 +50,14 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
         <Button variant="primary" onClick={save}>Save item</Button>
       </>}
     >
-      <NumberField label="Stock on hand" unit={item.stockUnit} value={stock} onChange={setStock}
-        help="Use this to correct a physical count. POWR will update it from sales later." />
       <Select
-        label="Vendor"
+        label="Preferred vendor"
         value={vendorId}
         options={[{ value: '', label: 'Choose a vendor' }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]}
         onChange={setVendorId}
       />
       <div className="field-row">
-        <TextField className="grow" label="Pack name" placeholder="e.g. case" value={packName} onChange={setPackName} />
+        <TextField className="grow" label="Pack description" placeholder="e.g. Case of 6 x 1 kg" value={packName} onChange={setPackName} />
         <NumberField className="grow" label="Pack size" unit={item.stockUnit} placeholder="0" value={packSize} onChange={setPackSize} />
       </div>
       <div className="field-row">

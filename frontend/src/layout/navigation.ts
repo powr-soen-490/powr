@@ -26,7 +26,7 @@ export const NAV: NavigationItem[] = [
   { id: 'orders', label: 'Recommended Orders', flag: PAGE_FLAGS.orders },
   { id: 'forecast', label: 'Forecast', flag: PAGE_FLAGS.forecast },
   { id: 'menu', label: 'Menu Mapping', flag: PAGE_FLAGS.menu },
-  { id: 'inventory', label: 'Inventory & Vendors', flag: PAGE_FLAGS.inventory },
+  { id: 'inventory', label: 'Vendors', flag: PAGE_FLAGS.inventory },
   { id: 'settings', label: 'Settings', flag: PAGE_FLAGS.settings },
 ]
 

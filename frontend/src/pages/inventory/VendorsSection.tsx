@@ -7,11 +7,14 @@ import { SearchField } from '../../components/fields'
 import { plural } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
 
-export function VendorsSection({ vendors, items, onAdd, onEdit }: {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
   vendors: Vendor[]
   items: InventoryItem[]
   onAdd: () => void
   onEdit: (vendor: Vendor) => void
+  onImportCsv: (vendor: Vendor) => void
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -19,7 +22,7 @@ export function VendorsSection({ vendors, items, onAdd, onEdit }: {
 
   return (
     <section className="vendors" aria-labelledby="vendors-title">
-      <h2 id="vendors-title">Vendors</h2>
+      <h2 id="vendors-title">Suppliers</h2>
       <div className="vendor-toolbar">
         <SearchField className="vendor-search" label="Search vendors" hideLabel placeholder="Search vendors" value={query} onChange={setQuery} />
         <Button variant="primary" icon="plus" onClick={onAdd}>Add vendor</Button>
@@ -46,7 +49,12 @@ export function VendorsSection({ vendors, items, onAdd, onEdit }: {
                   <div className="caption">Next order by: <strong className="secondary">{v.orderByDay ?? 'Not set'}</strong></div>
                   {v.notes && <div className="caption">{v.notes}</div>}
                 </div>
-                <Button size="sm" icon="pencil" className="vendor-edit" onClick={() => onEdit(v)}>Edit</Button>
+                <div className="field-row">
+                  <Button size="sm" icon="pencil" className="vendor-edit" onClick={() => onEdit(v)}>Edit</Button>
+                  {UUID_RE.test(v.id) && (
+                    <Button size="sm" onClick={() => onImportCsv(v)}>Import CSV</Button>
+                  )}
+                </div>
               </article>
             )
           })}
