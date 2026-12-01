@@ -18,6 +18,7 @@ import { Dialog } from '../components/Dialog'
 // White letters for the dark blue sidebar.
 import logo from '../assets/brand/powr-logo-light.png'
 import { initials } from '../lib/initials'
+import { restaurantPictureKey, usePicture } from '../lib/pictures'
 import type { NavigationItem, PageId } from './navigation'
 import { PosStatus } from './PosStatus'
 
@@ -46,6 +47,8 @@ export function Sidebar({
   const [confirming, setConfirming] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(false)
+  // The photo uploaded in Settings, or the restaurant's initials until there is one.
+  const photo = usePicture(user ? restaurantPictureKey(user.restaurant_id) : undefined)
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -67,7 +70,9 @@ export function Sidebar({
 
       {user?.restaurant_name && (
         <div className="sidebar-restaurant">
-          <span className="sidebar-avatar" aria-hidden="true">{initials(user.restaurant_name)}</span>
+          <span className="sidebar-avatar" aria-hidden="true">
+            {photo ? <img src={photo} alt="" /> : initials(user.restaurant_name)}
+          </span>
           <strong>{user.restaurant_name}</strong>
         </div>
       )}

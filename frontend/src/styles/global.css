@@ -15,6 +15,7 @@ h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
 .wordmark { padding: 0 var(--space-4) var(--space-20); }
 .wordmark img { display: block; width: 100%; max-width: 168px; height: auto; }
 .sidebar-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-8); background: var(--color-steel-azure); color: #FFFFFF; font-size: 14px; font-weight: 700; }
+.sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .sidebar-avatar.small { width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--color-sidebar-active); font-size: 13px; }
 .sidebar-restaurant { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12); margin-bottom: var(--space-16); border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--radius-8); background: rgba(255, 255, 255, .04); color: #FFFFFF; overflow-wrap: anywhere; }
 .sidebar-section { margin: 0 0 var(--space-8); padding: 0 var(--space-12); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8F9AB0; }

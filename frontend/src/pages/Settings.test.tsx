@@ -87,6 +87,18 @@ describe('Settings page', () => {
     localStorage.clear()
   })
 
+  it('removes the restaurant photo kept in this browser', () => {
+    backend(true)
+    localStorage.setItem('powr.picture.restaurant.restaurant-1', 'data:image/jpeg;base64,AAAA')
+    render(<Settings user={OWNER} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+
+    expect(localStorage.getItem('powr.picture.restaurant.restaurant-1')).toBeNull()
+    expect(screen.getByText('Upload photo')).toBeTruthy()
+    localStorage.clear()
+  })
+
   it('has no notification settings yet', () => {
     backend(true)
     render(<Settings user={OWNER} />)

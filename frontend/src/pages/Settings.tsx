@@ -6,6 +6,8 @@ import { Moon, Plug, Sun } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
+import { initials } from '../lib/initials'
+import { PictureError, restaurantPictureKey, savePicture, squarePicture, usePicture } from '../lib/pictures'
 import { saveFirstName, useFirstName } from '../lib/profile'
 import { saveTheme, useTheme } from '../lib/theme'
 import { SalesImport } from './SalesImport'
@@ -89,6 +91,52 @@ function FirstNameField({ userId }: { userId: string }) {
   )
 }
 
+// The photo the left menu shows instead of the restaurant's initials. Kept in this browser
+// until the API stores it (#192).
+function RestaurantPhotoField({ restaurantId, name }: { restaurantId: string; name: string }) {
+  const key = restaurantPictureKey(restaurantId)
+  const photo = usePicture(key)
+  const [error, setError] = useState<string | null>(null)
+
+  async function choose(file: File) {
+    setError(null)
+    try {
+      if (!savePicture(key, await squarePicture(file, 160))) setError('This browser has no room left to keep the photo.')
+    } catch (problem) {
+      setError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+    }
+  }
+
+  return (
+    <div className="st-photo">
+      <span className="st-photo-preview" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>
+      <div className="st-photo-text">
+        <strong>Restaurant photo</strong>
+        <span className="label">Shown in the menu on the left. A square photo works best.</span>
+        <div className="actions">
+          <label className="btn btn-secondary st-photo-upload">
+            {photo ? 'Replace photo' : 'Upload photo'}
+            <input
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = '' // So choosing the same file again still triggers a change.
+                if (file) void choose(file)
+              }}
+            />
+          </label>
+          {photo && (
+            <button type="button" className="btn btn-ghost" onClick={() => savePicture(key, null)}>Remove photo</button>
+          )}
+        </div>
+        {error && <span role="alert" className="field-error">{error}</span>}
+      </div>
+    </div>
+  )
+}
+
 // The connection every forecast depends on, first on the page.
 function ToastCard({ onImport }: { onImport: () => void }) {
   const status = usePosStatus()
@@ -153,6 +201,7 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
             <div><dt>Email</dt><dd>{user.email}</dd></div>
             <div><dt>Role</dt><dd className="st-role">{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>
           </dl>
+          <RestaurantPhotoField restaurantId={user.restaurant_id} name={user.restaurant_name ?? user.email} />
           <FirstNameField userId={user.user_id} />
         </section>
       )}
