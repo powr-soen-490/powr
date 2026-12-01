@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { PageHeader } from '../layout/PageHeader'
 import type { SettingsView } from '../layout/navigation'
+import { RestaurantDetails } from './RestaurantDetails'
 import { SalesImport } from './SalesImport'
 
 function SettingsRow({ title, description, children, onClick }: {
@@ -36,6 +37,7 @@ export function Settings({ initialView = 'main' }: { initialView?: SettingsView 
   const [view, setView] = useState<SettingsView>(initialView)
 
   if (view === 'pos') return <SalesImport onBack={() => setView('main')} />
+  if (view === 'restaurant') return <RestaurantDetails onBack={() => setView('main')} />
 
   return (
     <>
@@ -45,6 +47,7 @@ export function Settings({ initialView = 'main' }: { initialView?: SettingsView 
         <SettingsRow
           title="Account Settings"
           description="Manage your profile and restaurant details."
+          onClick={() => setView('restaurant')}
         />
         <SettingsRow
           title="POS Settings"

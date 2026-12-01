@@ -37,7 +37,7 @@ export function getVisibleNavigation(
 }
 
 // Settings shows its main list, or the POS view (Import sales history).
-export type SettingsView = 'main' | 'pos'
+export type SettingsView = 'main' | 'pos' | 'restaurant'
 
 // Router state for a link to "/" that opens the dashboard on a given page, e.g. the Toast
 // connection page's link back to Import sales history. The dashboard has no URL per page.

@@ -143,6 +143,13 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .settings-row-copy strong { font-size: 18px; font-weight: 500; }
 .settings-row-control { display: flex; align-items: center; justify-content: flex-end; min-width: 132px; }
 .settings-select { width: 150px; }
+.address-card { max-width: 760px; }
+.address-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
+.address-form .address-wide, .address-actions { grid-column: 1 / -1; }
+.address-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .address-form { grid-template-columns: 1fr; }
+}
 
 /* Forecast */
 .forecast-top-items { display: flex; flex-direction: column; gap: var(--space-12); }
