@@ -34,7 +34,7 @@ function SupplierList({ orders, selectedId, onSelect }: {
   return (
     <div className="orders-side">
       <div className="orders-summary">
-        <p>{plural(orders.length, 'order')} · {waiting} waiting for you</p>
+        <p>{plural(orders.length, 'order')} · {waiting} waiting approval</p>
         <p className="orders-summary-amount">{money(weekTotal)}</p>
         <p>Total this week</p>
       </div>

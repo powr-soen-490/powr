@@ -14,7 +14,7 @@ describe('Recommended orders', () => {
   it('shows the week total and opens the first supplier', () => {
     render(<RecommendedOrders />)
 
-    expect(screen.getByText('3 orders · 2 waiting for you')).toBeTruthy()
+    expect(screen.getByText('3 orders · 2 waiting approval')).toBeTruthy()
     expect(screen.getByText('$839')).toBeTruthy()
     expect(within(orderCard()).getByRole('heading', { name: 'Costco' })).toBeTruthy()
     expect(within(orderCard()).getByText('Meets the order minimum')).toBeTruthy()
@@ -71,7 +71,7 @@ describe('Recommended orders', () => {
 
     expect(within(orderCard()).getByText('Approved · locked')).toBeTruthy()
     expect(screen.queryByRole('spinbutton')).toBeNull()
-    expect(screen.getByText('3 orders · 1 waiting for you')).toBeTruthy()
+    expect(screen.getByText('3 orders · 1 waiting approval')).toBeTruthy()
   })
 
   it('lists every ingredient and approves all orders at once', () => {
