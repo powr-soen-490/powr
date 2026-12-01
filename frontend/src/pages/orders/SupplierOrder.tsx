@@ -2,10 +2,26 @@
 // AI contribution: 50% or more AI-generated
 
 import { CheckCircle, Lock, Warning } from '@phosphor-icons/react'
-import { lineTotal, money, orderTotal, packText, plural, qty, shortBy, type Line, type Order } from './orders'
+import { lineTotal, money, orderTotal, packText, plural, priceChange, qty, shortBy, type Line, type Order } from './orders'
 
 export function FoodTile({ line }: { line: Line }) {
   return <span className={`orders-food ${line.category}`} aria-hidden="true">{line.emoji}</span>
+}
+
+// The pack price against last week: green ▲ when it went up, red ▼ when it went down, "—"
+// when there is no price from last week to compare with.
+export function PriceChange({ line }: { line: Line }) {
+  const change = priceChange(line)
+  if (change === null) return <span className="orders-price flat">— vs last week</span>
+  if (change === 0) return <span className="orders-price flat">0% vs last week</span>
+  const up = change > 0
+  return (
+    <span className={`orders-price ${up ? 'up' : 'down'}`}>
+      <span aria-hidden="true">{up ? '▲' : '▼'} </span>
+      <span className="visually-hidden">{up ? 'Up' : 'Down'} </span>
+      {Math.abs(change)}% vs last week
+    </span>
+  )
 }
 
 // What the order is compared to the suggestion, under the quantity box.
@@ -84,6 +100,7 @@ export function SupplierOrder({ order, onChangeQty, onReset, onApprove }: {
                     <div>
                       <strong>{line.ingredient}</strong>
                       <span className="label">{packText(line)}</span>
+                      <PriceChange line={line} />
                     </div>
                   </div>
                 </td>

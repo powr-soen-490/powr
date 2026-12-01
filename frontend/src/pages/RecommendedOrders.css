@@ -62,3 +62,9 @@
 .orders-total-label { font-size: 16px; font-weight: 600; color: var(--color-text-secondary); }
 .orders-total { font-size: 30px; line-height: 36px; }
 .orders-warnings { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+
+/* Pack price against last week */
+.orders-price { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.orders-price.up { color: var(--color-success); }
+.orders-price.down { color: var(--color-error); }
+.orders-price.flat { color: var(--color-text-muted); }
