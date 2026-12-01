@@ -8,6 +8,7 @@ import { Badge } from '../../components/Badge'
 import { IconButton } from '../../components/Button'
 import { NumberField, Select } from '../../components/fields'
 import { readableDishName } from '../../lib/dishName'
+import { FoodPicture } from '../../components/FoodPicture'
 import { foodFor } from '../../lib/food'
 import { menuItemPictureKey, usePicture } from '../../lib/pictures'
 import { formatMoney, plural } from '../../mocks/helpers'
@@ -91,7 +92,7 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
                 return (
                   <tr key={line.ingredient.id}>
                     <td className="strong nowrap">
-                      <span className={`mm-food ${foodFor(name).kind}`} aria-hidden="true">{foodFor(name).picture}</span>
+                      <FoodPicture name={name} placeholder={foodFor(name).picture} className={`mm-food ${foodFor(name).kind}`} />
                       {name}
                       {!line.ingredient.active && <> <Badge tone="warning">Archived</Badge></>}
                     </td>

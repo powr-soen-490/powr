@@ -2,15 +2,23 @@
 // AI contribution: 50% or more AI-generated
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { UnitGroup } from '../../api/recipes'
 import { NewIngredientDialog } from './NewIngredientDialog'
+
+// jsdom can't decode or resize images, so the resize step returns a fixed picture.
+vi.mock('../../lib/pictures', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/pictures')>()
+  return { ...actual, squarePicture: vi.fn(async () => 'data:image/jpeg;base64,TOMATO') }
+})
 
 const GROUPS: UnitGroup[] = [{ kind: 'mass', base_unit: 'g', units: ['g', 'kg'], factors: { g: '1', kg: '1000' } }]
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
 })
 
 it('creates a new vendor with its delivery days before the ingredient', async () => {
@@ -39,4 +47,46 @@ it('creates a new vendor with its delivery days before the ingredient', async ()
   await waitFor(() => expect(onCreated).toHaveBeenCalled())
   const vendorCall = fetchMock.mock.calls.find(([path, init]) => path === '/api/vendors' && init?.method === 'POST')
   expect(JSON.parse(String(vendorCall?.[1]?.body))).toEqual({ name: 'Sysco', delivery_weekdays: [1, 4] })
+})
+
+function emptyVendors() {
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
+    if (String(input) === '/api/vendors') return Response.json([])
+    const body = JSON.parse(String(init?.body ?? '{}')) as { name?: string }
+    return Response.json({
+      id: 'new', name: body.name ?? 'Tomatoes', kind: 'mass', base_unit: 'g', vendor_id: null, vendor_name: null,
+      pack_size: null, pack_price: null, unit_cost: null, is_active: true,
+    }, { status: 201 })
+  }))
+}
+
+it('shows the catalog picture for the name as it is typed', () => {
+  emptyVendors()
+  const { container } = render(<NewIngredientDialog name="tomato" groups={GROUPS} onCreated={vi.fn()} onClose={vi.fn()} />)
+  const tile = () => container.ownerDocument.querySelector('.new-ingredient-picture') as HTMLElement
+
+  expect(tile().textContent).toBe('🍅')
+  expect(screen.getByText('Matched from the picture catalog')).toBeTruthy()
+
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Saffron' } })
+
+  expect(tile().textContent).toBe('S')
+  expect(screen.getByText('No match in the catalog')).toBeTruthy()
+})
+
+it('keeps an uploaded photo with the ingredient it creates', async () => {
+  emptyVendors()
+  const onCreated = vi.fn()
+  render(<NewIngredientDialog name="Tomatoes" groups={GROUPS} onCreated={onCreated} onClose={vi.fn()} />)
+  const input = document.querySelector('.dialog input[type="file"]') as HTMLInputElement
+
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [new File(['x'], 'tomato.jpg', { type: 'image/jpeg' })] } })
+  })
+  expect(screen.getByText('Your photo')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create ingredient' }))
+
+  await waitFor(() => expect(onCreated).toHaveBeenCalled())
+  expect(localStorage.getItem('powr.picture.ingredient.tomatoes')).toBe('data:image/jpeg;base64,TOMATO')
 })
