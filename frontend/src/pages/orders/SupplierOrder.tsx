@@ -9,26 +9,27 @@ export function FoodTile({ line }: { line: Line }) {
   return <FoodPicture name={line.ingredient} placeholder={line.emoji} className={`orders-food ${line.category}`} />
 }
 
-// The pack price against last week: green ▲ when it went up, red ▼ when it went down, "—"
-// when there is no price from last week to compare with.
+// The pack price against last week, worded as a price so it is not read as usage. A rise costs
+// the restaurant money, so it is red ▲; a drop is green ▼; "—" when there is no price to compare.
 export function PriceChange({ line }: { line: Line }) {
   const change = priceChange(line)
-  if (change === null) return <span className="orders-price flat">— vs last week</span>
-  if (change === 0) return <span className="orders-price flat">0% vs last week</span>
+  if (change === null) return <span className="orders-price flat">— No price last week</span>
+  if (change === 0) return <span className="orders-price flat">Price same as last week</span>
   const up = change > 0
   return (
     <span className={`orders-price ${up ? 'up' : 'down'}`}>
       <span aria-hidden="true">{up ? '▲' : '▼'} </span>
-      <span className="visually-hidden">{up ? 'Up' : 'Down'} </span>
-      {Math.abs(change)}% vs last week
+      <span className="visually-hidden">{up ? 'Up' : 'Down'}: </span>
+      Price {up ? '+' : '−'}{Math.abs(change)}% vs last week
     </span>
   )
 }
 
-// What the order is compared to the suggestion, under the quantity box.
+// What the order is compared to the suggestion, beside the quantity box. Both texts get the same
+// width (orders-qty-note), so changing a quantity never resizes the table's columns.
 export function QtyNote({ line }: { line: Line }) {
-  if (line.edited === undefined) return <span className="label">Suggested {plural(line.suggested, line.pack.name)}</span>
-  return <span className="orders-changed">You changed it (was {line.suggested})</span>
+  if (line.edited === undefined) return <span className="label orders-qty-note">Suggested {plural(line.suggested, line.pack.name)}</span>
+  return <span className="orders-changed orders-qty-note">You changed it (was {line.suggested})</span>
 }
 
 export function QtyInput({ line, locked, onChange }: { line: Line; locked: boolean; onChange: (value: number) => void }) {

@@ -35,7 +35,7 @@
 .orders-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); padding: var(--space-20) var(--space-24); border-bottom: 1px solid var(--color-divider); }
 .orders-card-head p { margin: var(--space-4) 0 0; }
 .orders-card-title { margin: 0; font-size: 22px; }
-.orders-tag { display: inline-flex; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-full); font-size: 14px; font-weight: 600; }
+.orders-tag { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-full); font-size: 14px; font-weight: 600; }
 .orders-tag.ok { background: var(--color-success-bg); color: var(--color-success); }
 .orders-tag.warning { background: var(--color-accent-bg); color: var(--color-warning); }
 .orders-tag.locked { background: var(--color-neutral-bg); color: var(--color-text-secondary); }
@@ -43,7 +43,8 @@
 .orders-table-wrap { padding: 0 var(--space-12); overflow-x: auto; }
 .orders-table th { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .orders-table td { padding-top: var(--space-16); padding-bottom: var(--space-16); }
-.orders-table tr.changed td { background: var(--color-accent-bg); }
+/* A changed row gets a light tint but keeps its divider, so changed rows don't merge into one block. */
+.orders-table tr.changed td { background: color-mix(in srgb, var(--color-accent-bg) 60%, var(--color-surface)); border-bottom-color: var(--color-border); }
 .orders-number { text-align: right; }
 .orders-ingredient { display: flex; align-items: center; gap: var(--space-12); min-width: 230px; }
 .orders-ingredient div { display: flex; flex-direction: column; }
@@ -53,8 +54,11 @@
 .orders-food.produce { background: var(--color-success-bg); }
 .orders-qty-cell { display: flex; align-items: center; gap: var(--space-12); white-space: nowrap; }
 .orders-qty { width: 72px; }
-.orders-qty.changed { border-color: var(--color-honey); box-shadow: 0 0 0 1px var(--color-honey); }
+/* Same 1px border as an unchanged box, only the colour changes, so nothing looks like it grows. */
+.orders-qty.changed { border-color: var(--color-honey); }
 .orders-changed { font-size: 14px; font-weight: 600; color: var(--color-warning); }
+/* Room for the longer "You changed it (was 12)", so swapping the note never shifts the columns. */
+.orders-qty-note { display: inline-block; min-width: 13em; }
 
 .orders-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-top: 1px solid var(--color-divider); background: var(--color-primary-subtle); }
 .orders-card-foot .actions { margin-left: auto; }
@@ -64,7 +68,7 @@
 .orders-warnings { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 
 /* Pack price against last week */
-.orders-price { font-size: 14px; font-weight: 600; white-space: nowrap; }
-.orders-price.up { color: var(--color-success); }
-.orders-price.down { color: var(--color-error); }
+.orders-price { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.orders-price.up { color: var(--color-error); }
+.orders-price.down { color: var(--color-success); }
 .orders-price.flat { color: var(--color-text-muted); }

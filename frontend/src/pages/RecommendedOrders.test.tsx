@@ -24,9 +24,9 @@ describe('Recommended orders', () => {
     render(<RecommendedOrders />)
     const card = within(orderCard())
 
-    expect(card.getByText('3.8% vs last week', { exact: false }).textContent).toBe('▲ Up 3.8% vs last week')
-    expect(card.getByText('5.2% vs last week', { exact: false }).textContent).toBe('▼ Down 5.2% vs last week')
-    expect(card.getByText('— vs last week')).toBeTruthy() // Ground beef has no price from last week
+    expect(card.getByText('Price +3.8% vs last week', { exact: false }).className).toContain('up')
+    expect(card.getByText('Price −5.2% vs last week', { exact: false }).className).toContain('down')
+    expect(card.getByText('— No price last week')).toBeTruthy() // Ground beef has no price from last week
   })
 
   it('never shows stock on hand', () => {
