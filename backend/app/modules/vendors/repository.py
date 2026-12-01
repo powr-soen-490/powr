@@ -31,6 +31,9 @@ def _vendor_from_row(row: Any) -> Vendor:
             Decimal(str(row.order_minimum_amount)) if row.order_minimum_amount is not None else None
         ),
         source=row.source,
+        marketplace_vendor_id=(
+            UUID(str(row.marketplace_vendor_id)) if row.marketplace_vendor_id else None
+        ),
     )
 
 
@@ -49,7 +52,7 @@ def _vendor_item_from_row(row: Any) -> VendorItem:
 
 _VENDOR_COLS = """
     id, restaurant_id, name, contact_email, contact_phone,
-    delivery_weekdays, order_cutoff_time, order_minimum_amount, source
+    delivery_weekdays, order_cutoff_time, order_minimum_amount, source, marketplace_vendor_id
 """
 
 _ITEM_COLS = """
