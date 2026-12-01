@@ -40,13 +40,14 @@ export function getVisibleNavigation(
 export type SettingsView = 'main' | 'pos'
 
 // Router state for a link to "/" that opens the dashboard on a given page, e.g. the Toast
-// connection page's link back to Import sales history. The dashboard has no URL per page.
+// connection page's link back to Settings. The dashboard has no URL per page.
 export interface DashboardLinkState {
   page: PageId
   settingsView: SettingsView
 }
 
 export const SALES_IMPORT_LINK: DashboardLinkState = { page: 'settings', settingsView: 'pos' }
+export const SETTINGS_LINK: DashboardLinkState = { page: 'settings', settingsView: 'main' }
 
 // Router state can hold anything (an old tab, another link), so only trust a known page.
 export function readDashboardLinkState(state: unknown): DashboardLinkState | null {

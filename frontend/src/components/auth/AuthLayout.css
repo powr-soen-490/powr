@@ -347,6 +347,21 @@
   margin-top: 80px;
 }
 
+.auth-aside-logo-link {
+  display: flex;
+  justify-content: center;
+  border-radius: var(--radius-8);
+}
+
+.auth-aside-logo-link:hover .auth-aside-logo {
+  opacity: .85;
+}
+
+.auth-aside-logo-link:focus-visible {
+  outline: 2px solid var(--color-honey);
+  outline-offset: 6px;
+}
+
 .auth-aside-body {
   margin: 96px 0 auto;
   padding: 0 0 32px;
