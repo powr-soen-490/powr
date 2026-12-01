@@ -3,9 +3,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { margin: 0; }
-body { margin: 0; min-height: 100vh; background: var(--color-bg); color: var(--color-text); font-family: var(--font); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: 100vh; background: var(--color-bg); color: var(--color-text); font-family: var(--font); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 button, input { font: inherit; }
-h1 { margin: var(--space-4) 0 0; font-size: 28px; font-weight: 600; }
+h1 { margin: var(--space-4) 0 0; font-family: var(--font-display); font-size: 34px; line-height: 42px; font-weight: 700; }
 h2 { margin: 0 0 var(--space-12); font-size: 22px; line-height: 28px; font-weight: 600; }
 h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
 
@@ -69,14 +69,14 @@ a.btn { text-decoration: none; }
 .badge.success { background: var(--color-success-bg); color: var(--color-success); }
 .badge.warning { background: var(--color-warning-bg); color: var(--color-warning); }
 .badge.error { background: var(--color-error-bg); color: var(--color-error); }
-.tag { display: inline-block; padding: 2px var(--space-8); border-radius: 4px; background: #F1F1EF; font-size: 13px; }
+.tag { display: inline-block; padding: 2px var(--space-8); border-radius: 4px; background: var(--color-neutral-bg); font-size: 13px; }
 .alert { padding: var(--space-12); border-radius: var(--radius-6); display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .alert strong { font-size: 15px; }
 .alert.warning { background: var(--color-warning-bg); }
 .alert.warning strong { color: var(--color-warning); }
 .alert.error { background: var(--color-error-bg); }
 .alert.error strong { color: var(--color-error); }
-.alert.neutral { background: #F1F1EF; }
+.alert.neutral { background: var(--color-neutral-bg); }
 .alert.info { background: var(--color-primary-subtle); }
 .alert-banner { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) var(--space-16); background: var(--color-warning-bg); border-radius: var(--radius-8); color: var(--color-warning); }
 .alert-banner .alert-text { flex: 1; }
