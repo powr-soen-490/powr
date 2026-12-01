@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { PencilSimple } from '@phosphor-icons/react'
+import { FoodPicture } from '../../components/FoodPicture'
 import { foodFor } from '../../lib/food'
 import { formatPricePerUnit, formatQty, isIncomplete, plural } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
@@ -55,7 +56,7 @@ export function ItemsTable({ items, vendors, onEdit }: {
               <tr key={item.id} className={rowClass}>
                 <td>
                   <span className="vd-item">
-                    <span className={`vd-food ${food.kind}`} aria-hidden="true">{food.picture}</span>
+                    <FoodPicture name={item.name} placeholder={food.picture} className={`vd-food ${food.kind}`} />
                     <strong>{item.name}</strong>
                     {incomplete && <span className="vd-pill warning">Missing details</span>}
                     {!item.active && <span className="vd-pill">Inactive</span>}

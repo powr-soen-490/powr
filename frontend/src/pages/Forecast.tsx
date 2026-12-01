@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react'
+import { FoodPicture } from '../components/FoodPicture'
 import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
 import {
@@ -32,7 +33,7 @@ const periodText = (period: Period) => `${period} days`
 const FILTERS: (Trend | 'all')[] = ['all', 'up', 'steady', 'down']
 
 function FoodTile({ ingredient, small }: { ingredient: Ingredient; small?: boolean }) {
-  return <span className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} aria-hidden="true">{ingredient.emoji}</span>
+  return <FoodPicture name={ingredient.name} placeholder={ingredient.emoji} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
 }
 
 function Change({ ingredient }: { ingredient: Ingredient }) {

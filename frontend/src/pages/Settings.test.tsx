@@ -95,7 +95,7 @@ describe('Settings page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
 
     expect(localStorage.getItem('powr.picture.restaurant.restaurant-1')).toBeNull()
-    expect(screen.getByText('Upload photo')).toBeTruthy()
+    expect(screen.getByText('Upload picture')).toBeTruthy()
     localStorage.clear()
   })
 

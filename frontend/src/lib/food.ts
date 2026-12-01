@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-// A picture for an ingredient until ingredients get their own catalog pictures (#192): an emoji,
+// An ingredient's placeholder until a picture is uploaded on the Vendors page (FoodPicture): an emoji,
 // which Windows draws as Fluent Emoji (the style picked in docs/design/brand), and a kind that
 // sets the tile colour. Unknown ingredients get their first letter on a neutral tile.
 

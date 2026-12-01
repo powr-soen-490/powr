@@ -2,10 +2,11 @@
 // AI contribution: 50% or more AI-generated
 
 import { CheckCircle, Lock, Warning } from '@phosphor-icons/react'
+import { FoodPicture } from '../../components/FoodPicture'
 import { lineTotal, money, orderTotal, packText, plural, priceChange, qty, shortBy, type Line, type Order } from './orders'
 
 export function FoodTile({ line }: { line: Line }) {
-  return <span className={`orders-food ${line.category}`} aria-hidden="true">{line.emoji}</span>
+  return <FoodPicture name={line.ingredient} placeholder={line.emoji} className={`orders-food ${line.category}`} />
 }
 
 // The pack price against last week: green ▲ when it went up, red ▼ when it went down, "—"

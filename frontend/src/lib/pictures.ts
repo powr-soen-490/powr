@@ -70,6 +70,8 @@ export async function squarePicture(file: File, size: number): Promise<string> {
   canvas.height = size
   const context = canvas.getContext('2d')
   if (!context) throw new PictureError('This browser cannot resize pictures.')
+  context.fillStyle = '#FFFFFF' // JPEG has no transparency: see-through parts turn white, not black.
+  context.fillRect(0, 0, size, size)
   context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
   image.close()
   return canvas.toDataURL('image/jpeg', 0.85)

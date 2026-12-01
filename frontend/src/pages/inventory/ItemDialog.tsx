@@ -4,7 +4,11 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
+import { FoodPicture } from '../../components/FoodPicture'
 import { NumberField, Select, TextField } from '../../components/fields'
+import { PictureInput } from '../../components/PictureInput'
+import { foodFor } from '../../lib/food'
+import { ingredientPictureKey, PictureError, readPicture, savePicture, squarePicture } from '../../lib/pictures'
 import { isIncomplete } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
 
@@ -24,8 +28,26 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
   const [orderMin, setOrderMin] = useState(text(item.orderMinPacks))
   const [leadTime, setLeadTime] = useState(text(item.leadTimeDays))
   const [active, setActive] = useState(item.active)
+  // The picture chosen in this dialog; it is only kept when the item is saved.
+  const [picture, setPicture] = useState(() => readPicture(ingredientPictureKey(item.name)))
+  const [pictureError, setPictureError] = useState<string | null>(null)
+  const food = foodFor(item.name)
+
+  async function choosePicture(file: File) {
+    setPictureError(null)
+    try {
+      setPicture(await squarePicture(file, 128))
+    } catch (problem) {
+      setPictureError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+    }
+  }
 
   function save() {
+    const key = ingredientPictureKey(item.name)
+    if (picture !== readPicture(key) && !savePicture(key, picture)) {
+      setPictureError('This browser has no room left to keep the picture.')
+      return
+    }
     onSave({
       ...item,
       vendorId: vendorId || null,
@@ -50,6 +72,16 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
         <Button variant="primary" onClick={save}>Save item</Button>
       </>}
     >
+      <PictureInput
+        title="Picture"
+        help="Shown next to this ingredient everywhere in POWR. Until you add one, it gets a placeholder."
+        preview={<FoodPicture name={item.name} placeholder={food.picture} picture={picture} className={`picture-preview ${food.kind}`} />}
+        hasPicture={Boolean(picture)}
+        removeText="Use the placeholder"
+        error={pictureError}
+        onPick={(file) => void choosePicture(file)}
+        onRemove={() => setPicture(null)}
+      />
       <Select
         label="Preferred vendor"
         value={vendorId}

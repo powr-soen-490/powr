@@ -12,6 +12,7 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
+import { FoodPicture } from '../components/FoodPicture'
 import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
 import { greeting, useFirstName } from '../lib/profile'
@@ -77,7 +78,7 @@ const PERIODS: Record<string, string> = {
 }
 
 // A picture per ingredient, as in the mockup: emoji, which Windows draws as Fluent Emoji (the
-// style picked in docs/design/brand), until ingredients get their own catalog pictures (#192).
+// style picked in docs/design/brand), as placeholders until a picture is uploaded (FoodPicture).
 // The tile colour shows the kind of ingredient.
 type Category = 'meat' | 'dairy' | 'produce'
 
@@ -132,9 +133,7 @@ function OverOrderedList({ onOpen }: { onOpen?: () => void }) {
       {OVER_ORDERED.map((item) => {
         const content = (
           <>
-            <span className={`home-over-icon ${item.category}`} aria-hidden="true">
-              {item.emoji}
-            </span>
+            <FoodPicture name={item.ingredient} placeholder={item.emoji} className={`home-over-icon ${item.category}`} />
             <span className="home-over-name">{item.ingredient}</span>
             <span className="home-over-track" aria-hidden="true">
               <span style={{ width: `${(item.cost / maxCost) * 100}%` }} />

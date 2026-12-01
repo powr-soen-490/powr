@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react'
 import { Moon, Plug, Sun } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
+import { PictureInput } from '../components/PictureInput'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
 import { initials } from '../lib/initials'
@@ -109,30 +110,16 @@ function RestaurantPhotoField({ restaurantId, name }: { restaurantId: string; na
 
   return (
     <div className="st-photo">
-      <span className="st-photo-preview" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>
-      <div className="st-photo-text">
-        <strong>Restaurant photo</strong>
-        <span className="label">Shown in the menu on the left. A square photo works best.</span>
-        <div className="actions">
-          <label className="btn btn-secondary st-photo-upload">
-            {photo ? 'Replace photo' : 'Upload photo'}
-            <input
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                event.target.value = '' // So choosing the same file again still triggers a change.
-                if (file) void choose(file)
-              }}
-            />
-          </label>
-          {photo && (
-            <button type="button" className="btn btn-ghost" onClick={() => savePicture(key, null)}>Remove photo</button>
-          )}
-        </div>
-        {error && <span role="alert" className="field-error">{error}</span>}
-      </div>
+      <PictureInput
+        title="Restaurant photo"
+        help="Shown in the menu on the left. A square photo works best."
+        preview={<span className="picture-preview" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>}
+        hasPicture={Boolean(photo)}
+        removeText="Remove photo"
+        error={error}
+        onPick={(file) => void choose(file)}
+        onRemove={() => savePicture(key, null)}
+      />
     </div>
   )
 }
