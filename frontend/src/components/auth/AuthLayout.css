@@ -56,7 +56,9 @@
   flex-direction: column;
 }
 
-.field {
+/* Scoped to the sign-in forms: a bare .field here also spaced out every field in the app
+   (Menu Mapping tables, dialogs), pushing boxes out of line with their buttons. */
+.auth-form .field {
   display: flex;
   flex-direction: column;
   margin-bottom: 20px;
