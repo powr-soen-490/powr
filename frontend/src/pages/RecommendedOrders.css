@@ -3,20 +3,62 @@
 
 /* Styles of the Recommended Orders page that the shared classes in styles/global.css don't cover. */
 
-.orders-vendors { width: 240px; flex: none; }
-.orders-vendors-summary { background: var(--color-bg); }
-.orders-vendor { cursor: pointer; }
-.orders-below-minimum { color: var(--color-warning); }
+.orders-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
+.orders-header .subtitle { margin: var(--space-4) 0 0; }
+.orders-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+.orders-header + .segmented { align-self: flex-start; }
 
-.orders-vendor-card { padding: 0; overflow: hidden; }
-.orders-vendor-head { padding: 16px 20px; border-bottom: 1px solid var(--color-divider); }
-.orders-vendor-title { font-size: 20px; margin-bottom: 4px; }
-.orders-table-wrap { padding: 0 12px; }
+.orders-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-20); align-items: start; }
+@media (max-width: 1000px) {
+  .orders-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Left column: week summary and one card per supplier */
+.orders-side { display: flex; flex-direction: column; gap: var(--space-12); }
+.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-prussian); color: var(--color-sidebar-text); font-size: 14px; }
+.orders-summary p { margin: 0; }
+.orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-family: var(--font-display); font-size: 40px; line-height: 48px; font-weight: 700; color: var(--color-honey); }
+.orders-supplier { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-12); background: var(--color-surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.orders-supplier:hover { border-color: var(--color-border-strong); }
+.orders-supplier.on { border: 2px solid var(--color-primary); padding: 15px; }
+.orders-supplier:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.orders-supplier-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.orders-supplier strong { color: var(--color-text); }
+
+.orders-pill { padding: 1px var(--space-8); border-radius: var(--radius-full); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.orders-pill.to-approve { background: var(--color-primary-light); color: var(--color-primary); }
+.orders-pill.below-minimum { background: var(--color-accent-bg); color: var(--color-warning); }
+.orders-pill.approved { background: var(--color-success-bg); color: var(--color-success); }
+
+/* The order card */
+.orders-card { padding: 0; overflow: hidden; border-radius: var(--radius-12); }
+.orders-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); padding: var(--space-20) var(--space-24); border-bottom: 1px solid var(--color-divider); }
+.orders-card-head p { margin: var(--space-4) 0 0; }
+.orders-card-title { margin: 0; font-size: 22px; }
+.orders-tag { display: inline-flex; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-full); font-size: 14px; font-weight: 600; }
+.orders-tag.ok { background: var(--color-success-bg); color: var(--color-success); }
+.orders-tag.warning { background: var(--color-accent-bg); color: var(--color-warning); }
+.orders-tag.locked { background: var(--color-neutral-bg); color: var(--color-text-secondary); }
+
+.orders-table-wrap { padding: 0 var(--space-12); overflow-x: auto; }
+.orders-table th { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.orders-table td { padding-top: var(--space-16); padding-bottom: var(--space-16); }
+.orders-table tr.changed td { background: var(--color-accent-bg); }
 .orders-number { text-align: right; }
-.orders-total-label { text-align: right; font-weight: 600; }
-.orders-total { text-align: right; font-size: 20px; font-weight: 600; }
-.orders-footer { align-items: center; padding: 14px 20px; }
-.orders-alert { padding: 8px 12px; }
+.orders-ingredient { display: flex; align-items: center; gap: var(--space-12); min-width: 230px; }
+.orders-ingredient div { display: flex; flex-direction: column; }
+.orders-food { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
+.orders-food.meat { background: var(--color-error-bg); }
+.orders-food.dairy { background: var(--color-accent-bg); }
+.orders-food.produce { background: var(--color-success-bg); }
+.orders-qty-cell { display: flex; align-items: center; gap: var(--space-12); white-space: nowrap; }
+.orders-qty { width: 72px; }
+.orders-qty.changed { border-color: var(--color-honey); box-shadow: 0 0 0 1px var(--color-honey); }
+.orders-changed { font-size: 14px; font-weight: 600; color: var(--color-warning); }
 
-.orders-selected { flex: 1 1 560px; min-width: 0; }
-.orders-ingredients-footer { margin-top: 16px; align-items: center; }
+.orders-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-top: 1px solid var(--color-divider); background: var(--color-primary-subtle); }
+.orders-card-foot .actions { margin-left: auto; }
+.orders-total-row td { border-bottom: none; padding-top: var(--space-16); padding-bottom: var(--space-20); }
+.orders-total-label { font-size: 16px; font-weight: 600; color: var(--color-text-secondary); }
+.orders-total { font-size: 30px; line-height: 36px; }
+.orders-warnings { display: flex; flex-wrap: wrap; gap: var(--space-8); }
