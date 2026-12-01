@@ -4,6 +4,7 @@
 import type { MenuItemSummary } from '../../api/recipes'
 import { Badge } from '../../components/Badge'
 import { readableDishName } from '../../lib/dishName'
+import { DishPicture } from './DishPicture'
 import { formatMoney } from '../../mocks/helpers'
 import { REVIEW_REASONS } from './recipeDraft'
 
@@ -39,6 +40,7 @@ export function DishList({ items, selectedId, onSelect }: {
               aria-current={on ? 'true' : undefined}
               onClick={() => onSelect(item.id)}
             >
+              <DishPicture itemId={item.id} name={item.name} size="small" />
               <span className="dish-text">
                 <span className="dish-name">{readableDishName(item.name)}</span>
                 <span className="caption">{describe(item)}</span>

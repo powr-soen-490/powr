@@ -52,6 +52,17 @@
 .mm-food.dairy { background: var(--color-accent-bg); }
 .mm-food.produce { background: var(--color-success-bg); }
 
+/* Dish photos: a small one in the list, a large one beside the dish name */
+.mm-dish-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.mm-dish-picture.small { width: 36px; height: 36px; margin-right: var(--space-12); border-radius: var(--radius-8); font-size: 18px; }
+.mm-dish-picture.large { width: 72px; height: 72px; border-radius: var(--radius-12); font-size: 34px; }
+.mm-dishes .dish-row { justify-content: flex-start; }
+.mm-dishes .dish-row .dish-text { flex: 1; }
+.mm-dish-title { display: flex; align-items: center; gap: var(--space-16); min-width: 0; }
+.mm-dish-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-8); }
+.mm-dish-side .btn { gap: var(--space-8); }
+.mm-dish-photo { margin-top: var(--space-16); }
+
 /* Add-ingredient bar, as in the mockup: taller rounded boxes on one line with a blue Add. */
 .mm-dish .add-bar { align-items: flex-end; border-radius: var(--radius-12); }
 .mm-dish .add-bar .input,

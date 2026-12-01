@@ -1,14 +1,18 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { useState } from 'react'
+import { Camera } from '@phosphor-icons/react'
 import type { MenuItemSummary, UnitGroup } from '../../api/recipes'
 import { Badge } from '../../components/Badge'
 import { IconButton } from '../../components/Button'
 import { NumberField, Select } from '../../components/fields'
 import { readableDishName } from '../../lib/dishName'
 import { foodFor } from '../../lib/food'
+import { menuItemPictureKey, usePicture } from '../../lib/pictures'
 import { formatMoney, plural } from '../../mocks/helpers'
 import { AddIngredientBar, type CreateIngredient } from './AddIngredientBar'
+import { DishPicture, DishPictureEditor } from './DishPicture'
 import { StatusBadge } from './DishList'
 import { draftCost, lineCost, parseQuantity, unitsFor, type Draft, type DraftLine } from './recipeDraft'
 
@@ -22,6 +26,10 @@ type Props = {
 }
 
 export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCreate }: Props) {
+  // Which dish has its photo area open; switching dishes closes it.
+  const [photoFor, setPhotoFor] = useState<string | null>(null)
+  const photoOpen = photoFor === item.id
+  const hasPhoto = usePicture(menuItemPictureKey(item.id)) !== null
   const cost = draftCost(groups, draft.lines)
 
   function update(index: number, patch: Partial<DraftLine>) {
@@ -31,17 +39,33 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
   return (
     <section className="card mm-dish">
       <div className="card-head">
-        <div>
-          <div className="caption">
-            On Toast as “{item.name}”{item.price !== null && ` · ${formatMoney(Number(item.price))}`}
+        <div className="mm-dish-title">
+          <DishPicture itemId={item.id} name={item.name} size="large" />
+          <div>
+            <div className="caption">
+              On Toast as “{item.name}”{item.price !== null && ` · ${formatMoney(Number(item.price))}`}
+            </div>
+            <h2 className="mm-dish-name">{readableDishName(item.name)}</h2>
+            <div className="label">{formatMoney(Number(item.revenue_90d))} sold in the last 90 days</div>
           </div>
-          <h2 className="mm-dish-name">{readableDishName(item.name)}</h2>
-          <div className="label">{formatMoney(Number(item.revenue_90d))} sold in the last 90 days</div>
         </div>
-        {item.status === 'mapped'
-          ? <Badge tone="success">Done · {plural(draft.lines.length, 'ingredient')}</Badge>
-          : <StatusBadge item={item} />}
+        <div className="mm-dish-side">
+          {item.status === 'mapped'
+            ? <Badge tone="success">Done · {plural(draft.lines.length, 'ingredient')}</Badge>
+            : <StatusBadge item={item} />}
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              aria-expanded={photoOpen}
+              onClick={() => setPhotoFor(photoOpen ? null : item.id)}
+            >
+              <Camera size={16} aria-hidden="true" /> {hasPhoto ? 'Change photo' : 'Add photo'}
+            </button>
+          )}
+        </div>
       </div>
+      {photoOpen && <DishPictureEditor itemId={item.id} name={readableDishName(item.name)} disabled={readOnly} />}
 
       <h3 className="section-title mm-section">Ingredients for 1 order</h3>
       {draft.lines.length === 0 ? (

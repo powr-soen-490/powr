@@ -64,6 +64,19 @@ describe('Menu Mapping page', () => {
     expect(within(list).getByText('Greek Village Salad')).toBeTruthy()
   })
 
+  it('opens the photo area for the selected dish and shows thumbnails in the list', async () => {
+    const { container } = renderPage()
+    await screen.findByRole('heading', { name: 'Beef and lamb gyro pita' })
+
+    expect(container.querySelectorAll('.dish-row .mm-dish-picture')).toHaveLength(2)
+    const toggle = screen.getByRole('button', { name: 'Add photo' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+
+    toggle.click()
+
+    expect(await screen.findByText('Drag and drop a dish photo')).toBeTruthy()
+  })
+
   it('explains extras and changes in kitchen words', async () => {
     renderPage()
 
