@@ -32,6 +32,16 @@ export function validateNewPassword(password: string): string | null {
   return null
 }
 
+// The same rules as validateNewPassword, one by one, for the checklist under the sign-up field.
+export function passwordChecks(password: string): { label: string; met: boolean }[] {
+  return [
+    { label: '8+ characters', met: password.length >= 8 && password.length <= 128 },
+    { label: 'Upper and lower case', met: /[A-Z]/.test(password) && /[a-z]/.test(password) },
+    { label: 'A number', met: /\d/.test(password) },
+    { label: 'A symbol', met: /[^A-Za-z0-9]/.test(password) },
+  ]
+}
+
 export function validateEula(accepted: boolean): string | null {
   return accepted ? null : 'Agree to the End User License Agreement to continue.'
 }

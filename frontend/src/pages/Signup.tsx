@@ -6,6 +6,8 @@ import { Link } from 'react-router'
 import { AuthError, signup, type AuthUser } from '../api/auth'
 import AuthLayout, { FieldError, SubmitButton, TextField } from '../components/auth/AuthLayout'
 import EulaDialog, { EULA_VERSION } from '../components/auth/EulaDialog'
+import { PasswordChecklist } from '../components/auth/PasswordChecklist'
+import { SetupSteps } from '../components/auth/SetupSteps'
 import {
   validateEmail,
   validateEula,
@@ -93,11 +95,12 @@ export function Signup({ onSignedUp }: SignupProps) {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Start forecasting ingredient needs."
+      subtitle="Start forecasting what your kitchen needs."
+      aside={<SetupSteps current={1} />}
       error={formError ? { title: 'Could not create account', message: formError } : null}
       footer={
         <>
-          Already registered? <Link to="/login" className="auth-link">Log in</Link>
+          Already have an account? <Link to="/login" className="auth-link">Log in</Link>
         </>
       }
     >
@@ -107,7 +110,7 @@ export function Signup({ onSignedUp }: SignupProps) {
           label="Restaurant name"
           type="text"
           autoComplete="organization"
-          placeholder="Your restaurant"
+          placeholder="e.g. Mykonos Grill"
           value={restaurantName}
           error={errors.restaurantName}
           inputRef={restaurantNameRef}
@@ -139,7 +142,6 @@ export function Signup({ onSignedUp }: SignupProps) {
           type="password"
           autoComplete="new-password"
           placeholder="At least 8 characters"
-          hint="Include upper and lower case letters, a number and a symbol."
           value={password}
           error={errors.password}
           inputRef={passwordRef}
@@ -149,6 +151,7 @@ export function Signup({ onSignedUp }: SignupProps) {
           }}
           onBlur={() => password && setError('password', validateNewPassword(password))}
         />
+        <PasswordChecklist id="password-rules" password={password} />
 
         <div className="checkbox-field">
           <label className="checkbox-label">
