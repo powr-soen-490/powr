@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react'
 
-// Uploaded pictures (the restaurant photo, ingredient pictures), kept in this browser as small
+// Uploaded pictures (the restaurant photo, ingredient and menu item pictures), kept in this browser as small
 // JPEG data URLs until the API stores them (#192). Shrunk first so a few dozen fit in storage.
 
 const CHANGED = 'powr:pictures-changed'
@@ -12,6 +12,8 @@ const PREFIX = 'powr.picture.'
 export const restaurantPictureKey = (restaurantId: string) => `restaurant.${restaurantId}`
 // By name, because the mock pages share ingredients by name, not by id.
 export const ingredientPictureKey = (name: string) => `ingredient.${name.trim().toLowerCase()}`
+// By id: menu items come from the real API (Menu Mapping), so each dish keeps its own picture.
+export const menuItemPictureKey = (menuItemId: string) => `menu-item.${menuItemId}`
 
 export function readPicture(key: string): string | null {
   try {
