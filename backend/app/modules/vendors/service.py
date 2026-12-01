@@ -250,6 +250,7 @@ def create_vendor_item(
         db.rollback()
         if _is_preferred_conflict(exc):
             raise VendorConflictError("preferred vendor already set for this ingredient") from exc
+        logger.exception("DB integrity error creating vendor item (vendor_id=%s)", vendor_id)
         raise VendorStorageError from exc
     except SQLAlchemyError as exc:
         db.rollback()
@@ -316,6 +317,16 @@ def set_preferred_vendor_item(
     except VendorError:
         db.rollback()
         raise
+    except IntegrityError as exc:
+        db.rollback()
+        if _is_preferred_conflict(exc):
+            raise VendorConflictError("concurrent preferred vendor update") from exc
+        logger.exception(
+            "DB integrity error setting preferred vendor item (item_id=%s, ingredient_id=%s)",
+            item_id,
+            ingredient_id,
+        )
+        raise VendorStorageError from exc
     except SQLAlchemyError as exc:
         db.rollback()
         logger.exception(
@@ -473,6 +484,7 @@ def _persist_csv_rows(
         db.rollback()
         if _is_preferred_conflict(exc):
             raise VendorConflictError("preferred vendor conflict during CSV import") from exc
+        logger.exception("DB integrity error during CSV import (vendor_id=%s)", vendor_id)
         raise VendorStorageError from exc
     except SQLAlchemyError as exc:
         db.rollback()

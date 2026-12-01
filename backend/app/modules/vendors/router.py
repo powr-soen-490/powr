@@ -2,19 +2,27 @@
 # AI contribution: 50% or more AI-generated
 
 import logging
-from decimal import Decimal
 from typing import Annotated, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUserDep
 from app.core.database import get_db
 from app.core.feature_flags import require_feature
 from app.modules.vendors import service
-from app.modules.vendors.models import Vendor, VendorItem, VendorSource
+from app.modules.vendors.models import Vendor, VendorItem
+from app.schemas.vendors import (
+    CsvImportPayload,
+    CsvImportResponse,
+    PreferredVendorPayload,
+    RejectedRowResponse,
+    VendorCreatePayload,
+    VendorItemCreatePayload,
+    VendorItemUpdatePayload,
+    VendorUpdatePayload,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,78 +32,6 @@ router = APIRouter(
     dependencies=[Depends(require_feature("page_inventory"))],
 )
 DbSession = Annotated[Session, Depends(get_db)]
-
-
-class VendorCreatePayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=255)
-    contact_email: str | None = Field(default=None, max_length=255)
-    contact_phone: str | None = Field(default=None, max_length=50)
-    delivery_weekdays: list[int] = Field(min_length=1)
-    order_cutoff_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    order_minimum_amount: Decimal | None = Field(
-        default=None, ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False
-    )
-    source: VendorSource = "manual"
-
-
-class VendorUpdatePayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: str = Field(min_length=1, max_length=255)
-    contact_email: str | None = Field(default=None, max_length=255)
-    contact_phone: str | None = Field(default=None, max_length=50)
-    delivery_weekdays: list[int] = Field(min_length=1)
-    order_cutoff_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    order_minimum_amount: Decimal | None = Field(
-        default=None, ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False
-    )
-
-
-class VendorItemCreatePayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    ingredient_id: UUID
-    pack_description: str = Field(min_length=1, max_length=255)
-    pack_size_base_unit: Decimal = Field(
-        gt=Decimal("0"), le=Decimal("9999999999.9999"), allow_inf_nan=False
-    )
-    price_per_pack: Decimal = Field(ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False)
-    is_preferred: bool = False
-
-
-class VendorItemUpdatePayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    pack_description: str = Field(min_length=1, max_length=255)
-    pack_size_base_unit: Decimal = Field(
-        gt=Decimal("0"), le=Decimal("9999999999.9999"), allow_inf_nan=False
-    )
-    price_per_pack: Decimal = Field(ge=Decimal("0"), le=Decimal("99999999.99"), allow_inf_nan=False)
-
-
-class PreferredVendorPayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    vendor_item_id: UUID
-
-
-class CsvImportPayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    csv_content: str = Field(min_length=1, max_length=1_000_000)
-
-
-class RejectedRowResponse(BaseModel):
-    row_number: int
-    reason: str
-    raw_data: dict[str, str]
-
-
-class CsvImportResponse(BaseModel):
-    imported_count: int
-    rejected_rows: list[RejectedRowResponse]
 
 
 def _raise_http_error(exc: service.VendorError) -> NoReturn:

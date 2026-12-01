@@ -366,6 +366,24 @@ def test_set_preferred_vendor_item(monkeypatch: pytest.MonkeyPatch) -> None:
         service.set_preferred_vendor_item(db2, RESTAURANT_A, uuid4(), uuid4())
     db2.rollback.assert_called_once()
 
+    def raise_pref_conflict(*_a: object, **_k: object) -> bool:
+        raise IntegrityError("stmt", {}, Exception("uq_preferred_vendor_per_ingredient"))
+
+    db3 = _fake_db()
+    monkeypatch.setattr(repository, "set_preferred_vendor_item", raise_pref_conflict)
+    with pytest.raises(service.VendorConflictError):
+        service.set_preferred_vendor_item(db3, RESTAURANT_A, uuid4(), uuid4())
+    db3.rollback.assert_called_once()
+
+    def raise_other_integrity(*_a: object, **_k: object) -> bool:
+        raise IntegrityError("stmt", {}, Exception("other_constraint"))
+
+    db4 = _fake_db()
+    monkeypatch.setattr(repository, "set_preferred_vendor_item", raise_other_integrity)
+    with pytest.raises(service.VendorStorageError):
+        service.set_preferred_vendor_item(db4, RESTAURANT_A, uuid4(), uuid4())
+    db4.rollback.assert_called_once()
+
 
 def test_csv_import_handles_edge_cases_per_row(monkeypatch: pytest.MonkeyPatch) -> None:
     db = _fake_db()

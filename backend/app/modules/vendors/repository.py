@@ -319,8 +319,17 @@ def delete_vendor_item(db: Session, restaurant_id: UUID, item_id: UUID) -> bool:
 def set_preferred_vendor_item(
     db: Session, restaurant_id: UUID, ingredient_id: UUID, item_id: UUID
 ) -> bool:
-    # Clear any existing preferred flag for this ingredient, then set the new one.
-    # Two statements so the partial unique index is never violated mid-transaction.
+    # Lock all items for this ingredient so concurrent "set preferred" calls serialize
+    # instead of racing on uq_preferred_vendor_per_ingredient.
+    db.execute(
+        text("""
+            SELECT id FROM vendor_items
+            WHERE restaurant_id = :r AND ingredient_id = :ing
+            ORDER BY id
+            FOR UPDATE
+        """),
+        {"r": restaurant_id, "ing": ingredient_id},
+    ).all()
     db.execute(
         text("""
             UPDATE vendor_items
