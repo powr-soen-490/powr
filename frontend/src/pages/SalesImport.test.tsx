@@ -167,10 +167,14 @@ describe('SalesImport', () => {
   })
 
   it('opens from POS Settings and goes back', async () => {
-    serve({ [LATEST]: [json(null)] })
+    serve({
+      [LATEST]: [json(null)],
+      'GET /api/pos/toast/connection': [json({ location_id: 'loc-1', location_name: 'Mykonos Grill' })],
+    })
     render(<Settings />)
+    await wait()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Import sales' }))
     await wait()
     expect(screen.getByRole('heading', { name: 'Import sales history' })).not.toBeNull()
 

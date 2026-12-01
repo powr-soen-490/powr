@@ -12,7 +12,7 @@ const IDLE_POLL_MS = 60_000
 
 export type PosState =
   | { kind: 'not-connected' }
-  | { kind: 'connected'; latest: SalesImportJob | null }
+  | { kind: 'connected'; location: string | null; latest: SalesImportJob | null }
 
 // Whether the sales data is flowing: every forecast depends on it. null while loading and when
 // the user can't read the POS settings (e.g. a kitchen manager), so callers show nothing.
@@ -30,7 +30,7 @@ export function usePosStatus(): PosState | null {
       try {
         const connection = await getToastConnection()
         next = connection
-          ? { kind: 'connected', latest: await getLatestSalesImport() }
+          ? { kind: 'connected', location: connection.location_name, latest: await getLatestSalesImport() }
           : { kind: 'not-connected' }
         if (!cancelled) setStatus(next)
       } catch {
