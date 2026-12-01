@@ -9,7 +9,7 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.security import (
@@ -85,25 +85,22 @@ def sign_up_owner(
     normalized_email = normalize_email(email)
     password_hash = hash_password(password)
     try:
-        existing_user_id = repository.find_user_id(db, normalized_email)
-        if existing_user_id is not None:
-            logger.warning(
-                "Sign-up rejected: account already exists (user_id=%s)", existing_user_id
-            )
+        # The user goes in first: a taken email then stops sign-up before anything else is
+        # written, including when another sign-up with this email commits at the same time.
+        created = repository.insert_user(db, normalized_email, password_hash)
+        if created is None:
+            logger.warning("Sign-up rejected: account already exists")
             raise AccountExistsError
+        user_id, saved_email = created
         restaurant_id, saved_name = repository.insert_restaurant(db, name)
-        user_id, saved_email = repository.insert_user(db, normalized_email, password_hash)
         repository.insert_membership(db, restaurant_id, user_id, OWNER)
         repository.insert_eula_acceptance(db, user_id, eula_version)
         db.commit()
     except AccountExistsError:
         db.rollback()
         raise
-    except IntegrityError as exc:
-        db.rollback()
-        logger.warning("Sign-up failed due to database integrity constraint")
-        raise AccountExistsError from exc
     except SQLAlchemyError as exc:
+        # Any other constraint failure lands here too; the traceback names the constraint.
         db.rollback()
         logger.exception("Database error during sign-up transaction")
         raise AuthStorageError from exc

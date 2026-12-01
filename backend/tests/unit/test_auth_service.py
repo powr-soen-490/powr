@@ -32,6 +32,26 @@ class FailingSession:
         self.rolled_back = True
 
 
+class NoRowResult:
+    def first(self) -> None:
+        return None
+
+
+class EmailTakenSession:
+    """A session whose user insert returns no row, as ON CONFLICT DO NOTHING does."""
+
+    def __init__(self) -> None:
+        self.statements = 0
+        self.rolled_back = False
+
+    def execute(self, *args: object, **kwargs: object) -> NoRowResult:
+        self.statements += 1
+        return NoRowResult()
+
+    def rollback(self) -> None:
+        self.rolled_back = True
+
+
 @pytest.mark.parametrize(
     ("overrides", "message"),
     [
@@ -47,18 +67,29 @@ def test_policy_errors_are_raised_before_touching_the_database(
         service.sign_up_owner(None, **{**VALID, **overrides})  # type: ignore[arg-type]
 
 
-def test_a_duplicate_email_race_becomes_account_exists_and_rolls_back() -> None:
-    db = FailingSession(IntegrityError("INSERT", {}, Exception("duplicate key")))
+def test_a_taken_email_becomes_account_exists_before_anything_else_is_written() -> None:
+    db = EmailTakenSession()
     with pytest.raises(service.AccountExistsError):
         service.sign_up_owner(db, **VALID)  # type: ignore[arg-type]
+    assert db.statements == 1
     assert db.rolled_back
 
 
-def test_a_database_failure_becomes_a_storage_error_and_rolls_back() -> None:
-    db = FailingSession(OperationalError("SELECT 1", {}, Exception("database is down")))
+@pytest.mark.parametrize(
+    "error",
+    [
+        IntegrityError("INSERT", {}, Exception("violates foreign key constraint")),
+        OperationalError("SELECT 1", {}, Exception("database is down")),
+    ],
+)
+def test_a_database_failure_becomes_a_logged_storage_error_and_rolls_back(
+    error: Exception, caplog: pytest.LogCaptureFixture
+) -> None:
+    db = FailingSession(error)
     with pytest.raises(service.AuthStorageError):
         service.sign_up_owner(db, **VALID)  # type: ignore[arg-type]
     assert db.rolled_back
+    assert "Database error during sign-up transaction" in caplog.text
 
 
 def test_email_is_normalized() -> None:

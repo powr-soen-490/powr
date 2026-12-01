@@ -20,13 +20,6 @@ class LoginRow:
     role: str
 
 
-def find_user_id(db: Session, email: str) -> UUID | None:
-    row = db.execute(
-        text("SELECT id FROM users WHERE LOWER(email) = :email"), {"email": email}
-    ).first()
-    return row.id if row is not None else None
-
-
 def insert_restaurant(db: Session, name: str) -> tuple[UUID, str]:
     row = db.execute(
         text("INSERT INTO restaurants (name) VALUES (:name) RETURNING id, name"),
@@ -35,16 +28,23 @@ def insert_restaurant(db: Session, name: str) -> tuple[UUID, str]:
     return row.id, row.name
 
 
-def insert_user(db: Session, email: str, password_hash: str) -> tuple[UUID, str]:
+def insert_user(db: Session, email: str, password_hash: str) -> tuple[UUID, str] | None:
+    """The new user's id and email, or None when an account already has this email.
+
+    ON CONFLICT covers only the email index (uq_users_email_lower), so two concurrent
+    sign-ups with one email end with one account and one None, while every other
+    constraint failure still raises IntegrityError.
+    """
     row = db.execute(
         text("""
             INSERT INTO users (email, password_hash)
             VALUES (:email, :password_hash)
+            ON CONFLICT ((lower(email))) DO NOTHING
             RETURNING id, email
         """),
         {"email": email, "password_hash": password_hash},
-    ).one()
-    return row.id, row.email
+    ).first()
+    return (row.id, row.email) if row is not None else None
 
 
 def insert_membership(db: Session, restaurant_id: UUID, user_id: UUID, role: str) -> None:
