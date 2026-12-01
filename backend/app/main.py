@@ -27,6 +27,7 @@ from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
 from app.core.logging_config import configure_logging
 from app.modules.invites.router import router as invites_router
 from app.modules.pos import import_service
+from app.modules.restaurants.router import router as restaurants_router
 from app.modules.vendors.router import router as vendors_router
 
 logger = logging.getLogger(__name__)
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(pos_router)
     app.include_router(invites_router)
+    app.include_router(restaurants_router)
     app.include_router(vendors_router)
     app.include_router(ingredients_router)
     app.include_router(recipes_router)
