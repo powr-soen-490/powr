@@ -6,6 +6,7 @@ import { Moon, Plug, Sun } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
+import { saveFirstName, useFirstName } from '../lib/profile'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
 
@@ -43,6 +44,47 @@ function Choice<T extends string>({ label, value, options, onChange }: {
         </button>
       ))}
     </div>
+  )
+}
+
+// The name Home greets you with. Kept in this browser until the account API stores it (#192).
+function FirstNameField({ userId }: { userId: string }) {
+  const saved = useFirstName(userId)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [justSaved, setJustSaved] = useState(false)
+  const value = draft ?? saved
+  const changed = value.trim() !== saved
+
+  return (
+    <form
+      className="st-name"
+      onSubmit={(event) => {
+        event.preventDefault()
+        saveFirstName(userId, value)
+        setDraft(null)
+        setJustSaved(true)
+      }}
+    >
+      <label htmlFor="st-first-name">Your first name</label>
+      <div className="st-name-row">
+        <input
+          id="st-first-name"
+          className="input"
+          autoComplete="given-name"
+          placeholder="e.g. Marco"
+          maxLength={50}
+          value={value}
+          onChange={(event) => {
+            setDraft(event.target.value)
+            setJustSaved(false)
+          }}
+        />
+        <button type="submit" className="btn btn-primary" disabled={!changed}>Save</button>
+      </div>
+      <span className="label" role="status">
+        {justSaved && !changed ? 'Saved. Home now greets you by name.' : 'Home greets you with it.'}
+      </span>
+    </form>
   )
 }
 
@@ -110,6 +152,7 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
             <div><dt>Email</dt><dd>{user.email}</dd></div>
             <div><dt>Role</dt><dd className="st-role">{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>
           </dl>
+          <FirstNameField userId={user.user_id} />
         </section>
       )}
 

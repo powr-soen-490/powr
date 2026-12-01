@@ -32,6 +32,11 @@
 .st-facts dt { font-size: 13px; color: var(--color-text-muted); }
 .st-facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 
+.st-name { display: flex; flex-direction: column; gap: var(--space-8); max-width: 520px; padding-top: var(--space-16); border-top: 1px solid var(--color-divider); }
+.st-name label { font-size: 13px; color: var(--color-text-muted); }
+.st-name-row { display: flex; gap: var(--space-8); }
+.st-name-row .input { flex: 1; }
+
 .st-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16); padding-top: var(--space-16); border-top: 1px solid var(--color-divider); }
 .st-card h2 + .st-row { padding-top: 0; border-top: none; }
 .st-row > div:first-child { display: flex; flex-direction: column; gap: 2px; }

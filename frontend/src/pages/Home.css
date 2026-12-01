@@ -7,6 +7,7 @@
 .home-greeting { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
 .home-greeting h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
 .home-greeting .subtitle { margin: var(--space-4) 0 0; }
+.home-add-name { margin-top: var(--space-4); font-size: 14px; }
 .home-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
 
 /* Savings banner, with the Greek key along its top edge */

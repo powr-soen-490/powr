@@ -11,8 +11,10 @@ import {
   Truck,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
+import type { AuthUser } from '../api/auth'
 import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
+import { greeting, useFirstName } from '../lib/profile'
 import { KpiCard } from './home/KpiCard'
 import { OrderedVsUsedChart } from './home/OrderedVsUsedChart'
 import { SavingsHero } from './home/SavingsHero'
@@ -21,8 +23,8 @@ import { TopDishes } from './home/TopDishes'
 import { UpcomingDeliveries } from './home/UpcomingDeliveries'
 import './Home.css'
 
-// Mock data until the dashboard reads the API; the names match the other mock pages.
-const RESTAURANT = 'Mykonos Grill'
+// Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
+const FALLBACK_RESTAURANT = 'your restaurant'
 
 // Blue = to do, red = urgent, gold = setup (docs/design/brand).
 type Tone = 'urgent' | 'todo' | 'setup'
@@ -154,24 +156,35 @@ function OverOrderedList({ onOpen }: { onOpen?: () => void }) {
 }
 
 export function Home({
+  user,
   onNavigate,
   enabledPages,
   onOpenSalesImport,
 }: {
+  user?: AuthUser
   onNavigate: (page: PageId) => void
   enabledPages: ReadonlySet<PageId>
   // Opens Settings > Import sales history; left out when Settings is off.
   onOpenSalesImport?: () => void
 }) {
   const [period, setPeriod] = useState('Month')
+  const firstName = useFirstName(user?.user_id)
+  const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
   const visibleTasks = TASKS.filter((task) => enabledPages.has(task.target))
 
   return (
     <>
       <header className="home-greeting">
         <div>
-          <p className="home-kicker">Monday, October 12</p>
-          <h1>Hello, John</h1>
+          <p className="home-kicker">
+            {user?.restaurant_name && <>{user.restaurant_name} · </>}Monday, October 12
+          </p>
+          <h1>{firstName ? `${greeting()}, ${firstName}` : greeting()}</h1>
+          {user && !firstName && enabledPages.has('settings') && (
+            <button type="button" className="link home-add-name" onClick={() => onNavigate('settings')}>
+              Add your first name
+            </button>
+          )}
           {visibleTasks.length > 0 && (
             <p className="subtitle">
               {visibleTasks.length} {visibleTasks.length === 1 ? 'thing needs' : 'things need'} your attention before the weekend rush.
@@ -181,7 +194,7 @@ export function Home({
         <SyncPill onSync={onOpenSalesImport} />
       </header>
 
-      <SavingsHero restaurant={RESTAURANT} />
+      <SavingsHero restaurant={restaurant} />
 
       {visibleTasks.length > 0 && <NeedsAttention tasks={visibleTasks} onNavigate={onNavigate} />}
 

@@ -5,6 +5,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Home } from './Home'
 
+const OWNER = {
+  user_id: 'user-1',
+  restaurant_id: 'restaurant-1',
+  restaurant_name: 'Mykonos Grill',
+  email: 'marco@example.com',
+  role: 'owner',
+}
+
 describe('Home page feature flags', () => {
   afterEach(cleanup)
 
@@ -86,5 +94,24 @@ describe('Home page feature flags', () => {
     )
     fireEvent.click(dishes[2])
     expect(onNavigate).toHaveBeenCalledWith('menu')
+  })
+
+  it('greets the user by first name with the restaurant name', () => {
+    localStorage.setItem('powr.firstName.user-1', 'Marco')
+    render(<Home user={OWNER} onNavigate={vi.fn()} enabledPages={new Set(['settings'])} />)
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening), Marco$/)
+    expect(screen.getByText(/^Mykonos Grill · /)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add your first name' })).toBeNull()
+    localStorage.clear()
+  })
+
+  it('asks for a first name when none is saved', () => {
+    const onNavigate = vi.fn()
+    render(<Home user={OWNER} onNavigate={onNavigate} enabledPages={new Set(['settings'])} />)
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening)$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Add your first name' }))
+    expect(onNavigate).toHaveBeenCalledWith('settings')
   })
 })

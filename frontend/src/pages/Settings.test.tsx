@@ -91,4 +91,20 @@ describe('Settings page', () => {
 
     expect(screen.queryByText(/notifications|running low/i)).toBeNull()
   })
+
+  it('saves the first name Home greets you with', () => {
+    backend(true)
+    render(<Settings user={OWNER} />)
+    const input = screen.getByLabelText('Your first name') as HTMLInputElement
+    const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement
+
+    expect(save.disabled).toBe(true)
+    fireEvent.change(input, { target: { value: ' Marco ' } })
+    fireEvent.click(save)
+
+    expect(localStorage.getItem('powr.firstName.user-1')).toBe('Marco')
+    expect(input.value).toBe('Marco')
+    expect(screen.getByText('Saved. Home now greets you by name.')).toBeTruthy()
+    localStorage.clear()
+  })
 })

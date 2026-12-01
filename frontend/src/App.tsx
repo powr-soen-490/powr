@@ -52,6 +52,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const pages: Record<PageId, ReactNode> = {
     home: (
       <Home
+        user={user}
         onNavigate={goTo}
         enabledPages={enabledPages}
         onOpenSalesImport={enabledPages.has('settings') ? () => {
