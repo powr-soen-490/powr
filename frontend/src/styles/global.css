@@ -222,7 +222,9 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .card-head h2 { margin: 2px 0 0; }
 .card-intro { margin: var(--space-4) 0 var(--space-16); }
 .section-title { font-size: 15px; line-height: 22px; margin-bottom: var(--space-4); }
-.table-scroll { overflow-x: auto; }
+/* relative: keeps absolutely positioned children (e.g. visually-hidden header labels) inside the
+   scroll box, so a wide table never makes the whole page scroll sideways */
+.table-scroll { overflow-x: auto; position: relative; }
 .nowrap { white-space: nowrap; }
 .list-empty { margin: 0; padding: var(--space-24) var(--space-16); text-align: center; color: var(--color-text-muted); }
 .note { display: flex; gap: var(--space-8); align-items: center; padding: var(--space-12) var(--space-16); border-radius: var(--radius-8); background: var(--color-primary-subtle); color: var(--color-text-secondary); font-size: 14px; }

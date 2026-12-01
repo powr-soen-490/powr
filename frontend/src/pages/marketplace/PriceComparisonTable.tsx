@@ -80,7 +80,11 @@ export function PriceComparisonTable({ rows, action }: {
               <td>
                 <div className="caption source">{row.source}</div>
                 <span className="item-name">
-                  <span className="caption">Updated {formatDate(row.price_updated_at)}</span>
+                  <span className="caption">
+                    {row.type === 'reference'
+                      ? `Reported ${formatDate(row.price_updated_at, 'UTC')}`
+                      : `Updated ${formatDate(row.price_updated_at)}`}
+                  </span>
                   {row.is_stale && <Badge tone="warning">Stale</Badge>}
                 </span>
               </td>

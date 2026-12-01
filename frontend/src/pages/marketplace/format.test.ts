@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { PriceComparison } from '../../api/marketplace'
 import {
   cheapestQuoteIds,
+  formatDate,
   formatMinimum,
   formatUnitPrice,
   formatWeekdays,
@@ -57,6 +58,11 @@ describe('marketplace formatting', () => {
 
   it('writes delivery days in week order', () => {
     expect(formatWeekdays([4, 0, 2])).toBe('Mon, Wed, Fri')
+  })
+
+  it('keeps a report date on its own day in every time zone', () => {
+    // A USDA report date arrives as midnight UTC; in Florida that is the evening before
+    expect(formatDate('2026-12-01T00:00:00Z', 'UTC')).toBe('Dec 1, 2026')
   })
 
   it('says when a vendor lists no minimum', () => {

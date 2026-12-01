@@ -22,8 +22,10 @@ export function formatMinimum(amount: string | null): string {
   return amount === null ? 'No minimum listed' : `${formatMoney(amount)} minimum`
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+// timeZone 'UTC' shows a plain date (e.g. a USDA report date, sent as midnight UTC) as that
+// same date; in the local time zone it would read as the evening before in the Americas.
+export function formatDate(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone })
 }
 
 // "$12.50 / kg", or "$3.53–$4.06 / kg" for a reference price range
