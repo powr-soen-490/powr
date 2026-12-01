@@ -16,3 +16,9 @@ def migrated(scratch_engine: Engine) -> Iterator[Connection]:
     migrate_up(scratch_engine)
     with scratch_engine.connect() as connection:
         yield connection
+
+
+@pytest.fixture
+def vendors_page_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Turns on the page_inventory flag that guards /api/vendors, without Flagsmith."""
+    monkeypatch.setattr("app.core.feature_flags.is_feature_enabled", lambda _flag, _settings: True)
