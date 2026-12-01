@@ -2,17 +2,24 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
-import { Button } from '../../components/Button'
+import { PencilSimple, Truck, UploadSimple } from '@phosphor-icons/react'
 import { SearchField } from '../../components/fields'
 import { plural } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
+// "Arrives in 2 days · 6 items": the shortest lead time among the items this vendor supplies.
+function summary(vendor: Vendor, items: InventoryItem[]): string {
+  const supplied = items.filter((i) => i.active && i.vendorId === vendor.id)
+  const leads = supplied.map((i) => i.leadTimeDays).filter((d): d is number => d !== null)
+  const parts = [leads.length > 0 ? `Arrives in ${plural(Math.min(...leads), 'day')}` : null, plural(supplied.length, 'item')]
+  return parts.filter(Boolean).join(' · ')
+}
+
+export function VendorsSection({ vendors, items, onEdit, onImportCsv }: {
   vendors: Vendor[]
   items: InventoryItem[]
-  onAdd: () => void
   onEdit: (vendor: Vendor) => void
   onImportCsv: (vendor: Vendor) => void
 }) {
@@ -21,38 +28,37 @@ export function VendorsSection({ vendors, items, onAdd, onEdit, onImportCsv }: {
   const shown = vendors.filter((v) => v.name.toLowerCase().includes(q))
 
   return (
-    <section className="vendors" aria-labelledby="vendors-title">
-      <h2 id="vendors-title">Suppliers</h2>
-      <div className="vendor-toolbar">
-        <SearchField className="vendor-search" label="Search vendors" hideLabel placeholder="Search vendors" value={query} onChange={setQuery} />
-        <Button variant="primary" icon="plus" onClick={onAdd}>Add vendor</Button>
+    <section className="vd-vendors" aria-labelledby="vendors-title">
+      <div className="vd-vendors-head">
+        <h2 id="vendors-title">Vendors</h2>
+        <SearchField className="vd-vendor-search" label="Search vendors" hideLabel placeholder="Search vendors" value={query} onChange={setQuery} />
       </div>
       {shown.length === 0 ? (
         <p className="list-empty card">No vendors match your search.</p>
       ) : (
-        <div className="vendor-grid">
+        <div className="vd-vendor-grid">
           {shown.map((v) => {
-            const supplied = items.filter((i) => i.active && i.vendorId === v.id).length
             const contact = [v.phone, v.email].filter(Boolean).join(' · ')
             return (
-              <article key={v.id} className="card vendor-card">
-                <div className="vendor-head">
-                  <span className="avatar" aria-hidden="true">{v.name.charAt(0).toUpperCase()}</span>
+              <article key={v.id} className="card vd-vendor">
+                <div className="vd-vendor-name">
+                  <span className="vd-vendor-icon" aria-hidden="true"><Truck size={20} weight="duotone" /></span>
                   <h3>{v.name}</h3>
                 </div>
-                <div className="vendor-details">
-                  {contact && <div className="caption">{contact}</div>}
-                  {v.location && <div className="caption">{v.location}</div>}
+                <p className="vd-vendor-line">{summary(v, items)}</p>
+                <div className="vd-vendor-details label">
+                  {contact && <span>{contact}</span>}
+                  {v.location && <span>{v.location}</span>}
+                  <span>Order by <strong>{v.orderByDay ?? 'not set'}</strong>{v.notes ? ` · ${v.notes}` : ''}</span>
                 </div>
-                <div className="vendor-terms">
-                  <div>Supplies {plural(supplied, 'item')}</div>
-                  <div className="caption">Next order by: <strong className="secondary">{v.orderByDay ?? 'Not set'}</strong></div>
-                  {v.notes && <div className="caption">{v.notes}</div>}
-                </div>
-                <div className="field-row">
-                  <Button size="sm" icon="pencil" className="vendor-edit" onClick={() => onEdit(v)}>Edit</Button>
+                <div className="vd-vendor-actions">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onEdit(v)}>
+                    <PencilSimple size={16} aria-hidden="true" /> Edit
+                  </button>
                   {UUID_RE.test(v.id) && (
-                    <Button size="sm" onClick={() => onImportCsv(v)}>Import CSV</Button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => onImportCsv(v)}>
+                      <UploadSimple size={16} aria-hidden="true" /> Import CSV
+                    </button>
                   )}
                 </div>
               </article>

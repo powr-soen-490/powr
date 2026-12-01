@@ -3,9 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { listVendors, type ApiVendor } from '../api/vendors'
-import { PageHeader } from '../layout/PageHeader'
-import { Alert } from '../components/Alert'
-import { Button } from '../components/Button'
+import { Plus } from '@phosphor-icons/react'
 import { SearchField, Select } from '../components/fields'
 import { useToast } from '../components/Toast'
 import { isIncomplete, plural } from '../mocks/helpers'
@@ -17,6 +15,8 @@ import { ItemDialog } from './inventory/ItemDialog'
 import { ItemsTable } from './inventory/ItemsTable'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
+import { VendorSummary } from './inventory/VendorSummary'
+import './Inventory.css'
 
 const WEEKDAYS: Weekday[] = [
   'Monday',
@@ -83,23 +83,25 @@ export function Inventory() {
 
   return (
     <>
-      <PageHeader
-        title="Vendors"
-        subtitle="Suppliers, pack sizes, prices, and delivery rules."
+      <header className="vd-header">
+        <div>
+          <p className="vd-kicker">{plural(items.length, 'ingredient')} · {plural(displayVendors.length, 'vendor')}</p>
+          <h1>Vendors</h1>
+          <p className="subtitle">How you buy each ingredient, what it costs, and how long it takes to arrive.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setEditingVendor(null)}>
+          <Plus size={18} aria-hidden="true" /> Add vendor
+        </button>
+      </header>
+
+      <VendorSummary
+        items={items}
+        vendors={displayVendors}
+        incompleteOnly={showIncomplete}
+        onToggleIncomplete={() => setIncompleteOnly(!showIncomplete)}
       />
 
-      {incomplete > 0 && (
-        <Alert
-          title={`${plural(incomplete, 'item')} ${incomplete === 1 ? 'is' : 'are'} missing purchasing details.`}
-          action={<Button size="sm" onClick={() => setIncompleteOnly(!showIncomplete)}>
-            {showIncomplete ? 'Show all items' : 'Show incomplete only'}
-          </Button>}
-        >
-          The forecast can't suggest orders for {incomplete === 1 ? 'it' : 'them'} yet.
-        </Alert>
-      )}
-
-      <section className="card flush" aria-label="Vendor items">
+      <section className="card flush vd-items" aria-label="Vendor items">
         <div className="filter-bar">
           <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
           <Select
@@ -123,7 +125,6 @@ export function Inventory() {
       <VendorsSection
         vendors={displayVendors}
         items={items}
-        onAdd={() => setEditingVendor(null)}
         onEdit={setEditingVendor}
         onImportCsv={setImportingVendor}
       />
