@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState, type ReactNode, type Ref } from 'react'
+import logo from '../../assets/brand/powr-logo-dark.png'
 import './AuthLayout.css'
 
 export function AlertIcon() {
@@ -160,7 +161,7 @@ function AuthLayout({ title, subtitle, error, footer, backLink, children }: Auth
       )}
 
       <main className="auth-main">
-        <p className="auth-brand">POWR</p>
+        <p className="auth-brand"><img src={logo} alt="POWR" /></p>
 
         <section className="auth-card" aria-labelledby="auth-heading">
           {backLink && <div className="auth-back">{backLink}</div>}

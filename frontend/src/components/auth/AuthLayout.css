@@ -12,12 +12,14 @@
 }
 
 .auth-brand {
-  margin: 0 0 32px;
-  color: var(--color-primary-dark);
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  margin: 0 0 24px;
+}
+
+.auth-brand img {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
 }
 
 .auth-card {

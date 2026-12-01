@@ -3,6 +3,8 @@
 
 import { useState } from 'react'
 import { logout, type AuthUser } from '../api/auth'
+// Dark letters for the light sidebar; use powr-logo-light.png once the sidebar is dark blue.
+import logo from '../assets/brand/powr-logo-dark.png'
 import type { NavigationItem, PageId } from './navigation'
 
 export function Sidebar({
@@ -34,7 +36,7 @@ export function Sidebar({
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <div className="wordmark">POWR</div>
+      <div className="wordmark"><img src={logo} alt="POWR" /></div>
       {items.map((item) => (
         <button
           key={item.id}
