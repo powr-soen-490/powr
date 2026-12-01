@@ -52,6 +52,7 @@ Running without Docker, the prerequisites and troubleshooting are in
 | Local setup (Docker or not), pgAdmin, troubleshooting | [docs/development/setup.md](docs/development/setup.md) |
 | Tests and code quality (backend, frontend, e2e) | [docs/development/testing.md](docs/development/testing.md) |
 | Mock POS data, the POS credential key, logging, feature flags | [docs/development/configuration.md](docs/development/configuration.md) |
+| Forecasting data and the baseline script (`ml/`) | [docs/development/forecasting.md](docs/development/forecasting.md) |
 | CI/CD workflows | [docs/development/ci.md](docs/development/ci.md) |
 | Branches, commits and pull requests | [docs/development/contributing.md](docs/development/contributing.md) |
 | Toast integration and the saved login | [docs/integrations/toast.md](docs/integrations/toast.md) |
