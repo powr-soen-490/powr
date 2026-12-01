@@ -1,0 +1,86 @@
+// Source-File AI Declaration
+// AI contribution: 50% or more AI-generated
+
+// Display and sorting helpers for the vendor marketplace (issue #186).
+
+import type { PriceComparison } from '../../api/marketplace'
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+export function formatMoney(amount: string | number): string {
+  return money.format(Number(amount))
+}
+
+export function formatWeekdays(days: number[]): string {
+  return [...days].sort((a, b) => a - b).map((d) => WEEKDAYS[d] ?? '?').join(', ')
+}
+
+export function formatMinimum(amount: string | null): string {
+  return amount === null ? 'No minimum listed' : `${formatMoney(amount)} minimum`
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// "$12.50 / kg", or "$3.53–$4.06 / kg" for a reference price range
+export function formatUnitPrice(row: PriceComparison): string {
+  const low = formatMoney(row.price_per_unit)
+  const price = row.price_per_unit_high && row.price_per_unit_high !== row.price_per_unit
+    ? `${low}–${formatMoney(row.price_per_unit_high)}`
+    : low
+  return `${price} / ${row.unit}`
+}
+
+export function formatPackPrice(row: PriceComparison): string {
+  const low = formatMoney(row.price_per_pack)
+  return row.price_per_pack_high && row.price_per_pack_high !== row.price_per_pack
+    ? `${low}–${formatMoney(row.price_per_pack_high)}`
+    : low
+}
+
+export type ComparisonSort = 'price-asc' | 'price-desc' | 'vendor' | 'minimum' | 'updated'
+
+export const COMPARISON_SORTS: { value: ComparisonSort; label: string }[] = [
+  { value: 'price-asc', label: 'Price per unit: low to high' },
+  { value: 'price-desc', label: 'Price per unit: high to low' },
+  { value: 'vendor', label: 'Vendor name' },
+  { value: 'minimum', label: 'Minimum order: low to high' },
+  { value: 'updated', label: 'Last updated: newest first' },
+]
+
+function vendorName(row: PriceComparison): string {
+  return row.vendor?.name ?? row.market_name ?? ''
+}
+
+function minimumOf(row: PriceComparison): number {
+  const amount = row.vendor?.order_minimum_amount
+  return amount == null ? Number.MAX_SAFE_INTEGER : Number(amount)
+}
+
+// Rows of different units (kg vs each) can't be compared by price, so price sorts keep each
+// unit together. Reference prices have no minimum, so they go last on that sort.
+const COMPARE: Record<ComparisonSort, (a: PriceComparison, b: PriceComparison) => number> = {
+  'price-asc': (a, b) => a.unit.localeCompare(b.unit) || Number(a.price_per_unit) - Number(b.price_per_unit),
+  'price-desc': (a, b) => a.unit.localeCompare(b.unit) || Number(b.price_per_unit) - Number(a.price_per_unit),
+  vendor: (a, b) => vendorName(a).localeCompare(vendorName(b)),
+  minimum: (a, b) => minimumOf(a) - minimumOf(b),
+  updated: (a, b) => Date.parse(b.price_updated_at) - Date.parse(a.price_updated_at),
+}
+
+export function sortComparisons(rows: PriceComparison[], sort: ComparisonSort): PriceComparison[] {
+  return [...rows].sort(COMPARE[sort])
+}
+
+// The id of the cheapest quote (not reference) per kg, L or each, for each unit shown.
+export function cheapestQuoteIds(rows: PriceComparison[]): Set<string> {
+  const best = new Map<string, PriceComparison>()
+  for (const row of rows) {
+    if (row.type !== 'quote') continue
+    const current = best.get(row.unit)
+    if (!current || Number(row.price_per_unit) < Number(current.price_per_unit)) best.set(row.unit, row)
+  }
+  return new Set([...best.values()].map((row) => row.id))
+}

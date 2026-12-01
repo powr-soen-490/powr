@@ -7,6 +7,7 @@ import { PageHeader } from '../layout/PageHeader'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { SearchField, Select } from '../components/fields'
+import { Segmented } from '../components/Segmented'
 import { useToast } from '../components/Toast'
 import { isIncomplete, plural } from '../mocks/helpers'
 import { useMockData } from '../mocks/MockDataProvider'
@@ -17,6 +18,9 @@ import { ItemDialog } from './inventory/ItemDialog'
 import { ItemsTable } from './inventory/ItemsTable'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
+import { Marketplace } from './marketplace/Marketplace'
+
+const TABS = ['My vendors', 'Marketplace']
 
 const WEEKDAYS: Weekday[] = [
   'Monday',
@@ -41,9 +45,12 @@ function toUiVendor(v: ApiVendor): Vendor {
   }
 }
 
-export function Inventory() {
+// onOpenRestaurantDetails: opens Settings > Restaurant details, where the marketplace's address
+// is entered.
+export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails?: () => void } = {}) {
   const { items, vendors, saveItem, saveVendor } = useMockData()
   const { showToast } = useToast()
+  const [tab, setTab] = useState(TABS[0])
   const [apiVendors, setApiVendors] = useState<Vendor[] | null>(null)
   const [query, setQuery] = useState('')
   const [vendorId, setVendorId] = useState('all')
@@ -88,45 +95,55 @@ export function Inventory() {
         subtitle="Suppliers, pack sizes, prices, and delivery rules."
       />
 
-      {incomplete > 0 && (
-        <Alert
-          title={`${plural(incomplete, 'item')} ${incomplete === 1 ? 'is' : 'are'} missing purchasing details.`}
-          action={<Button size="sm" onClick={() => setIncompleteOnly(!showIncomplete)}>
-            {showIncomplete ? 'Show all items' : 'Show incomplete only'}
-          </Button>}
-        >
-          The forecast can't suggest orders for {incomplete === 1 ? 'it' : 'them'} yet.
-        </Alert>
-      )}
+      <div className="vendor-tabs">
+        <Segmented label="Vendors view" options={TABS} value={tab} onChange={setTab} />
+      </div>
 
-      <section className="card flush" aria-label="Vendor items">
-        <div className="filter-bar">
-          <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
-          <Select
-            className="w-200"
-            label="Vendor"
-            value={vendorId}
-            options={[{ value: 'all', label: 'All vendors' }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]}
-            onChange={setVendorId}
+      {tab === 'Marketplace' ? (
+        <Marketplace onOpenRestaurantDetails={onOpenRestaurantDetails} />
+      ) : (
+        <>
+          {incomplete > 0 && (
+            <Alert
+              title={`${plural(incomplete, 'item')} ${incomplete === 1 ? 'is' : 'are'} missing purchasing details.`}
+              action={<Button size="sm" onClick={() => setIncompleteOnly(!showIncomplete)}>
+                {showIncomplete ? 'Show all items' : 'Show incomplete only'}
+              </Button>}
+            >
+              The forecast can't suggest orders for {incomplete === 1 ? 'it' : 'them'} yet.
+            </Alert>
+          )}
+
+          <section className="card flush" aria-label="Vendor items">
+            <div className="filter-bar">
+              <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
+              <Select
+                className="w-200"
+                label="Vendor"
+                value={vendorId}
+                options={[{ value: 'all', label: 'All vendors' }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]}
+                onChange={setVendorId}
+              />
+              <Select className="w-200" label="Sort by" value={sort} options={SORT_OPTIONS} onChange={(s) => setSort(s as ItemSort)} />
+            </div>
+            {shown.length === 0 ? (
+              <p className="list-empty">
+                No items match your filters. <button type="button" className="link" onClick={clearFilters}>Clear filters</button>
+              </p>
+            ) : (
+              <ItemsTable items={shown} vendors={vendors} onEdit={setEditingItem} />
+            )}
+          </section>
+
+          <VendorsSection
+            vendors={displayVendors}
+            items={items}
+            onAdd={() => setEditingVendor(null)}
+            onEdit={setEditingVendor}
+            onImportCsv={setImportingVendor}
           />
-          <Select className="w-200" label="Sort by" value={sort} options={SORT_OPTIONS} onChange={(s) => setSort(s as ItemSort)} />
-        </div>
-        {shown.length === 0 ? (
-          <p className="list-empty">
-            No items match your filters. <button type="button" className="link" onClick={clearFilters}>Clear filters</button>
-          </p>
-        ) : (
-          <ItemsTable items={shown} vendors={vendors} onEdit={setEditingItem} />
-        )}
-      </section>
-
-      <VendorsSection
-        vendors={displayVendors}
-        items={items}
-        onAdd={() => setEditingVendor(null)}
-        onEdit={setEditingVendor}
-        onImportCsv={setImportingVendor}
-      />
+        </>
+      )}
 
       {editingItem && (
         <ItemDialog
