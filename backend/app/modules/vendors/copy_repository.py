@@ -1,12 +1,14 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Database queries for copying a marketplace vendor into a restaurant's vendors (#186).
+"""Database queries for vendors copied from the marketplace (#186): making the copy, and
+keeping copied items in step with marketplace prices.
 
 Kept apart from repository.py so that file stays under the 500-line limit. Every query is
 scoped to one restaurant. Nothing here commits: copy_service.py owns the transaction.
 """
 
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -128,3 +130,65 @@ def insert_copied_item(
         },
     ).scalar_one()
     return new_id
+
+
+def list_linked_items(
+    db: Session, restaurant_id: UUID, *, vendor_id: UUID | None
+) -> list[dict[str, Any]]:
+    """The restaurant's items copied from a marketplace product, with their vendor's name."""
+    rows = db.execute(
+        text("""
+            SELECT vi.id, vi.vendor_id, v.name AS vendor_name, vi.marketplace_product_id,
+                   vi.pack_description, vi.pack_size_base_unit, vi.price_per_pack,
+                   vi.marketplace_price_seen
+            FROM vendor_items vi
+            JOIN vendors v ON v.id = vi.vendor_id AND v.restaurant_id = vi.restaurant_id
+            WHERE vi.restaurant_id = :r
+              AND vi.marketplace_product_id IS NOT NULL
+              AND (CAST(:vendor_id AS UUID) IS NULL OR vi.vendor_id = :vendor_id)
+            ORDER BY v.name, vi.pack_description
+        """),
+        {"r": restaurant_id, "vendor_id": vendor_id},
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def take_marketplace_price(
+    db: Session,
+    restaurant_id: UUID,
+    item_id: UUID,
+    *,
+    pack_description: str,
+    pack_size_base_unit: Decimal,
+    price_per_pack: Decimal,
+) -> None:
+    """The item takes the marketplace pack and price, and that price becomes the one seen."""
+    db.execute(
+        text("""
+            UPDATE vendor_items
+            SET pack_description = :pack_description,
+                pack_size_base_unit = :pack_size_base_unit,
+                price_per_pack = :price_per_pack,
+                marketplace_price_seen = :price_per_pack,
+                updated_at = now()
+            WHERE restaurant_id = :r AND id = :id
+        """),
+        {
+            "r": restaurant_id,
+            "id": item_id,
+            "pack_description": pack_description,
+            "pack_size_base_unit": pack_size_base_unit,
+            "price_per_pack": price_per_pack,
+        },
+    )
+
+
+def mark_price_seen(db: Session, restaurant_id: UUID, item_id: UUID, price: Decimal) -> None:
+    """Remembers the marketplace price without changing the restaurant's own price."""
+    db.execute(
+        text("""
+            UPDATE vendor_items SET marketplace_price_seen = :price, updated_at = now()
+            WHERE restaurant_id = :r AND id = :id
+        """),
+        {"r": restaurant_id, "id": item_id, "price": price},
+    )

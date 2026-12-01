@@ -130,3 +130,14 @@ def search_reference_prices(
         {"country": country, "region": region, "contains": f"%{_escape_like(query)}%"},
     ).mappings()
     return [dict(row) for row in rows]
+
+
+def get_products(db: Session, product_ids: list[UUID]) -> dict[UUID, dict[str, Any]]:
+    """The products with these ids, by id. Ids that no longer exist are left out."""
+    if not product_ids:
+        return {}
+    statement = text(f"""
+        SELECT {_PRODUCT_COLS} FROM marketplace_products p WHERE p.id IN :product_ids
+    """).bindparams(bindparam("product_ids", expanding=True))
+    rows = db.execute(statement, {"product_ids": product_ids}).mappings()
+    return {row["id"]: dict(row) for row in rows}

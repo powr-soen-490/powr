@@ -64,7 +64,7 @@ BODY = {"products": [{"marketplace_product_id": str(uuid4()), "ingredient_id": s
             "Add your restaurant's address in Settings to see vendors near you.",
         ),
         (vendors_service.VendorConflictError("Already there."), 409, "Already there."),
-        (vendors_service.VendorStorageError(), 500, "Could not add the vendor. Try again."),
+        (vendors_service.VendorStorageError(), 500, "Could not save your vendors. Try again."),
         (service.MarketplaceStorageError(), 500, "Could not load the marketplace. Try again."),
     ],
 )

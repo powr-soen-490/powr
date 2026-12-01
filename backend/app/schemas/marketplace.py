@@ -94,3 +94,31 @@ class AddToMyVendorsResponse(BaseModel):
     added_items: list[VendorItem]
     # Chosen products that were already in the copy, so nothing was added for them
     already_added_product_ids: list[UUID]
+
+
+class PriceChangeResponse(BaseModel):
+    vendor_item_id: UUID
+    vendor_id: UUID
+    vendor_name: str
+    product_name: str
+    # The restaurant's item
+    pack_description: str
+    my_price_per_pack: Decimal
+    # The marketplace now
+    marketplace_pack_description: str
+    marketplace_pack_size_base_unit: Decimal
+    # The marketplace price when the item was copied or last reviewed
+    previous_marketplace_price: Decimal | None
+    marketplace_price_per_pack: Decimal
+    price_source: str
+    price_updated_at: datetime
+
+
+class ReviewPriceChangesPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    vendor_item_ids: list[UUID] = Field(min_length=1, max_length=500)
+
+
+class ReviewPriceChangesResponse(BaseModel):
+    updated_count: int
