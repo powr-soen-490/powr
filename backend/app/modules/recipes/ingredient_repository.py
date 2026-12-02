@@ -91,6 +91,19 @@ def get_ingredients(
     return {row.id: _ingredient(row) for row in rows}
 
 
+def find_by_names(db: Session, *, restaurant_id: UUID, names: Iterable[str]) -> list[Ingredient]:
+    """The active ingredients named like any of these names (any capitals)."""
+    rows = db.execute(
+        text(f"""{_SELECT_INGREDIENTS}
+              AND i.is_active
+              AND lower(i.name) = ANY(:names)
+            ORDER BY lower(i.name)
+        """),
+        {"restaurant_id": restaurant_id, "names": [n.strip().lower() for n in names]},
+    )
+    return [_ingredient(row) for row in rows]
+
+
 def find_by_name(db: Session, *, restaurant_id: UUID, name: str) -> Ingredient | None:
     """The ingredient with this name in any capitals (names are unique that way), active or not."""
     row = db.execute(

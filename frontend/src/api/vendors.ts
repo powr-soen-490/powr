@@ -1,6 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { readDetail, send } from './client'
+
 export interface ApiVendor {
   id: string
   restaurant_id: string
@@ -44,28 +46,20 @@ export function needsDetails(vendor: ApiVendor): boolean {
   )
 }
 
-async function failure(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { detail?: unknown } | null
-  return new Error(typeof body?.detail === 'string' ? body.detail : `${fallback} (${res.status})`)
+// Every call goes through client.ts, so VITE_API_URL and the network-error message apply here
+// too. A failed call throws the server's message, or `fallback (status)` when there is none.
+async function request<T>(method: string, path: string, body: unknown, fallback: string): Promise<T> {
+  const res = await send(method, path, body, (message) => new Error(message))
+  if (!res.ok) throw new Error((await readDetail(res)) ?? `${fallback} (${res.status})`)
+  return (await res.json()) as T
 }
 
-export async function updateVendor(id: string, vendor: VendorUpdate): Promise<ApiVendor> {
-  const res = await fetch(`/api/vendors/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(vendor),
-  })
-  if (!res.ok) throw await failure(res, 'Could not save the vendor')
-  return (await res.json()) as ApiVendor
+export function updateVendor(id: string, vendor: VendorUpdate): Promise<ApiVendor> {
+  return request('PUT', `/api/vendors/${encodeURIComponent(id)}`, vendor, 'Could not save the vendor')
 }
 
-export async function listVendorItems(vendorId: string): Promise<ApiVendorItem[]> {
-  const res = await fetch(`/api/vendors/${encodeURIComponent(vendorId)}/items`, {
-    credentials: 'include',
-  })
-  if (!res.ok) throw await failure(res, 'Could not load the vendor items')
-  return (await res.json()) as ApiVendorItem[]
+export function listVendorItems(vendorId: string): Promise<ApiVendorItem[]> {
+  return request('GET', `/api/vendors/${encodeURIComponent(vendorId)}/items`, undefined, 'Could not load the vendor items')
 }
 
 export interface RejectedCsvRow {
@@ -79,12 +73,8 @@ export interface CsvImportResponse {
   rejected_rows: RejectedCsvRow[]
 }
 
-export async function listVendors(): Promise<ApiVendor[]> {
-  const res = await fetch('/api/vendors', { credentials: 'include' })
-  if (!res.ok) {
-    throw new Error(`Failed to load vendors (${res.status})`)
-  }
-  return (await res.json()) as ApiVendor[]
+export function listVendors(): Promise<ApiVendor[]> {
+  return request('GET', '/api/vendors', undefined, 'Failed to load vendors')
 }
 
 export interface NewVendor {
@@ -92,19 +82,8 @@ export interface NewVendor {
   delivery_weekdays: number[] // 0 = Monday ... 6 = Sunday; at least one
 }
 
-export async function createVendor(vendor: NewVendor): Promise<ApiVendor> {
-  const res = await fetch('/api/vendors', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(vendor),
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null
-    const detail = typeof body?.detail === 'string' ? body.detail : null
-    throw new Error(detail ?? `Could not create the vendor (${res.status})`)
-  }
-  return (await res.json()) as ApiVendor
+export function createVendor(vendor: NewVendor): Promise<ApiVendor> {
+  return request('POST', '/api/vendors', vendor, 'Could not create the vendor')
 }
 
 export async function importVendorItemsCsv(
@@ -113,15 +92,10 @@ export async function importVendorItemsCsv(
 ): Promise<CsvImportResponse> {
   const csv_content = await file.text()
 
-  const res = await fetch(`/api/vendors/${encodeURIComponent(vendorId)}/items/import-csv`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ csv_content }),
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { detail?: string } | null
-    throw new Error(body?.detail ?? `Import failed (${res.status})`)
-  }
-  return (await res.json()) as CsvImportResponse
+  return request(
+    'POST',
+    `/api/vendors/${encodeURIComponent(vendorId)}/items/import-csv`,
+    { csv_content },
+    'Import failed',
+  )
 }

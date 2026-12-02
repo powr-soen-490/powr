@@ -17,17 +17,25 @@
 --   with a stated weight or count are used, so a price per kg or per each can be worked out.
 -- * Google Places is NOT used: its terms only allow storing place IDs, not names or phones.
 --
--- HOW DATES WORK (so the demo never goes stale by itself)
--- * Sample product prices are dated relative to when this script runs (days_ago), so they
---   always look fresh. One product (Biscayne's rice) is 45 days old on purpose, to show the
---   "stale" label (prices older than 30 days).
+-- HOW DATES WORK
+-- * A sample product's price is dated days_ago days before the script FIRST adds it, or
+--   before the run that changes its price or pack. Runs that change nothing leave every row
+--   and date alone, so "Updated <date>" is when the price really changed. One product
+--   (Biscayne's rice) is 45 days old on purpose, to show the "stale" label (prices older
+--   than 30 days). On a long-lived database (staging) the others go stale after 30 days
+--   without a change too, as a real catalog would; changing a price here refreshes its date.
 -- * Reference prices keep their real report date, so they do become stale over time. That is
 --   correct: refresh them from the USDA reports (see the steps below).
 --
 -- HOW TO CHANGE IT
 -- * This script runs on every backend start, like every script in db/. Rows are matched by
 --   slug (vendors, reference prices) or by vendor + sku (products) and updated in place, so
---   editing a value here and restarting changes it everywhere.
+--   editing a value here and restarting changes it everywhere. Rows that did not change are
+--   not written.
+-- * It runs in every environment on purpose: until real vendors join (spike #185), this
+--   curated catalog IS the marketplace, and the capstone demo runs on staging. Every sample
+--   row is labelled "Sample data" for users. Before a production launch with real vendors,
+--   gate or remove the sample vendors.
 -- * Changing a product's price makes restaurants that copied it see "marketplace price
 --   changed" (vendor_items.marketplace_price_seen), which is how that feature is demoed.
 -- * Removing a row here does NOT delete it from existing databases; delete it explicitly.
@@ -76,7 +84,17 @@ ON CONFLICT (slug) DO UPDATE SET
     delivery_postal_prefixes = EXCLUDED.delivery_postal_prefixes,
     delivery_weekdays = EXCLUDED.delivery_weekdays,
     order_minimum_amount = EXCLUDED.order_minimum_amount,
-    updated_at = now();
+    updated_at = now()
+-- Only rows whose values changed are written, so updated_at shows real changes
+WHERE (marketplace_vendors.name, marketplace_vendors.description,
+       marketplace_vendors.contact_email, marketplace_vendors.contact_phone,
+       marketplace_vendors.city, marketplace_vendors.region, marketplace_vendors.country,
+       marketplace_vendors.delivery_postal_prefixes, marketplace_vendors.delivery_weekdays,
+       marketplace_vendors.order_minimum_amount)
+    IS DISTINCT FROM
+      (EXCLUDED.name, EXCLUDED.description, EXCLUDED.contact_email, EXCLUDED.contact_phone,
+       EXCLUDED.city, EXCLUDED.region, EXCLUDED.country, EXCLUDED.delivery_postal_prefixes,
+       EXCLUDED.delivery_weekdays, EXCLUDED.order_minimum_amount);
 
 -- 2. Products (sample data). pack_size is in the base unit of the kind: g, ml or each.
 INSERT INTO marketplace_products (
@@ -191,8 +209,24 @@ ON CONFLICT (marketplace_vendor_id, sku) DO UPDATE SET
     pack_size_base_unit = EXCLUDED.pack_size_base_unit,
     price_per_pack = EXCLUDED.price_per_pack,
     price_source = EXCLUDED.price_source,
-    price_updated_at = EXCLUDED.price_updated_at,
-    updated_at = now();
+    -- The price date moves only when the price or the pack changes, so "Updated <date>"
+    -- is when the price really changed, not when the backend last started
+    price_updated_at = CASE
+        WHEN (marketplace_products.price_per_pack, marketplace_products.pack_size_base_unit)
+             IS DISTINCT FROM (EXCLUDED.price_per_pack, EXCLUDED.pack_size_base_unit)
+        THEN EXCLUDED.price_updated_at
+        ELSE marketplace_products.price_updated_at
+    END,
+    updated_at = now()
+-- Only rows whose values changed are written
+WHERE (marketplace_products.ingredient_name, marketplace_products.product_name,
+       marketplace_products.kind, marketplace_products.pack_description,
+       marketplace_products.pack_size_base_unit, marketplace_products.price_per_pack,
+       marketplace_products.price_source)
+    IS DISTINCT FROM
+      (EXCLUDED.ingredient_name, EXCLUDED.product_name, EXCLUDED.kind,
+       EXCLUDED.pack_description, EXCLUDED.pack_size_base_unit, EXCLUDED.price_per_pack,
+       EXCLUDED.price_source);
 
 -- 3. Reference prices: REAL USDA AMS Market News prices, Miami Terminal Market, 2026-12-01.
 -- Shown to restaurants in Florida. Low and high are USDA's price range for one pack.
@@ -246,4 +280,16 @@ ON CONFLICT (slug) DO UPDATE SET
     country = EXCLUDED.country,
     source = EXCLUDED.source,
     reported_on = EXCLUDED.reported_on,
-    updated_at = now();
+    updated_at = now()
+-- Only rows whose values changed are written
+WHERE (marketplace_reference_prices.ingredient_name, marketplace_reference_prices.description,
+       marketplace_reference_prices.kind, marketplace_reference_prices.pack_description,
+       marketplace_reference_prices.pack_size_base_unit, marketplace_reference_prices.price_low,
+       marketplace_reference_prices.price_high, marketplace_reference_prices.market_name,
+       marketplace_reference_prices.region, marketplace_reference_prices.country,
+       marketplace_reference_prices.source, marketplace_reference_prices.reported_on)
+    IS DISTINCT FROM
+      (EXCLUDED.ingredient_name, EXCLUDED.description, EXCLUDED.kind, EXCLUDED.pack_description,
+       EXCLUDED.pack_size_base_unit, EXCLUDED.price_low, EXCLUDED.price_high,
+       EXCLUDED.market_name, EXCLUDED.region, EXCLUDED.country, EXCLUDED.source,
+       EXCLUDED.reported_on);

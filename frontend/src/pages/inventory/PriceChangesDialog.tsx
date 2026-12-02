@@ -3,7 +3,8 @@
 
 // Reviews the marketplace price changes of one vendor's items (issue #186). Update takes the
 // marketplace pack and price; Dismiss keeps Marco's own price. Either way the change goes away
-// until the marketplace price changes again. Nothing changes without Marco choosing it.
+// until the marketplace price or pack changes again. Nothing changes without Marco choosing it.
+// Packs can differ, so each price also shows per kg, L or each.
 
 import { useState } from 'react'
 import { Button } from '../../components/Button'
@@ -14,7 +15,7 @@ import {
   updatePrices,
   type PriceChange,
 } from '../../api/marketplace'
-import { formatDate, formatMoney } from '../marketplace/format'
+import { formatDate, formatMoney, formatPerUnit } from '../marketplace/format'
 
 type Action = 'update' | 'dismiss'
 
@@ -44,17 +45,22 @@ function Change({ change, busy, onReview }: {
           <strong className="secondary">{formatMoney(change.marketplace_price_per_pack)}</strong>
           {' '}for {change.marketplace_pack_description}
           {packChanged && ` (was ${change.pack_description})`}
+          {' '}= <strong>{formatPerUnit(change.marketplace_price_per_pack, change.marketplace_pack_size_base_unit, change.kind)}</strong>
         </div>
         <div className="caption">
-          Your price: {formatMoney(change.my_price_per_pack)} · {change.price_source}, updated {formatDate(change.price_updated_at)}
+          Your price: {formatMoney(change.my_price_per_pack)} for {change.pack_description}
+          {/* Your pack is measured like your ingredient, which matches the product unless Update is refused */}
+          {change.can_update && <> = <strong>{formatPerUnit(change.my_price_per_pack, change.my_pack_size_base_unit, change.kind)}</strong></>}
+          {' '}· {change.price_source}, updated {formatDate(change.price_updated_at)}
         </div>
+        {change.update_refused_reason && <div className="field-error">{change.update_refused_reason}</div>}
       </div>
       <div className="field-row">
         <Button size="sm" disabled={busy} onClick={() => onReview('dismiss', [change.vendor_item_id])}
           aria-label={`Keep my price for ${change.product_name}`}>
           Keep my price
         </Button>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => onReview('update', [change.vendor_item_id])}
+        <Button size="sm" variant="primary" disabled={busy || !change.can_update} onClick={() => onReview('update', [change.vendor_item_id])}
           aria-label={`Update ${change.product_name}`}>
           Update
         </Button>
@@ -87,6 +93,8 @@ export function PriceChangesDialog({ vendorName, changes, onReviewed, onClose }:
   }
 
   const all = changes.map((c) => c.vendor_item_id)
+  // Update all skips products now sold another way than their ingredient; those can only be kept
+  const updatable = changes.filter((c) => c.can_update).map((c) => c.vendor_item_id)
   return (
     <Dialog
       open
@@ -96,12 +104,12 @@ export function PriceChangesDialog({ vendorName, changes, onReviewed, onClose }:
       actions={<>
         <Button onClick={onClose}>Close</Button>
         <Button disabled={busy || all.length === 0} onClick={() => void review('dismiss', all)}>Keep all my prices</Button>
-        <Button variant="primary" disabled={busy || all.length === 0} onClick={() => void review('update', all)}>Update all</Button>
+        <Button variant="primary" disabled={busy || updatable.length === 0} onClick={() => void review('update', updatable)}>Update all</Button>
       </>}
     >
       <p className="add-intro">
         Update to use the marketplace pack and price, or keep your own price (for example one you
-        agreed with the vendor). You will see a product here again only if its price changes again.
+        agreed with the vendor). You will see a product here again only if its price or pack changes again.
       </p>
       {error && <div className="field-error" role="alert">{error}</div>}
       <ul className="add-products price-changes">

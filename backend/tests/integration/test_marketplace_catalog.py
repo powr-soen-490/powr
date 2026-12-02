@@ -7,8 +7,10 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.core.database import migrate_up
+from app.modules.marketplace import repository
 from tests.integration.helpers import add_restaurant
 
 STALE_AFTER_DAYS = 30
@@ -144,3 +146,39 @@ def test_copies_survive_when_the_marketplace_entry_is_removed(migrated: Connecti
         migrated, "SELECT marketplace_vendor_id FROM vendors WHERE restaurant_id = :r", r=mykonos
     )
     assert link is None
+
+
+def test_a_cut_search_keeps_the_cheapest_prices(
+    migrated: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The database orders before LIMIT, so a search with many matches never drops the cheapest
+    quote of a kind (kg, L, each), and the cheapest of every kind comes first."""
+    db = Session(bind=migrated)
+    area = {"country": "US", "postal_code": "33431"}
+    monkeypatch.setattr(repository, "SEARCH_LIMIT", 1)
+    [feta] = repository.search_products(db, **area, query="feta")
+    assert feta["vendor_name"] == "Biscayne Kitchen Supply"  # $11.50/kg, not any feta
+    [tomato] = repository.search_reference_prices(db, country="US", region="FL", query="tomato")
+    assert tomato["price_low"] == Decimal("35.00")  # Roma, $3.09/kg, the lower of the two
+
+    monkeypatch.setattr(repository, "SEARCH_LIMIT", 3)
+    rows = repository.search_products(db, **area, query="")
+    assert {row["kind"] for row in rows} == {"mass", "volume", "count"}
+
+
+def test_restarting_without_changes_keeps_the_dates(migrated_engine: Engine) -> None:
+    """A restart that changes nothing writes nothing, so "Updated <date>" stays real; a
+    changed price gets a new date."""
+    week = "now() - interval '7 days'"
+    with migrated_engine.begin() as db:
+        db.execute(
+            text(f"UPDATE marketplace_products SET price_updated_at = {week}, updated_at = {week}")
+        )
+        db.execute(text("UPDATE marketplace_products SET price_per_pack = 1 WHERE sku = 'pita-24'"))
+    migrate_up(migrated_engine)
+    with migrated_engine.connect() as db:
+        recent = "count(*) FILTER (WHERE updated_at > now() - interval '1 day')"
+        assert scalar(db, f"SELECT {recent} FROM marketplace_products") == 1  # only the pita
+        unchanged = "SELECT price_updated_at < now() - interval '6 days' FROM marketplace_products"
+        assert scalar(db, f"{unchanged} WHERE sku = 'feta-2kg'") is True
+        assert scalar(db, f"{unchanged} WHERE sku = 'pita-24'") is False

@@ -179,6 +179,8 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .address-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
 .address-form .address-wide, .address-actions { grid-column: 1 / -1; }
 .address-actions { display: flex; justify-content: flex-end; }
+.address-load-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12); }
+.address-load-error p { margin: 0; }
 @media (max-width: 640px) {
   .address-form { grid-template-columns: 1fr; }
 }

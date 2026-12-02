@@ -13,6 +13,16 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 SEARCH_LIMIT = 100
+# Orders a search before LIMIT cuts it, so the cheapest prices are the ones kept: the cheapest
+# per base unit of each kind first, then the second cheapest of each kind, and so on. Kinds
+# (kg, L, each) cannot be compared by price, so ranking within each kind keeps one busy kind
+# from pushing the others out.
+_PRODUCTS_CHEAPEST_FIRST = """
+    ORDER BY row_number() OVER (
+        PARTITION BY p.kind ORDER BY p.price_per_pack / p.pack_size_base_unit
+    ), p.kind"""
+_REFERENCES_CHEAPEST_FIRST = """
+    ORDER BY row_number() OVER (PARTITION BY kind ORDER BY price_low / pack_size_base_unit), kind"""
 
 # A vendor delivers to a postal code when the code starts with one of its prefixes.
 # Spaces are ignored, so the prefix H3A matches the Canadian code "H3A 0G4".
@@ -102,6 +112,7 @@ def search_products(
             JOIN marketplace_vendors v ON v.id = p.marketplace_vendor_id
             WHERE {_DELIVERS_TO}
               AND (p.ingredient_name ILIKE :contains OR p.product_name ILIKE :contains)
+            {_PRODUCTS_CHEAPEST_FIRST}
             LIMIT {SEARCH_LIMIT}
         """),
         {
@@ -125,6 +136,7 @@ def search_reference_prices(
             WHERE country = :country
               AND region = :region
               AND (ingredient_name ILIKE :contains OR description ILIKE :contains)
+            {_REFERENCES_CHEAPEST_FIRST}
             LIMIT {SEARCH_LIMIT}
         """),
         {"country": country, "region": region, "contains": f"%{_escape_like(query)}%"},

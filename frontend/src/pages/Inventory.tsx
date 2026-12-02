@@ -20,6 +20,7 @@ import { PriceChangesDialog } from './inventory/PriceChangesDialog'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
 import { VendorSummary } from './inventory/VendorSummary'
+import { formatMinimum } from './marketplace/format'
 import { Marketplace } from './marketplace/Marketplace'
 import './Inventory.css'
 
@@ -45,7 +46,8 @@ function toUiVendor(v: ApiVendor): Vendor {
     location: '',
     orderByDay: firstDay !== undefined ? (WEEKDAYS[firstDay] ?? null) : null,
     notes: [
-      v.order_minimum_amount !== null && `$${v.order_minimum_amount} minimum`,
+      // "$1,500.00 minimum", written like on the marketplace cards
+      v.order_minimum_amount !== null && formatMinimum(v.order_minimum_amount),
       v.order_cutoff_time && `Cutoff ${v.order_cutoff_time}`,
     ].filter(Boolean).join(' · '),
     fromMarketplace: v.source === 'marketplace',

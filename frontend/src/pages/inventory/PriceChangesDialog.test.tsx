@@ -33,7 +33,9 @@ function change(id: string, product: string, changes: Partial<PriceChange> = {})
     vendor_id: aegean.id,
     vendor_name: aegean.name,
     product_name: product,
+    kind: 'mass',
     pack_description: '2 kg tub',
+    my_pack_size_base_unit: '2000',
     my_price_per_pack: '27.80',
     marketplace_pack_description: '2 kg tub',
     marketplace_pack_size_base_unit: '2000',
@@ -41,13 +43,18 @@ function change(id: string, product: string, changes: Partial<PriceChange> = {})
     marketplace_price_per_pack: '30.00',
     price_source: 'Sample data',
     price_updated_at: '2026-11-30T12:00:00Z',
+    can_update: true,
+    update_refused_reason: null,
     ...changes,
   }
 }
 
 const feta = change('item-feta', 'Greek PDO feta')
 const pita = change('item-pita', 'Greek-style pita', {
+  kind: 'count',
   pack_description: 'Pack of 24',
+  my_pack_size_base_unit: '24',
+  marketplace_pack_size_base_unit: '30',
   marketplace_pack_description: 'Pack of 30',
   my_price_per_pack: '8.40',
   previous_marketplace_price: '8.40',
@@ -88,8 +95,26 @@ describe('PriceChangesDialog', () => {
     serve({})
     render(<PriceChangesDialog vendorName={aegean.name} changes={[feta, pita]} onReviewed={vi.fn()} onClose={vi.fn()} />)
     const row = screen.getByText('Greek-style pita').closest('li')!
-    expect(row.textContent).toContain('Marketplace price went from $8.40 to $10.20 for Pack of 30 (was Pack of 24)')
-    expect(row.textContent).toContain('Your price: $8.40')
+    expect(row.textContent).toContain('Marketplace price went from $8.40 to $10.20 for Pack of 30 (was Pack of 24) = $0.34 / each')
+    // Packs differ, so the price per each is what compares them: $8.40 / 24 = $0.35
+    expect(row.textContent).toContain('Your price: $8.40 for Pack of 24 = $0.35 / each')
+    const fetaRow = screen.getByText('Greek PDO feta').closest('li')!
+    expect(fetaRow.textContent).toContain('= $15.00 / kg')
+    expect(fetaRow.textContent).toContain('= $13.90 / kg')
+  })
+
+  it('only keeps the price of a product now sold another way', async () => {
+    serve({ [UPDATE]: () => json({ updated_count: 1 }) })
+    const reason = 'Greek PDO feta is now sold by count, but your ingredient is measured by weight. Keep your price instead.'
+    const byCount = change('item-feta', 'Greek PDO feta', {
+      kind: 'count', marketplace_pack_size_base_unit: '12', can_update: false, update_refused_reason: reason,
+    })
+    render(<PriceChangesDialog vendorName={aegean.name} changes={[byCount, pita]} onReviewed={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText(reason)).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Update Greek PDO feta' }).hasAttribute('disabled')).toBe(true)
+    // Update all leaves it out
+    fireEvent.click(screen.getByRole('button', { name: 'Update all' }))
+    await vi.waitFor(() => expect(sent(UPDATE)).toEqual([{ vendor_item_ids: ['item-pita'] }]))
   })
 
   it('updates one item, or keeps my price for it', async () => {

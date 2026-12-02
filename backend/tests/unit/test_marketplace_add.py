@@ -3,11 +3,14 @@
 """Add to my vendors: request checks and error responses (issue #186), without a database."""
 
 from collections.abc import Iterator
+from typing import cast
 from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.database import get_db
@@ -43,6 +46,29 @@ def test_several_products_may_each_ask_for_a_new_ingredient() -> None:
     add_service._check_choices(choices)
 
 
+def test_a_new_ingredient_added_twice_at_once_asks_to_try_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeDb:
+        rolled_back = False
+
+        def rollback(self) -> None:
+            self.rolled_back = True
+
+    def clash(*_a: object) -> None:
+        raise IntegrityError("INSERT", {}, Exception("uq_ingredients_name"))
+
+    monkeypatch.setattr(add_service, "restaurant_area", lambda *_a: None)
+    monkeypatch.setattr(add_service, "_build_copy", clash)
+    db = FakeDb()
+    session = cast(Session, db)
+    with pytest.raises(add_service.AddConflictError, match="Try again"):
+        add_service.add_to_my_vendors(
+            session, OWNER.restaurant_id, uuid4(), [ProductChoice(uuid4(), None)]
+        )
+    assert db.rolled_back
+
+
 @pytest.fixture
 def client(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setattr("app.core.feature_flags.is_feature_enabled", lambda _flag, _settings: True)
@@ -70,6 +96,7 @@ BODY = {"products": [{"marketplace_product_id": str(uuid4()), "ingredient_id": s
             "Add your restaurant's address in Settings to see vendors near you.",
         ),
         (vendors_service.VendorConflictError("Already there."), 409, "Already there."),
+        (add_service.AddConflictError("Try again."), 409, "Try again."),
         (vendors_service.VendorStorageError(), 500, "Could not save your vendors. Try again."),
         (service.MarketplaceStorageError(), 500, "Could not load the marketplace. Try again."),
     ],

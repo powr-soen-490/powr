@@ -58,9 +58,13 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
   const { showToast } = useToast()
   const [vendors, setVendors] = useState<MarketplaceVendor[] | null>(null)
   const [addressMissing, setAddressMissing] = useState(false)
+  // The vendors' error and the search's error are kept apart, so each clears on its own retry
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<{ query: string; rows: PriceComparison[] } | null>(null)
+  // rows is null when the search for that query failed; error then says why
+  const [results, setResults] = useState<
+    { query: string; rows: PriceComparison[] | null; error?: string } | null
+  >(null)
   const [sort, setSort] = useState<ComparisonSort>('price-asc')
   const [adding, setAdding] = useState<{ vendor: MarketplaceVendor; productId?: string } | null>(null)
   // Bumped after an add, so the vendors and the comparison show the new "In my vendors"
@@ -69,7 +73,9 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
   const loadVendors = useCallback((isCancelled: () => boolean) => {
     listMarketplaceVendors()
       .then((found) => {
-        if (!isCancelled()) setVendors(found)
+        if (isCancelled()) return
+        setVendors(found)
+        setError(null) // a later reload that works clears an earlier failure
       })
       .catch((err: unknown) => {
         if (isCancelled()) return
@@ -93,13 +99,10 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
     const timer = setTimeout(() => {
       comparePrices(search)
         .then((rows) => {
-          if (!cancelled) {
-            setResults({ query: search, rows })
-            setError(null)
-          }
+          if (!cancelled) setResults({ query: search, rows })
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(errorMessage(err))
+          if (!cancelled) setResults({ query: search, rows: null, error: errorMessage(err) })
         })
     }, SEARCH_DELAY_MS)
     return () => {
@@ -110,7 +113,8 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
 
   if (addressMissing) return <AddressNeeded onOpenRestaurantDetails={onOpenRestaurantDetails} />
 
-  const shownResults = search && results?.query === search ? results.rows : null
+  // undefined while this query is still being compared
+  const shown = search && results?.query === search ? results : undefined
 
   function addButton(vendor: MarketplaceVendor, productId?: string) {
     const label = productId
@@ -156,12 +160,16 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
           )}
         </div>
         {search ? (
-          shownResults === null ? (
+          shown === undefined ? (
             <p className="list-empty" role="status">Comparing prices…</p>
-          ) : shownResults.length === 0 ? (
+          ) : shown.rows === null ? (
+            <p className="list-empty" role="alert">
+              Couldn't compare prices for “{search}”. {shown.error}
+            </p>
+          ) : shown.rows.length === 0 ? (
             <p className="list-empty">No vendor near you sells “{search}”. Try another ingredient.</p>
           ) : (
-            <PriceComparisonTable rows={sortComparisons(shownResults, sort)} action={rowAction} />
+            <PriceComparisonTable rows={sortComparisons(shown.rows, sort)} action={rowAction} />
           )
         ) : (
           <div className="marketplace-browse">

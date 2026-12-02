@@ -198,3 +198,49 @@ def test_only_pending_changes_of_my_restaurant_can_be_reviewed(
     stolen = other.post(f"{CHANGES}/update", json={"vendor_item_ids": [item_id]})
     assert stolen.status_code == 404
     assert Decimal(my_item(owner, added["vendor"]["id"])["price_per_pack"]) == Decimal("27.80")
+
+
+def test_a_new_pack_at_the_same_price_is_a_change_until_reviewed(
+    owner: TestClient, set_marketplace: Callable[..., None]
+) -> None:
+    # 2 kg became 1 kg for the same $27.80: twice the price per kg
+    added = add(owner, "Aegean Imports Wholesale", "Feta")
+    item_id = added["added_items"][0]["id"]
+    set_marketplace(
+        "feta-2kg", "aegean-imports", pack_description="1 kg tub", pack_size_base_unit=1000
+    )
+    (change,) = owner.get(CHANGES).json()
+    assert (change["kind"], change["can_update"], change["update_refused_reason"]) == (
+        "mass",
+        True,
+        None,
+    )
+    assert Decimal(change["my_pack_size_base_unit"]) == Decimal(2000)
+    assert Decimal(change["marketplace_pack_size_base_unit"]) == Decimal(1000)
+    # Keeping my price also remembers the new pack, so the change does not come back
+    owner.post(f"{CHANGES}/dismiss", json={"vendor_item_ids": [item_id]})
+    assert owner.get(CHANGES).json() == []
+
+
+def test_update_is_refused_when_the_product_is_now_sold_by_count(
+    owner: TestClient, set_marketplace: Callable[..., None]
+) -> None:
+    added = add(owner, "Aegean Imports Wholesale", "Feta")
+    item_id = added["added_items"][0]["id"]
+    set_marketplace(
+        "feta-2kg",
+        "aegean-imports",
+        kind="count",
+        pack_description="Case of 12",
+        pack_size_base_unit=12,
+    )
+    (change,) = owner.get(CHANGES).json()
+    assert change["can_update"] is False
+    response = owner.post(f"{CHANGES}/update", json={"vendor_item_ids": [item_id]})
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Greek PDO feta, barrel-aged is now sold by count, but your ingredient is measured by "
+        "weight. Keep your price instead."
+    )
+    # Nothing changed: the weighed item keeps its 2 kg pack
+    assert Decimal(my_item(owner, added["vendor"]["id"])["pack_size_base_unit"]) == Decimal(2000)

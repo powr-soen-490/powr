@@ -28,6 +28,7 @@ from app.schemas.marketplace import (
     ReviewPriceChangesPayload,
     ReviewPriceChangesResponse,
 )
+from app.schemas.recipes import IngredientResponse
 
 logger = logging.getLogger(__name__)
 
@@ -52,9 +53,9 @@ def _raise_http_error(exc: service.MarketplaceError | vendors_service.VendorErro
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=NOT_IN_AREA_ERROR) from exc
     if isinstance(exc, price_service.PriceChangeNotFoundError):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=CHANGE_GONE_ERROR) from exc
-    if isinstance(exc, add_service.InvalidAddError):
+    if isinstance(exc, add_service.InvalidAddError | price_service.PriceUpdateNotAllowedError):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-    if isinstance(exc, vendors_service.VendorConflictError):
+    if isinstance(exc, add_service.AddConflictError | vendors_service.VendorConflictError):
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if isinstance(exc, vendors_service.VendorError):
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=SAVE_ERROR) from exc
@@ -86,6 +87,21 @@ def compare_prices(
     except service.MarketplaceError as exc:
         _raise_http_error(exc)
     return [PriceComparisonResponse.model_validate(asdict(r)) for r in rows]
+
+
+@router.get(
+    "/vendors/{marketplace_vendor_id}/my-ingredients", response_model=list[IngredientResponse]
+)
+def matching_ingredients(
+    marketplace_vendor_id: UUID, user: CurrentUserDep, db: DbSession
+) -> list[IngredientResponse]:
+    """The restaurant's active ingredients named like one of the vendor's products (any
+    capitals), for the Add dialog to choose them."""
+    try:
+        found = add_service.matching_ingredients(db, user.restaurant_id, marketplace_vendor_id)
+    except service.MarketplaceError as exc:
+        _raise_http_error(exc)
+    return [IngredientResponse(**asdict(i), unit_cost=i.unit_cost) for i in found]
 
 
 @router.post("/vendors/{marketplace_vendor_id}/add", response_model=AddToMyVendorsResponse)

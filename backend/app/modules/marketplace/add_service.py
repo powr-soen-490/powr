@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.modules.marketplace import repository
@@ -39,6 +39,11 @@ class MarketplaceVendorNotFoundError(MarketplaceError):
 
 class InvalidAddError(MarketplaceError):
     """The chosen products cannot be added as asked. The message is written for the user."""
+
+
+class AddConflictError(MarketplaceError):
+    """Something the add needed was changed at the same moment (e.g. the same new ingredient
+    was added twice at once). Trying again works. The message is written for the user."""
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,12 @@ def _copied_item(
     db: Session, restaurant_id: UUID, product: dict[str, Any], ingredient_id: UUID | None
 ) -> copy_service.CopiedItem:
     ingredient = _ingredient_for(db, restaurant_id, product, ingredient_id)
+    if not ingredient.is_active:
+        # Never link a product to an archived ingredient without the restaurant noticing
+        raise InvalidAddError(
+            f"Your ingredient {ingredient.name} is archived. Restore it first, or choose "
+            "another ingredient."
+        )
     if ingredient.kind != product["kind"]:
         raise InvalidAddError(
             f"{product['product_name']} is sold by {KIND_WORDS[product['kind']]}, but "
@@ -147,8 +158,28 @@ def add_to_my_vendors(
     except MarketplaceError:
         db.rollback()  # drops any new ingredient added so far
         raise
+    except IntegrityError as exc:
+        # The same new ingredient was added at the same moment, by another tab or person
+        db.rollback()
+        raise AddConflictError("One of these ingredients was just added. Try again.") from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise MarketplaceStorageError from exc
     # Commits the new ingredients with the copy, or rolls both back
     return copy_service.copy_from_marketplace(db, restaurant_id, copy)
+
+
+def matching_ingredients(
+    db: Session, restaurant_id: UUID, marketplace_vendor_id: UUID
+) -> list[ingredient_service.Ingredient]:
+    """The restaurant's active ingredients named like one of the vendor's products, so the Add
+    dialog can choose them in one request instead of one search per product."""
+    try:
+        names = {
+            p["ingredient_name"] for p in repository.list_products_of(db, [marketplace_vendor_id])
+        }
+        return ingredient_service.find_by_names(
+            db, restaurant_id=restaurant_id, names=sorted(names)
+        )
+    except SQLAlchemyError as exc:
+        raise MarketplaceStorageError from exc

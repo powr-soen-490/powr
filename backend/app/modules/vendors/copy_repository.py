@@ -16,8 +16,11 @@ from sqlalchemy.orm import Session
 
 
 def find_copy(db: Session, restaurant_id: UUID, marketplace_vendor_id: UUID) -> UUID | None:
-    """The restaurant's own copy of a marketplace vendor, locked until the transaction ends so
-    two adds of the same vendor at once cannot both create it."""
+    """The restaurant's own copy of a marketplace vendor. When it exists, FOR UPDATE locks it
+    until the transaction ends, so two adds filling the same copy take turns. When it does not
+    exist yet there is nothing to lock: two adds at once may both try to create it, and the
+    unique index uq_vendors_marketplace_vendor refuses the second (copy_service turns that
+    into a 409 "Try again")."""
     found: UUID | None = db.execute(
         text("""
             SELECT id FROM vendors
@@ -102,19 +105,20 @@ def insert_copied_item(
     price_per_pack: Decimal,
     is_preferred: bool,
 ) -> UUID:
-    """The marketplace price is also kept as marketplace_price_seen, so a later change of the
-    marketplace price can be noticed without nagging about a price the restaurant set."""
+    """The marketplace price and pack are also kept as marketplace_price_seen and
+    marketplace_pack_seen, so a later change can be noticed without nagging about a price the
+    restaurant set."""
     new_id: UUID = db.execute(
         text("""
             INSERT INTO vendor_items (
                 restaurant_id, vendor_id, ingredient_id, pack_description,
                 pack_size_base_unit, price_per_pack, is_preferred,
-                marketplace_product_id, marketplace_price_seen
+                marketplace_product_id, marketplace_price_seen, marketplace_pack_seen
             )
             VALUES (
                 :restaurant_id, :vendor_id, :ingredient_id, :pack_description,
                 :pack_size_base_unit, :price_per_pack, :is_preferred,
-                :marketplace_product_id, :price_per_pack
+                :marketplace_product_id, :price_per_pack, :pack_size_base_unit
             )
             RETURNING id
         """),
@@ -138,9 +142,9 @@ def list_linked_items(
     """The restaurant's items copied from a marketplace product, with their vendor's name."""
     rows = db.execute(
         text("""
-            SELECT vi.id, vi.vendor_id, v.name AS vendor_name, vi.marketplace_product_id,
-                   vi.pack_description, vi.pack_size_base_unit, vi.price_per_pack,
-                   vi.marketplace_price_seen
+            SELECT vi.id, vi.vendor_id, v.name AS vendor_name, vi.ingredient_id,
+                   vi.marketplace_product_id, vi.pack_description, vi.pack_size_base_unit,
+                   vi.price_per_pack, vi.marketplace_price_seen, vi.marketplace_pack_seen
             FROM vendor_items vi
             JOIN vendors v ON v.id = vi.vendor_id AND v.restaurant_id = vi.restaurant_id
             WHERE vi.restaurant_id = :r
@@ -162,7 +166,7 @@ def take_marketplace_price(
     pack_size_base_unit: Decimal,
     price_per_pack: Decimal,
 ) -> None:
-    """The item takes the marketplace pack and price, and that price becomes the one seen."""
+    """The item takes the marketplace pack and price, and they become the ones seen."""
     db.execute(
         text("""
             UPDATE vendor_items
@@ -170,6 +174,7 @@ def take_marketplace_price(
                 pack_size_base_unit = :pack_size_base_unit,
                 price_per_pack = :price_per_pack,
                 marketplace_price_seen = :price_per_pack,
+                marketplace_pack_seen = :pack_size_base_unit,
                 updated_at = now()
             WHERE restaurant_id = :r AND id = :id
         """),
@@ -183,12 +188,16 @@ def take_marketplace_price(
     )
 
 
-def mark_price_seen(db: Session, restaurant_id: UUID, item_id: UUID, price: Decimal) -> None:
-    """Remembers the marketplace price without changing the restaurant's own price."""
+def mark_price_seen(
+    db: Session, restaurant_id: UUID, item_id: UUID, *, price: Decimal, pack_size: Decimal
+) -> None:
+    """Remembers the marketplace price and pack without changing the restaurant's own."""
     db.execute(
         text("""
-            UPDATE vendor_items SET marketplace_price_seen = :price, updated_at = now()
+            UPDATE vendor_items
+            SET marketplace_price_seen = :price, marketplace_pack_seen = :pack_size,
+                updated_at = now()
             WHERE restaurant_id = :r AND id = :id
         """),
-        {"r": restaurant_id, "id": item_id, "price": price},
+        {"r": restaurant_id, "id": item_id, "price": price, "pack_size": pack_size},
     )

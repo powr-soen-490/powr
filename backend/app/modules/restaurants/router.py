@@ -8,7 +8,7 @@ from typing import Annotated, NoReturn
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import CurrentUserDep
+from app.core.auth import CurrentUserDep, OwnerDep
 from app.core.database import get_db
 from app.modules.restaurants import service
 from app.modules.restaurants.regions import COUNTRIES
@@ -65,10 +65,10 @@ def get_restaurant(user: CurrentUserDep, db: DbSession) -> RestaurantResponse:
 
 
 @router.put("/address", response_model=RestaurantResponse)
-def update_address(
-    payload: AddressPayload, user: CurrentUserDep, db: DbSession
-) -> RestaurantResponse:
-    """Replaces the restaurant's whole address; postal and state codes come back standardized."""
+def update_address(payload: AddressPayload, user: OwnerDep, db: DbSession) -> RestaurantResponse:
+    """Replaces the restaurant's whole address; postal and state codes come back standardized.
+    Owner only, like the other restaurant-wide settings: the address decides which vendors the
+    whole restaurant sees in the marketplace."""
     address = service.Address(
         line1=payload.address_line1,
         line2=payload.address_line2,

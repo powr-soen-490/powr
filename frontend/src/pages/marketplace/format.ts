@@ -3,11 +3,15 @@
 
 // Display and sorting helpers for the vendor marketplace (issue #186).
 
-import type { MarketplaceProduct, PriceComparison } from '../../api/marketplace'
+import type { MarketplaceProduct, PriceComparison, UnitKind } from '../../api/marketplace'
 import type { Ingredient } from '../../api/recipes'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+// TODO(#186 follow-up): every marketplace price is in US dollars today, because the only seeded
+// vendors are in South Florida. Addresses (and marketplace_vendors.country) already allow
+// Canada, so before a Canadian vendor is added, pick the currency from the vendor's country
+// (CAD for CA) instead of this fixed USD format.
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 export function formatMoney(amount: string | number): string {
@@ -35,6 +39,18 @@ export function formatUnitPrice(row: PriceComparison): string {
     ? `${low}–${formatMoney(row.price_per_unit_high)}`
     : low
   return `${price} / ${row.unit}`
+}
+
+const PER_UNIT: Record<UnitKind, { unit: string; baseUnits: number }> = {
+  mass: { unit: 'kg', baseUnits: 1000 }, // packs are in g
+  volume: { unit: 'L', baseUnits: 1000 }, // packs are in ml
+  count: { unit: 'each', baseUnits: 1 },
+}
+
+// "$13.90 / kg" for a $27.80 pack of 2000 g: lets packs of different sizes be compared
+export function formatPerUnit(pricePerPack: string, packSizeBaseUnit: string, kind: UnitKind): string {
+  const { unit, baseUnits } = PER_UNIT[kind]
+  return `${formatMoney((Number(pricePerPack) / Number(packSizeBaseUnit)) * baseUnits)} / ${unit}`
 }
 
 export function formatPackPrice(row: PriceComparison): string {

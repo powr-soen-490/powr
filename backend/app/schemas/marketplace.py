@@ -102,8 +102,10 @@ class PriceChangeResponse(BaseModel):
     vendor_id: UUID
     vendor_name: str
     product_name: str
-    # The restaurant's item
+    kind: str  # how the product is sold now: mass, volume or count
+    # The restaurant's item; its pack size is in the base unit (g, ml or each)
     pack_description: str
+    my_pack_size_base_unit: Decimal
     my_price_per_pack: Decimal
     # The marketplace now
     marketplace_pack_description: str
@@ -113,6 +115,10 @@ class PriceChangeResponse(BaseModel):
     marketplace_price_per_pack: Decimal
     price_source: str
     price_updated_at: datetime
+    # False when the product is now sold another way than the ingredient is measured;
+    # update_refused_reason then says why, for the user
+    can_update: bool
+    update_refused_reason: str | None
 
 
 class ReviewPriceChangesPayload(BaseModel):

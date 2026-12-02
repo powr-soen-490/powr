@@ -12,6 +12,7 @@ import { Dialog } from '../../components/Dialog'
 import { Select } from '../../components/fields'
 import {
   addToMyVendors,
+  listMatchingIngredients,
   MarketplaceApiError,
   type AddToMyVendorsResult,
   type MarketplaceVendor,
@@ -34,9 +35,9 @@ function errorMessage(error: unknown): string {
 }
 
 async function loadIngredients(vendor: MarketplaceVendor): Promise<Ingredient[]> {
-  // The plain list stops at 50, so each product's own name is also searched to find its match.
-  const names = [...new Set(vendor.products.map((p) => p.ingredient_name))]
-  const lists = await Promise.all([searchIngredients(''), ...names.map(searchIngredients)])
+  // The plain list stops at 50, so the ingredients named like the vendor's products come from
+  // their own request: two requests in all, however many products the vendor sells.
+  const lists = await Promise.all([searchIngredients(''), listMatchingIngredients(vendor.id)])
   const byId = new Map(lists.flat().map((i) => [i.id, i]))
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

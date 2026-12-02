@@ -104,7 +104,8 @@ def find_or_add_ingredient(db: Session, *, restaurant_id: UUID, name: str, kind:
     """The restaurant's ingredient with this name (any capitals), or a new one measured in
     ``kind`` (mass, volume or count). Does not commit: the caller saves it together with the
     rest of its work, or rolls everything back. The found ingredient may be measured another
-    way; the caller checks ``kind``."""
+    way or be archived; the caller checks ``kind`` and ``is_active``. When the same name is
+    added at the same moment by someone else, the insert raises IntegrityError."""
     found = repository.find_by_name(db, restaurant_id=restaurant_id, name=name)
     if found is not None:
         return found
@@ -157,6 +158,20 @@ def _check_vendor(db: Session, restaurant_id: UUID, vendor_id: UUID | None) -> N
         db, restaurant_id=restaurant_id, vendor_id=vendor_id
     ):
         raise VendorNotFoundError("This vendor does not exist.")
+
+
+def find_by_names(db: Session, *, restaurant_id: UUID, names: list[str]) -> list[Ingredient]:
+    """The restaurant's active ingredients named like any of these names (any capitals)."""
+    return repository.find_by_names(db, restaurant_id=restaurant_id, names=names)
+
+
+def get_ingredients(
+    db: Session, *, restaurant_id: UUID, ingredient_ids: list[UUID]
+) -> dict[UUID, Ingredient]:
+    """The restaurant's ingredients with these ids, by id; unknown ids are left out."""
+    return repository.get_ingredients(
+        db, restaurant_id=restaurant_id, ingredient_ids=ingredient_ids
+    )
 
 
 def _raise_if_duplicate(db: Session, exc: IntegrityError, name: str) -> NoReturn:

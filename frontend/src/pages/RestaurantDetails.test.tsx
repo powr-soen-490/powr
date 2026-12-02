@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Address, Country, Restaurant } from '../api/restaurant'
 import { ToastProvider } from '../components/Toast'
@@ -56,6 +56,14 @@ function serve(routes: Record<string, Response[]>) {
 function sentBody(key: string): unknown {
   const call = fetchMock.mock.calls.find(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key)
   return JSON.parse(String(call?.[1]?.body))
+}
+
+function addressCard() {
+  return screen.getByRole('region', { name: 'Delivery address' })
+}
+
+function user(role: string) {
+  return { user_id: 'u-1', restaurant_id: 'r-1', restaurant_name: 'Mykonos Grill', email: 'john@example.com', role }
 }
 
 function input(label: string) {
@@ -142,10 +150,17 @@ describe('RestaurantDetails', () => {
     expect(input('ZIP code').getAttribute('aria-invalid')).toBe('true')
   })
 
-  it('explains when the server cannot be reached', async () => {
-    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+  it('hides the form when the address cannot be loaded, and tries again', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     render(<ToastProvider><RestaurantDetails onBack={vi.fn()} /></ToastProvider>)
-    expect(await screen.findByText(/Could not reach the server/)).not.toBeNull()
+    expect(await screen.findByText(/Couldn't load your address\. Could not reach the server/)).not.toBeNull()
+    // An empty form here could be saved over the real address the user cannot see
+    expect(screen.queryByLabelText('Street address')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save address' })).toBeNull()
+
+    serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect((await screen.findByLabelText<HTMLInputElement>('Street address')).value).toBe('123 Main Street')
   })
 
   it('goes back to Settings', async () => {
@@ -158,7 +173,7 @@ describe('RestaurantDetails', () => {
 
   it('shows the address in Settings and opens it from the Delivery address card', async () => {
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
-    render(<ToastProvider><Settings /></ToastProvider>)
+    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
     await waitFor(() => expect(screen.getByText(/Boca Raton, FL 33431/)).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Edit address' }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Restaurant details' })).not.toBeNull())
@@ -166,8 +181,24 @@ describe('RestaurantDetails', () => {
 
   it('asks for the address in Settings when there is none', async () => {
     serve({ [GET]: [json(restaurant(null))], [COUNTRIES]: [json(countries)] })
-    render(<ToastProvider><Settings /></ToastProvider>)
+    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add address' })).not.toBeNull())
-    expect(screen.getByText('Not added')).not.toBeNull()
+    expect(within(addressCard()).getByText('Not added')).not.toBeNull()
+  })
+
+  it('lets only the owner change the address in Settings', async () => {
+    serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
+    render(<ToastProvider><Settings user={user('kitchen_manager')} /></ToastProvider>)
+    await waitFor(() => expect(screen.getByText(/Boca Raton, FL 33431/)).not.toBeNull())
+    expect(screen.queryByRole('button', { name: 'Edit address' })).toBeNull()
+    expect(screen.getByText(/Only the owner can change it/)).not.toBeNull()
+  })
+
+  it('does not mistake a failed load for a missing address in Settings', async () => {
+    serve({ [GET]: [json({ detail: 'Could not reach the restaurant details. Try again.' }, 500)] })
+    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
+    expect(await screen.findByText(/Couldn't load the address/)).not.toBeNull()
+    expect(within(addressCard()).queryByText('Not added')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add address' })).toBeNull()
   })
 })

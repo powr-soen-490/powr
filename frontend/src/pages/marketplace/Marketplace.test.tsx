@@ -175,6 +175,18 @@ describe('Marketplace', () => {
     expect(await screen.findByText('No vendor near you sells “saffron”. Try another ingredient.')).not.toBeNull()
   })
 
+  it('shows a failed search in place of the table, not as a page error', async () => {
+    serve({
+      [VENDORS]: json([aegean]),
+      'GET /api/marketplace/products?q=feta': json({ detail: 'Could not load the marketplace. Try again.' }, 500),
+    })
+    render(<ToastProvider><Marketplace /></ToastProvider>)
+    searchFor('feta')
+    expect(await screen.findByText(/Couldn't compare prices for “feta”/)).not.toBeNull()
+    expect(screen.queryByText('Comparing prices…')).toBeNull()
+    expect(screen.queryByText('Something went wrong.')).toBeNull()
+  })
+
   it('opens from the Marketplace tab of the Vendors page', async () => {
     serve({ 'GET /api/vendors': json([]), [VENDORS]: json([aegean]) })
     render(<MockDataProvider><ToastProvider><Inventory /></ToastProvider></MockDataProvider>)

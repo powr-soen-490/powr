@@ -13,9 +13,9 @@ Rules:
 * A product that is already in the copy is skipped, so pressing Add twice changes nothing.
 * A copied item becomes the preferred vendor for its ingredient only when the ingredient has
   none yet, so an existing choice is never changed behind the restaurant's back.
-* A copied item remembers the marketplace price it last saw. When the marketplace price
-  changes, the restaurant either takes it (Update) or keeps its own price (Dismiss); both
-  make the new marketplace price the one seen. Its own price is never changed by itself.
+* A copied item remembers the marketplace price and pack it last saw. When either changes,
+  the restaurant either takes them (Update) or keeps its own (Dismiss); both make the new
+  marketplace price and pack the ones seen. Its own price is never changed by itself.
 """
 
 import logging
@@ -161,11 +161,14 @@ class LinkedItem:
     id: UUID
     vendor_id: UUID
     vendor_name: str
+    ingredient_id: UUID
     marketplace_product_id: UUID
     pack_description: str
     pack_size_base_unit: Decimal
     price_per_pack: Decimal  # the restaurant's own price
-    marketplace_price_seen: Decimal | None  # the marketplace price when last copied or reviewed
+    # The marketplace price and pack (base unit) when last copied or reviewed
+    marketplace_price_seen: Decimal | None
+    marketplace_pack_seen: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -225,7 +228,13 @@ def keep_own_prices(db: Session, restaurant_id: UUID, prices: list[MarketplacePr
 
     def save() -> None:
         for price in prices:
-            copy_repository.mark_price_seen(db, restaurant_id, price.item_id, price.price_per_pack)
+            copy_repository.mark_price_seen(
+                db,
+                restaurant_id,
+                price.item_id,
+                price=price.price_per_pack,
+                pack_size=price.pack_size_base_unit,
+            )
 
     _save(db, restaurant_id, "dismissing marketplace prices", save)
     logger.info(

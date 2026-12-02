@@ -55,8 +55,10 @@ CREATE TABLE IF NOT EXISTS marketplace_products (
     UNIQUE (marketplace_vendor_id, sku)
 );
 
-CREATE INDEX IF NOT EXISTS idx_marketplace_products_ingredient
-    ON marketplace_products (lower(ingredient_name));
+-- Searches use ILIKE '%query%', which a plain index cannot help with (a pg_trgm GIN index
+-- would, if the catalog ever grows enough to need one). This one was never used, so it is
+-- dropped from databases that already have it.
+DROP INDEX IF EXISTS idx_marketplace_products_ingredient;
 
 -- 3. Reference prices (e.g. USDA wholesale market prices). They are benchmarks, not quotes:
 -- no vendor sells at them, so they can never be added to a restaurant's vendors.
@@ -100,4 +102,13 @@ ALTER TABLE vendor_items
         REFERENCES marketplace_products(id) ON DELETE SET NULL,
     -- The marketplace price when it was last copied or reviewed. The marketplace price
     -- "changed" when it differs from this, even if the restaurant set its own price.
-    ADD COLUMN IF NOT EXISTS marketplace_price_seen NUMERIC(10, 2);
+    ADD COLUMN IF NOT EXISTS marketplace_price_seen NUMERIC(10, 2),
+    -- The marketplace pack size (base unit) seen at the same moment. A new pack at the same
+    -- price changes the price per kg, so it counts as a change too.
+    ADD COLUMN IF NOT EXISTS marketplace_pack_seen NUMERIC(14, 4);
+
+-- Items copied before marketplace_pack_seen existed saw their own pack, which was the
+-- marketplace's when copied. Safe to run again: only empty values are filled.
+UPDATE vendor_items
+SET marketplace_pack_seen = pack_size_base_unit
+WHERE marketplace_product_id IS NOT NULL AND marketplace_pack_seen IS NULL;

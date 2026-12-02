@@ -58,7 +58,7 @@ function json(body: unknown, status = 200) {
 function serve(routes: Record<string, Response>) {
   fetchMock.mockImplementation(async (input, init) => {
     const key = `${init?.method ?? 'GET'} ${String(input)}`
-    if (key.startsWith('GET /api/ingredients?q=')) return json(mine)
+    if (key === 'GET /api/ingredients?q=' || key === MATCHES) return json(mine)
     const reply = routes[key]
     if (!reply) throw new Error(`Unexpected request: ${key}`)
     return reply.clone()
@@ -75,6 +75,7 @@ function rowOf(productName: string) {
 }
 
 const ADD = 'POST /api/marketplace/vendors/m-aegean/add'
+const MATCHES = 'GET /api/marketplace/vendors/m-aegean/my-ingredients'
 const RESULT = { vendor: { id: 'v-1', name: 'Aegean Imports Wholesale' }, created_vendor: true, added_items: [], already_added_product_ids: [] }
 
 async function open(props: Partial<Parameters<typeof AddToMyVendorsDialog>[0]> = {}) {
@@ -100,6 +101,9 @@ describe('AddToMyVendorsDialog', () => {
     const onAdded = await open({ preselectProductId: 'p-feta' })
 
     expect(screen.getByText('1 of 3 selected')).not.toBeNull()
+    // Two requests load the ingredients, however many products the vendor sells
+    const gets = fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'GET').map(([input]) => String(input))
+    expect(gets).toEqual(['/api/ingredients?q=', '/api/marketplace/vendors/m-aegean/my-ingredients'])
     // Same name in other capitals, and both measured by weight
     expect(screen.getByLabelText<HTMLSelectElement>('My ingredient for Aegean feta').value).toBe('i-feta')
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 product' }))

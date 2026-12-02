@@ -51,6 +51,7 @@ marketplace_reference_prices  USDA benchmarks: a low-high range per pack, market
 vendors.marketplace_vendor_id          the restaurant's copy -> the catalog vendor it came from
 vendor_items.marketplace_product_id    the copied item -> the catalog product it came from
 vendor_items.marketplace_price_seen    the catalog price when last copied or reviewed
+vendor_items.marketplace_pack_seen     the catalog pack size (g, ml or each) seen at that moment
 ```
 
 The catalog tables are the only tables without a `restaurant_id`: every restaurant reads the
@@ -103,12 +104,15 @@ never a quote: it has no vendor and can never be added.
   tab shows a badge until they are filled in. Blocking such a vendor from orders is left to the
   order engine (U-S #10).
 
-**Price changes.** When an item is copied, the catalog price is kept as
-`marketplace_price_seen`. The price "changed" when the catalog price now differs from the price
-seen, **not** from the restaurant's own price, so a price Marco negotiated is never reported
-again and again. **Update** copies the catalog pack and price into the item; **Keep my price**
-(Dismiss) leaves the item alone. Both set the price seen to the current catalog price. No price
-history is kept.
+**Price changes.** When an item is copied, the catalog price and pack size are kept as
+`marketplace_price_seen` and `marketplace_pack_seen`. The item "changed" when the catalog price
+**or pack** now differs from the ones seen (a smaller pack at the same price costs more per kg),
+**not** from the restaurant's own, so a price Marco negotiated is never reported again and
+again. The review window shows each price per kg, L or each, since the packs can differ.
+**Update** copies the catalog pack and price into the item; **Keep my price** (Dismiss) leaves
+the item alone. Both set the price and pack seen to the current catalog ones. Update is refused
+when the product is now sold another way (e.g. by count) than the ingredient is measured; only
+Keep my price works then. No price history is kept.
 
 ## Updating the catalog
 
@@ -120,10 +124,17 @@ history is kept.
 - **To add a vendor or product**, add a row with a new slug or sku.
 - **Removing a row from the file does not delete it** from databases that already have it.
   Delete it with SQL as well.
-- **Dates.** Sample product prices are dated `days_ago` days before the script runs, so the demo
-  never goes stale on its own. Biscayne's rice is 45 days old on purpose, to show the stale
-  label. Reference prices keep their real USDA report date, so they do go stale; refresh them
-  (next section).
+- **Dates.** A sample product's price is dated `days_ago` days before the script first adds it,
+  or before the run that changes its price or pack. Restarts that change nothing write nothing,
+  so "Updated <date>" is when the price really changed. Biscayne's rice is 45 days old on
+  purpose, to show the stale label. On a long-lived database (staging) the other sample prices
+  go stale after 30 days without a change, like a real catalog; changing a price in the seed
+  refreshes its date. Reference prices keep their real USDA report date, so they go stale too;
+  refresh them (next section).
+- **Every environment.** The seed runs everywhere on purpose: until real vendors join (spike
+  #185), this curated catalog is the marketplace, and the demo runs on staging. Every sample row
+  says "Sample data". Gate or remove the sample vendors before a production launch with real
+  vendors.
 - **Weights.** 1 lb = 453.5924 g, so 25 lb = 11339.8093 g and 50 lb = 22679.6185 g.
 - Changing a product's price makes every restaurant that copied it see "price changed". That is
   also how to demo that feature.
@@ -157,10 +168,11 @@ sign-in.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/restaurant`, `PUT /api/restaurant/address`, `GET /api/restaurant/countries` | Read and save the address; the countries and their regions |
+| `GET /api/restaurant`, `PUT /api/restaurant/address`, `GET /api/restaurant/countries` | Read and save the address (saving is owner only); the countries and their regions |
 | `GET /api/marketplace/vendors` | Catalog vendors near the restaurant, with their products and `my_vendor_id` |
 | `GET /api/marketplace/products?q=feta` | Quotes and reference prices whose name contains `q`, cheapest per unit first |
-| `POST /api/marketplace/vendors/{id}/add` | Copies the vendor and the chosen `{marketplace_product_id, ingredient_id}` pairs. Leaving out `ingredient_id` adds a new ingredient named like the product (or reuses one with that name), in the same transaction, so a failed add leaves nothing behind |
+| `GET /api/marketplace/vendors/{id}/my-ingredients` | The restaurant's active ingredients named like one of the vendor's products, so the Add dialog loads in two requests |
+| `POST /api/marketplace/vendors/{id}/add` | Copies the vendor and the chosen `{marketplace_product_id, ingredient_id}` pairs. Leaving out `ingredient_id` adds a new ingredient named like the product (or reuses one with that name, never an archived one), in the same transaction, so a failed add leaves nothing behind |
 | `GET /api/marketplace/price-changes?vendor_id=` | Copied items whose catalog price changed |
 | `POST /api/marketplace/price-changes/update` / `dismiss` | Update, or keep the restaurant's price, for a list of item ids |
 
@@ -189,5 +201,6 @@ The issue's demo steps, on a fresh database:
 - Only South Florida vendors are seeded. Canadian addresses work, but no Canadian vendor exists
   yet, and USDA prices are US-only.
 - A postal prefix is approximate: a vendor may not reach every street of its area.
-- Price changes compare the price only. A pack change with the same price is not reported.
+- Prices are shown in US dollars. Pick the currency from the vendor's country before adding a
+  Canadian vendor.
 - The Vendors page's item table is still mock data (#67 follow-up).

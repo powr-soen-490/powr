@@ -5,6 +5,7 @@
 // price comparisons per kg, L or each. Money and quantities arrive as decimal strings.
 
 import { readDetail, send, SERVER_ERROR } from './client'
+import type { Ingredient } from './recipes'
 import type { ApiVendor, ApiVendorItem } from './vendors'
 
 export type UnitKind = 'mass' | 'volume' | 'count'
@@ -142,7 +143,9 @@ export interface PriceChange {
   vendor_id: string
   vendor_name: string
   product_name: string
+  kind: UnitKind // how the product is sold now
   pack_description: string // the restaurant's item
+  my_pack_size_base_unit: string // in g, ml or each
   my_price_per_pack: string
   marketplace_pack_description: string
   marketplace_pack_size_base_unit: string
@@ -150,6 +153,15 @@ export interface PriceChange {
   marketplace_price_per_pack: string
   price_source: string
   price_updated_at: string
+  // false when the product is now sold another way than the ingredient is measured
+  can_update: boolean
+  update_refused_reason: string | null
+}
+
+// The restaurant's active ingredients named like one of the vendor's products (any capitals),
+// in one request, so the Add dialog can choose each product's ingredient for Marco.
+export function listMatchingIngredients(marketplaceVendorId: string): Promise<Ingredient[]> {
+  return request<Ingredient[]>('GET', `/api/marketplace/vendors/${encodeURIComponent(marketplaceVendorId)}/my-ingredients`)
 }
 
 export function listPriceChanges(): Promise<PriceChange[]> {

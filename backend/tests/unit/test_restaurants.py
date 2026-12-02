@@ -16,6 +16,9 @@ from app.modules.restaurants import service
 from app.modules.restaurants.service import Address, InvalidAddressError
 
 OWNER = CurrentUser(uuid4(), "john@example.com", uuid4(), "Mykonos Grill", "owner")
+MANAGER = CurrentUser(
+    uuid4(), "maria@example.com", OWNER.restaurant_id, "Mykonos Grill", "kitchen_manager"
+)
 
 BOCA = {
     "address_line1": "123 Main Street",
@@ -136,6 +139,18 @@ def test_put_saves_the_address(client: TestClient, monkeypatch: pytest.MonkeyPat
     assert response.status_code == 200, response.text
     assert response.json()["address"] == BOCA
     assert saved[0].city == "Boca Raton"  # surrounding spaces are trimmed
+
+
+def test_only_the_owner_saves_the_address(
+    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The address decides which vendors the whole restaurant sees, like other owner settings
+    monkeypatch.setattr(service, "update_address", lambda *_a: pytest.fail("must not save"))
+    app.dependency_overrides[get_current_user] = lambda: MANAGER
+    assert client.put("/api/restaurant/address", json=BOCA).status_code == 403
+    restaurant = service.Restaurant(OWNER.restaurant_id, "Mykonos Grill", None)
+    monkeypatch.setattr(service, "get_restaurant", lambda *_a: restaurant)
+    assert client.get("/api/restaurant").status_code == 200  # reading it is still fine
 
 
 def test_put_reports_the_bad_field(client: TestClient) -> None:

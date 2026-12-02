@@ -266,3 +266,29 @@ def test_a_same_named_ingredient_measured_another_way_is_refused(kitchen: Kitche
         "Choose an ingredient measured the same way."
     )
     assert kitchen.client.get("/api/vendors").json() == []
+
+
+def test_an_archived_ingredient_is_never_linked(kitchen: Kitchen) -> None:
+    archived = kitchen.create("/api/ingredients", {"name": "Kalamata olives", "base_unit": "g"})
+    patched = kitchen.client.patch(f"/api/ingredients/{archived['id']}", json={"is_active": False})
+    assert patched.status_code == 200, patched.text
+    response = kitchen.add("Aegean Imports Wholesale", ("Kalamata olives", None))
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Your ingredient Kalamata olives is archived. Restore it first, or choose another "
+        "ingredient."
+    )
+    assert kitchen.client.get("/api/vendors").json() == []
+
+
+def test_my_ingredients_named_like_the_vendors_products(kitchen: Kitchen) -> None:
+    """One request for the Add dialog instead of one search per product."""
+    aegean = kitchen.vendor_id("Aegean Imports Wholesale")
+    response = kitchen.client.get(f"/api/marketplace/vendors/{aegean}/my-ingredients")
+    assert response.status_code == 200, response.text
+    # Feta, Olive oil and Pita are all sold by Aegean; the dialog checks the kind itself
+    assert [i["name"] for i in response.json()] == ["Feta", "Olive oil", "Pita"]
+    biscayne = kitchen.vendor_id("Biscayne Kitchen Supply")  # sells no pita
+    found = kitchen.client.get(f"/api/marketplace/vendors/{biscayne}/my-ingredients").json()
+    names = [i["name"] for i in found]
+    assert names == ["Feta", "Olive oil"]

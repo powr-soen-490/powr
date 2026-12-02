@@ -57,6 +57,10 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [pageError, setPageError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // Set when the saved address could not be loaded. The form stays hidden then, so an empty
+  // form can never be saved over the real address the user could not see.
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -70,7 +74,7 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
         }
       })
       .catch((error: unknown) => {
-        if (!cancelled) setPageError(errorMessage(error))
+        if (!cancelled) setLoadError(errorMessage(error))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -78,7 +82,13 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
+
+  function retry() {
+    setLoadError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
 
   const country = countries.find((c) => c.code === form.country)
 
@@ -138,6 +148,11 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
         </div>
         {loading ? (
           <p className="label">Loading…</p>
+        ) : loadError ? (
+          <div className="address-load-error" role="alert">
+            <p className="field-error">Couldn't load your address. {loadError}</p>
+            <Button onClick={retry}>Try again</Button>
+          </div>
         ) : (
           <form
             className="address-form"
