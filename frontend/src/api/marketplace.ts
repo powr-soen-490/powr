@@ -109,7 +109,9 @@ export function comparePrices(query: string): Promise<PriceComparison[]> {
 
 export interface ProductChoice {
   marketplace_product_id: string
-  ingredient_id: string // the restaurant's ingredient this product is for
+  // The restaurant's ingredient this product is for. Left out: the backend adds a new one named
+  // like the product, in the same transaction as the vendor, so a failed add leaves nothing behind.
+  ingredient_id?: string
 }
 
 export interface AddToMyVendorsResult {

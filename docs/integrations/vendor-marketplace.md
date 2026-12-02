@@ -160,7 +160,7 @@ sign-in.
 | `GET /api/restaurant`, `PUT /api/restaurant/address`, `GET /api/restaurant/countries` | Read and save the address; the countries and their regions |
 | `GET /api/marketplace/vendors` | Catalog vendors near the restaurant, with their products and `my_vendor_id` |
 | `GET /api/marketplace/products?q=feta` | Quotes and reference prices whose name contains `q`, cheapest per unit first |
-| `POST /api/marketplace/vendors/{id}/add` | Copies the vendor and the chosen `{marketplace_product_id, ingredient_id}` pairs |
+| `POST /api/marketplace/vendors/{id}/add` | Copies the vendor and the chosen `{marketplace_product_id, ingredient_id}` pairs. Leaving out `ingredient_id` adds a new ingredient named like the product (or reuses one with that name), in the same transaction, so a failed add leaves nothing behind |
 | `GET /api/marketplace/price-changes?vendor_id=` | Copied items whose catalog price changed |
 | `POST /api/marketplace/price-changes/update` / `dismiss` | Update, or keep the restaurant's price, for a list of item ids |
 

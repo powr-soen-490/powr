@@ -77,8 +77,9 @@ class ProductChoicePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     marketplace_product_id: UUID
-    # The restaurant's ingredient this product is for
-    ingredient_id: UUID
+    # The restaurant's ingredient this product is for. Left out (or null): a new ingredient
+    # named like the product, added in the same transaction as the vendor.
+    ingredient_id: UUID | None = None
 
 
 class AddToMyVendorsPayload(BaseModel):

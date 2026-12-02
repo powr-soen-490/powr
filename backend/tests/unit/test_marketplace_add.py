@@ -37,6 +37,12 @@ def test_each_product_gets_its_own_ingredient() -> None:
         add_service.add_to_my_vendors(None, OWNER.restaurant_id, uuid4(), choices)  # type: ignore[arg-type]
 
 
+def test_several_products_may_each_ask_for_a_new_ingredient() -> None:
+    # None means "a new ingredient named like the product", so two of them are not a repeat
+    choices = [ProductChoice(uuid4(), None), ProductChoice(uuid4(), None)]
+    add_service._check_choices(choices)
+
+
 @pytest.fixture
 def client(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setattr("app.core.feature_flags.is_feature_enabled", lambda _flag, _settings: True)

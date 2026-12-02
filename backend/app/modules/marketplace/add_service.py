@@ -4,8 +4,13 @@
 chose into its own vendors.
 
 This module checks the request; app/modules/vendors/copy_service.py saves the copy. Each
-chosen product names the restaurant's ingredient it is for, and both must measure the same
-way (mass, volume or count), so pack sizes keep meaning the same thing.
+chosen product names the restaurant's ingredient it is for, or asks for a new one named like
+the product. Both must measure the same way (mass, volume or count), so pack sizes keep
+meaning the same thing.
+
+All or nothing: new ingredients are added in the same transaction as the copy, so a failed add
+leaves no ingredients behind, and trying again does not run into them. A new ingredient whose
+name the restaurant already uses (any capitals) reuses that ingredient instead.
 """
 
 from dataclasses import dataclass
@@ -22,6 +27,7 @@ from app.modules.marketplace.service import (
     restaurant_area,
 )
 from app.modules.recipes import ingredient_service
+from app.modules.restaurants import service as restaurants_service
 from app.modules.vendors import copy_service
 
 KIND_WORDS = {"mass": "weight", "volume": "volume", "count": "count"}
@@ -38,7 +44,8 @@ class InvalidAddError(MarketplaceError):
 @dataclass(frozen=True)
 class ProductChoice:
     marketplace_product_id: UUID
-    ingredient_id: UUID
+    # None: a new ingredient named like the product (its ingredient_name), measured the same way
+    ingredient_id: UUID | None
 
 
 def _check_choices(choices: list[ProductChoice]) -> None:
@@ -47,22 +54,36 @@ def _check_choices(choices: list[ProductChoice]) -> None:
     products = [c.marketplace_product_id for c in choices]
     if len(set(products)) != len(products):
         raise InvalidAddError("Each product can be chosen only once.")
-    ingredients = [c.ingredient_id for c in choices]
-    if len(set(ingredients)) != len(ingredients):
+    _check_distinct([c.ingredient_id for c in choices if c.ingredient_id is not None])
+
+
+def _check_distinct(ingredient_ids: list[UUID]) -> None:
+    if len(set(ingredient_ids)) != len(ingredient_ids):
         raise InvalidAddError("Choose a different ingredient for each product.")
 
 
-def _copied_item(
-    db: Session, restaurant_id: UUID, product: dict[str, Any], ingredient_id: UUID
-) -> copy_service.CopiedItem:
+def _ingredient_for(
+    db: Session, restaurant_id: UUID, product: dict[str, Any], ingredient_id: UUID | None
+) -> ingredient_service.Ingredient:
+    if ingredient_id is None:
+        # Not committed here: saved with the copy, or rolled back with it
+        return ingredient_service.find_or_add_ingredient(
+            db, restaurant_id=restaurant_id, name=product["ingredient_name"], kind=product["kind"]
+        )
     try:
-        ingredient = ingredient_service.get_ingredient(
+        return ingredient_service.get_ingredient(
             db, restaurant_id=restaurant_id, ingredient_id=ingredient_id
         )
     except ingredient_service.IngredientNotFoundError as exc:
         raise InvalidAddError(
             f"Choose one of your ingredients for {product['product_name']}."
         ) from exc
+
+
+def _copied_item(
+    db: Session, restaurant_id: UUID, product: dict[str, Any], ingredient_id: UUID | None
+) -> copy_service.CopiedItem:
+    ingredient = _ingredient_for(db, restaurant_id, product, ingredient_id)
     if ingredient.kind != product["kind"]:
         raise InvalidAddError(
             f"{product['product_name']} is sold by {KIND_WORDS[product['kind']]}, but "
@@ -79,41 +100,55 @@ def _copied_item(
     )
 
 
+def _build_copy(
+    db: Session,
+    restaurant_id: UUID,
+    marketplace_vendor_id: UUID,
+    address: restaurants_service.Address,
+    choices: list[ProductChoice],
+) -> copy_service.MarketplaceCopy:
+    vendor = repository.get_vendor_delivering_to(
+        db, marketplace_vendor_id, country=address.country, postal_code=address.postal_code
+    )
+    if vendor is None:
+        raise MarketplaceVendorNotFoundError
+    sold = {p["id"]: p for p in repository.list_products_of(db, [marketplace_vendor_id])}
+    if any(c.marketplace_product_id not in sold for c in choices):
+        raise InvalidAddError(f"{vendor['name']} does not sell one of the chosen products.")
+    items = tuple(
+        _copied_item(db, restaurant_id, sold[c.marketplace_product_id], c.ingredient_id)
+        for c in choices
+    )
+    # Two new ingredients with the same name are one ingredient
+    _check_distinct([item.ingredient_id for item in items])
+    return copy_service.MarketplaceCopy(
+        marketplace_vendor_id=marketplace_vendor_id,
+        name=vendor["name"],
+        contact_email=vendor["contact_email"],
+        contact_phone=vendor["contact_phone"],
+        delivery_weekdays=tuple(vendor["delivery_weekdays"]),
+        order_minimum_amount=vendor["order_minimum_amount"],
+        items=items,
+    )
+
+
 def add_to_my_vendors(
     db: Session,
     restaurant_id: UUID,
     marketplace_vendor_id: UUID,
     choices: list[ProductChoice],
 ) -> copy_service.CopyResult:
-    """Copies the vendor (or reuses the restaurant's copy of it) and the chosen products."""
+    """Copies the vendor (or reuses the restaurant's copy of it) and the chosen products, and
+    adds the new ingredients they need, all in one transaction."""
     _check_choices(choices)
     address = restaurant_area(db, restaurant_id)
     try:
-        vendor = repository.get_vendor_delivering_to(
-            db, marketplace_vendor_id, country=address.country, postal_code=address.postal_code
-        )
-        if vendor is None:
-            raise MarketplaceVendorNotFoundError
-        sold = {p["id"]: p for p in repository.list_products_of(db, [marketplace_vendor_id])}
-        if any(c.marketplace_product_id not in sold for c in choices):
-            raise InvalidAddError(f"{vendor['name']} does not sell one of the chosen products.")
-        items = tuple(
-            _copied_item(db, restaurant_id, sold[c.marketplace_product_id], c.ingredient_id)
-            for c in choices
-        )
+        copy = _build_copy(db, restaurant_id, marketplace_vendor_id, address, choices)
+    except MarketplaceError:
+        db.rollback()  # drops any new ingredient added so far
+        raise
     except SQLAlchemyError as exc:
+        db.rollback()
         raise MarketplaceStorageError from exc
-
-    return copy_service.copy_from_marketplace(
-        db,
-        restaurant_id,
-        copy_service.MarketplaceCopy(
-            marketplace_vendor_id=marketplace_vendor_id,
-            name=vendor["name"],
-            contact_email=vendor["contact_email"],
-            contact_phone=vendor["contact_phone"],
-            delivery_weekdays=tuple(vendor["delivery_weekdays"]),
-            order_minimum_amount=vendor["order_minimum_amount"],
-            items=items,
-        ),
-    )
+    # Commits the new ingredients with the copy, or rolls both back
+    return copy_service.copy_from_marketplace(db, restaurant_id, copy)

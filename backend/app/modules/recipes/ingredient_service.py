@@ -14,9 +14,9 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.units import base_unit_for, convert, parse_unit
+from app.core.units import UnitKind, base_unit_for, convert, parse_unit
 from app.modules.recipes import ingredient_repository as repository
-from app.modules.recipes.ingredient_repository import Ingredient
+from app.modules.recipes.ingredient_repository import Ingredient as Ingredient  # re-exported
 
 # Base quantities are stored with 4 decimals (NUMERIC(12, 4)).
 BASE_QUANTITY_STEP = Decimal("0.0001")
@@ -97,6 +97,27 @@ def create_ingredient(db: Session, *, restaurant_id: UUID, new: NewIngredient) -
         db.commit()
     except IntegrityError as exc:
         _raise_if_duplicate(db, exc, new.name)
+    return get_ingredient(db, restaurant_id=restaurant_id, ingredient_id=ingredient_id)
+
+
+def find_or_add_ingredient(db: Session, *, restaurant_id: UUID, name: str, kind: str) -> Ingredient:
+    """The restaurant's ingredient with this name (any capitals), or a new one measured in
+    ``kind`` (mass, volume or count). Does not commit: the caller saves it together with the
+    rest of its work, or rolls everything back. The found ingredient may be measured another
+    way; the caller checks ``kind``."""
+    found = repository.find_by_name(db, restaurant_id=restaurant_id, name=name)
+    if found is not None:
+        return found
+    ingredient_id = repository.insert_ingredient(
+        db,
+        restaurant_id=restaurant_id,
+        name=name.strip(),
+        kind=kind,
+        base_unit=base_unit_for(UnitKind(kind)).code,
+        vendor_id=None,
+        pack_size=None,
+        pack_price=None,
+    )
     return get_ingredient(db, restaurant_id=restaurant_id, ingredient_id=ingredient_id)
 
 

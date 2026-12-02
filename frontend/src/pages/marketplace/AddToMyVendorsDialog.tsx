@@ -17,14 +17,13 @@ import {
   type MarketplaceVendor,
   type UnitKind,
 } from '../../api/marketplace'
-import { createIngredient, RecipeApiError, searchIngredients, type Ingredient } from '../../api/recipes'
+import { RecipeApiError, searchIngredients, type Ingredient } from '../../api/recipes'
 import { listVendorItems } from '../../api/vendors'
 import { formatMoney, matchingIngredient } from './format'
 
 // Value of the ingredient choice that creates a new ingredient named like the product
 export const NEW_INGREDIENT = '__new__'
 
-const BASE_UNIT: Record<UnitKind, string> = { mass: 'g', volume: 'ml', count: 'each' }
 const MEASURED_BY: Record<UnitKind, string> = { mass: 'weight', volume: 'volume', count: 'count' }
 
 type Row = { checked: boolean; ingredient: string } // ingredient: an id, NEW_INGREDIENT or ''
@@ -97,21 +96,13 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
     setSaving(true)
     setError(null)
     try {
-      // New ingredients are created first, once per name, named like the product
-      const created = new Map<string, string>()
-      const choices = []
-      for (const product of chosen) {
-        let ingredientId = rows[product.id].ingredient
-        if (ingredientId === NEW_INGREDIENT) {
-          const key = `${product.kind}:${product.ingredient_name.toLowerCase()}`
-          if (!created.has(key)) {
-            const made = await createIngredient({ name: product.ingredient_name, base_unit: BASE_UNIT[product.kind] })
-            created.set(key, made.id)
-          }
-          ingredientId = created.get(key)!
-        }
-        choices.push({ marketplace_product_id: product.id, ingredient_id: ingredientId })
-      }
+      // A new ingredient is left to the backend, which adds it together with the vendor
+      const choices = chosen.map((product) => {
+        const ingredient = rows[product.id].ingredient
+        return ingredient === NEW_INGREDIENT
+          ? { marketplace_product_id: product.id }
+          : { marketplace_product_id: product.id, ingredient_id: ingredient }
+      })
       onAdded(await addToMyVendors(vendor.id, choices))
     } catch (err) {
       setError(errorMessage(err))

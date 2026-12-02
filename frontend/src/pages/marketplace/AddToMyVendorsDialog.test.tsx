@@ -108,11 +108,8 @@ describe('AddToMyVendorsDialog', () => {
     expect(sent(ADD)).toEqual({ products: [{ marketplace_product_id: 'p-feta', ingredient_id: 'i-feta' }] })
   })
 
-  it('selects all, asks for a missing ingredient and can create it', async () => {
-    serve({
-      'POST /api/ingredients': json(ingredient('i-new', 'Olive oil', 'volume'), 201),
-      [ADD]: json(RESULT),
-    })
+  it('selects all, asks for a missing ingredient and leaves a new one to the add', async () => {
+    serve({ [ADD]: json(RESULT) })
     const onAdded = await open()
     fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
     expect(screen.getByText('3 of 3 selected')).not.toBeNull()
@@ -128,11 +125,14 @@ describe('AddToMyVendorsDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 3 products' }))
 
     await vi.waitFor(() => expect(onAdded).toHaveBeenCalled())
-    expect(sent('POST /api/ingredients')).toEqual({ name: 'Olive oil', base_unit: 'ml' })
+    // The backend adds the new ingredient in the same transaction as the vendor (#186 review),
+    // so nothing is created before the add
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([input]) => String(input))
+    expect(posts).toEqual(['/api/marketplace/vendors/m-aegean/add'])
     expect(sent(ADD)).toEqual({
       products: [
         { marketplace_product_id: 'p-feta', ingredient_id: 'i-feta' },
-        { marketplace_product_id: 'p-oil', ingredient_id: 'i-new' },
+        { marketplace_product_id: 'p-oil' },
         { marketplace_product_id: 'p-pita', ingredient_id: 'i-pita' },
       ],
     })

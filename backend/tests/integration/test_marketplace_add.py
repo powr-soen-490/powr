@@ -51,18 +51,20 @@ class Kitchen:
         product_id: str = next(p["id"] for p in products if p["ingredient_name"] == ingredient_name)
         return product_id
 
-    def add(self, vendor: str, *choices: tuple[str, str]) -> Any:
-        """choices: (marketplace ingredient name, my ingredient name)."""
+    def add(self, vendor: str, *choices: tuple[str, str | None]) -> Any:
+        """choices: (marketplace ingredient name, my ingredient name, or None for a new one)."""
         body = {
             "products": [
-                {
-                    "marketplace_product_id": self.product_id(vendor, product),
-                    "ingredient_id": self.ingredients[mine],
-                }
+                {"marketplace_product_id": self.product_id(vendor, product)}
+                | ({"ingredient_id": self.ingredients[mine]} if mine is not None else {})
                 for product, mine in choices
             ]
         }
         return self.client.post(f"/api/marketplace/vendors/{self.vendor_id(vendor)}/add", json=body)
+
+    def ingredients_named(self, name: str) -> list[dict[str, Any]]:
+        found = self.client.get("/api/ingredients", params={"q": name}).json()
+        return [i for i in found if i["name"].lower() == name.lower()]
 
 
 @pytest.fixture
@@ -214,3 +216,53 @@ def test_adding_needs_an_address(make_client: ClientFactory, sign_up_owner: Sign
     }
     response = owner.post(f"/api/marketplace/vendors/{uuid.uuid4()}/add", json=body)
     assert response.status_code == 409
+
+
+def test_a_new_ingredient_is_added_with_the_vendor(kitchen: Kitchen) -> None:
+    response = kitchen.add("Aegean Imports Wholesale", ("Kalamata olives", None))
+    assert response.status_code == 200, response.text
+    [olives] = kitchen.ingredients_named("Kalamata olives")
+    assert (olives["kind"], olives["base_unit"]) == ("mass", "g")
+    [item] = response.json()["added_items"]
+    assert item["ingredient_id"] == olives["id"]
+    assert item["is_preferred"] is True
+
+
+def test_a_failed_add_leaves_no_new_ingredient(kitchen: Kitchen) -> None:
+    # The olives' new ingredient is added first, then the feta choice is refused
+    response = kitchen.add(
+        "Aegean Imports Wholesale", ("Kalamata olives", None), ("Feta", "Olive oil")
+    )
+    assert response.status_code == 422
+    assert kitchen.ingredients_named("Kalamata olives") == []
+    # Trying again does not run into a half-saved ingredient
+    again = kitchen.add("Aegean Imports Wholesale", ("Kalamata olives", None))
+    assert again.status_code == 200, again.text
+    assert len(kitchen.ingredients_named("Kalamata olives")) == 1
+
+
+def test_a_conflict_while_copying_drops_the_new_ingredient(kitchen: Kitchen) -> None:
+    kitchen.add("Aegean Imports Wholesale", ("Greek yogurt", "Feta"))
+    # Saving the copy fails (the vendor already has a product for Feta) after the grape
+    # leaves' ingredient was added in the same transaction
+    response = kitchen.add("Aegean Imports Wholesale", ("Grape leaves", None), ("Feta", "Feta"))
+    assert response.status_code == 409
+    assert kitchen.ingredients_named("Grape leaves") == []
+
+
+def test_a_new_ingredient_reuses_one_with_the_same_name(kitchen: Kitchen) -> None:
+    response = kitchen.add("Aegean Imports Wholesale", ("Feta", None))
+    assert response.status_code == 200, response.text
+    assert response.json()["added_items"][0]["ingredient_id"] == kitchen.ingredients["Feta"]
+    assert len(kitchen.ingredients_named("Feta")) == 1
+
+
+def test_a_same_named_ingredient_measured_another_way_is_refused(kitchen: Kitchen) -> None:
+    kitchen.create("/api/ingredients", {"name": "kalamata olives", "base_unit": "each"})
+    response = kitchen.add("Aegean Imports Wholesale", ("Kalamata olives", None))
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Kalamata olives, pitted is sold by weight, but kalamata olives is measured by count. "
+        "Choose an ingredient measured the same way."
+    )
+    assert kitchen.client.get("/api/vendors").json() == []

@@ -91,6 +91,15 @@ def get_ingredients(
     return {row.id: _ingredient(row) for row in rows}
 
 
+def find_by_name(db: Session, *, restaurant_id: UUID, name: str) -> Ingredient | None:
+    """The ingredient with this name in any capitals (names are unique that way), active or not."""
+    row = db.execute(
+        text(f"{_SELECT_INGREDIENTS} AND lower(i.name) = lower(:name)"),
+        {"restaurant_id": restaurant_id, "name": name.strip()},
+    ).first()
+    return _ingredient(row) if row is not None else None
+
+
 def insert_ingredient(
     db: Session,
     *,
