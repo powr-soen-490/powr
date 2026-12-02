@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { SALES_IMPORT_LINK } from '../layout/navigation'
+import { SETTINGS_LINK } from '../layout/navigation'
 import { ToastSettings } from './ToastSettings'
 
 const owner = { user_id: 'user', restaurant_id: 'restaurant', email: 'owner@example.com', role: 'owner' }
@@ -111,6 +111,25 @@ describe('Toast connection form', () => {
     expect((screen.getByLabelText('Client ID') as HTMLInputElement).value).toBe('')
   })
 
+  it('shows step 2 of set-up and, once connected, points to the sales import', async () => {
+    serve({ [CREDENTIALS]: [json(metadata)], [CONNECTION]: [json(mykonos)] })
+    show()
+    await screen.findByText('Connected')
+
+    expect(screen.getByRole('list', { name: 'Set-up steps' }).querySelector('[aria-current="step"]')?.textContent)
+      .toContain('Connect Toast')
+    expect(screen.getByRole('link', { name: /Next: import your sales history/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'POWR, go to the dashboard' }).getAttribute('href')).toBe('/')
+  })
+
+  it('has no next step while Toast is not connected', async () => {
+    serve({ [CREDENTIALS]: [json(null, 404)], [CONNECTION]: [json(null, 404)] })
+    show()
+    await screen.findByText('Not connected')
+
+    expect(screen.queryByRole('link', { name: /Next: import your sales history/ })).toBeNull()
+  })
+
   it('stays connected when the server reports an old token expiry', async () => {
     // A token expiring on its own is renewed by the server; only needs_reconnect matters.
     serve({
@@ -208,7 +227,7 @@ function DashboardStandIn() {
   return <p>Dashboard opened with {JSON.stringify(useLocation().state)}</p>
 }
 
-describe('Back link to Import sales history', () => {
+describe('Back link to Settings', () => {
   it.each([
     { status: 'Not connected', credentials: json({}, 404), connection: json({}, 404) },
     { status: 'Connected', credentials: json(metadata), connection: json(mykonos) },
@@ -216,10 +235,10 @@ describe('Back link to Import sales history', () => {
     serve({ [CREDENTIALS]: [credentials], [CONNECTION]: [connection] })
     show()
     await screen.findByText(status)
-    expect(screen.getByRole('link', { name: '‹ Back to Import sales history' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '‹ Back to Settings' })).toBeTruthy()
   })
 
-  it('opens the dashboard asking for Import sales history', async () => {
+  it('opens the dashboard on Settings', async () => {
     serve({ [CREDENTIALS]: [json({}, 404)], [CONNECTION]: [json({}, 404)] })
     render(
       <MemoryRouter initialEntries={['/settings/pos']}>
@@ -230,7 +249,7 @@ describe('Back link to Import sales history', () => {
       </MemoryRouter>,
     )
     await screen.findByText('Not connected')
-    fireEvent.click(screen.getByRole('link', { name: '‹ Back to Import sales history' }))
-    expect(screen.getByText(`Dashboard opened with ${JSON.stringify(SALES_IMPORT_LINK)}`)).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: '‹ Back to Settings' }))
+    expect(screen.getByText(`Dashboard opened with ${JSON.stringify(SETTINGS_LINK)}`)).toBeTruthy()
   })
 })

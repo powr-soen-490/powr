@@ -37,8 +37,10 @@ export async function logIn(page: Page, owner: Owner): Promise<void> {
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
+// The sidebar asks first, so confirm in the dialog.
 export async function logOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Log out', exact: true }).click()
 }
 
 export function signedInAs(page: Page, email: string) {
@@ -47,5 +49,5 @@ export function signedInAs(page: Page, email: string) {
 
 export async function expectLoginScreen(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
 }

@@ -23,7 +23,7 @@ export const PAGE_FLAG_NAMES: PageFlag[] = Object.values(PAGE_FLAGS)
 
 export const NAV: NavigationItem[] = [
   { id: 'home', label: 'Home', flag: PAGE_FLAGS.home },
-  { id: 'orders', label: 'Recommended Orders', flag: PAGE_FLAGS.orders },
+  { id: 'orders', label: 'Orders', flag: PAGE_FLAGS.orders },
   { id: 'forecast', label: 'Forecast', flag: PAGE_FLAGS.forecast },
   { id: 'menu', label: 'Menu Mapping', flag: PAGE_FLAGS.menu },
   { id: 'inventory', label: 'Vendors', flag: PAGE_FLAGS.inventory },
@@ -40,13 +40,14 @@ export function getVisibleNavigation(
 export type SettingsView = 'main' | 'pos' | 'restaurant'
 
 // Router state for a link to "/" that opens the dashboard on a given page, e.g. the Toast
-// connection page's link back to Import sales history. The dashboard has no URL per page.
+// connection page's link back to Settings. The dashboard has no URL per page.
 export interface DashboardLinkState {
   page: PageId
   settingsView: SettingsView
 }
 
 export const SALES_IMPORT_LINK: DashboardLinkState = { page: 'settings', settingsView: 'pos' }
+export const SETTINGS_LINK: DashboardLinkState = { page: 'settings', settingsView: 'main' }
 
 // Router state can hold anything (an old tab, another link), so only trust a known page.
 export function readDashboardLinkState(state: unknown): DashboardLinkState | null {

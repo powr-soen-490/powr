@@ -8,8 +8,10 @@ import {
   connectToast, disconnectToast, getToastConnection, getToastCredentials, PosError,
   type PosCredentials, type ToastConnection,
 } from '../api/pos'
+import { ArrowRight, ArrowsClockwise, Plug } from '@phosphor-icons/react'
 import AuthLayout from '../components/auth/AuthLayout'
-import { SALES_IMPORT_LINK } from '../layout/navigation'
+import { SetupSteps } from '../components/auth/SetupSteps'
+import { SALES_IMPORT_LINK, SETTINGS_LINK } from '../layout/navigation'
 import './ToastSettings.css'
 
 export function ToastSettings({ user }: { user: AuthUser }) {
@@ -111,21 +113,27 @@ export function ToastSettings({ user }: { user: AuthUser }) {
   // expires on its own is renewed by the server, so it never shows here.
   const needsReconnect = connected && saved.needs_reconnect
   const status = connected ? (needsReconnect ? 'Needs reconnect' : 'Connected') : 'Not connected'
+  const tone = loaded && connected ? (needsReconnect ? 'warning' : 'ok') : 'off'
 
   return (
     <AuthLayout title="Toast connection"
-      subtitle="Enter your Toast API credentials. POWR finds your restaurant automatically."
-      error={null} footer={<Link className="auth-link" to="/">Back to home</Link>}
-      backLink={<Link className="btn btn-ghost" to="/" state={SALES_IMPORT_LINK}>
-        ‹ Back to Import sales history
+      subtitle="Paste your Toast API keys. POWR finds your restaurant and imports your sales."
+      aside={<SetupSteps current={2} />}
+      logoHref="/"
+      error={null} footer={null}
+      backLink={<Link className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
+        ‹ Back to Settings
       </Link>}>
       {!owner ? <p>Only restaurant owners can view or change POS credentials.</p> : <>
-        <p className="toast-status" role="status">
-          Status: <strong>{loading ? 'Loading…' : loaded ? status : 'Unavailable'}</strong>
-        </p>
-        {loaded && connected && <p className="toast-status">
-          Connected to: <strong>{connection.location_name ?? 'your Toast restaurant'}</strong>
-        </p>}
+        <div className={`toast-banner ${tone}`} role="status">
+          <span className="toast-banner-icon" aria-hidden="true"><Plug size={24} weight="duotone" /></span>
+          <div>
+            <strong>{loading ? 'Loading…' : loaded ? status : 'Unavailable'}</strong>
+            {loaded && connected && <span>
+              Linked to <span className="toast-banner-place">{connection.location_name ?? 'your Toast restaurant'}</span>
+            </span>}
+          </div>
+        </div>
         {loaded && needsReconnect && <p className="toast-error" role="alert">
           Toast rejected the saved client ID or secret. Enter working ones below to reconnect.
         </p>}
@@ -150,11 +158,12 @@ export function ToastSettings({ user }: { user: AuthUser }) {
                 aria-describedby="toast-secret-help"
                 onChange={(event) => setClientSecret(event.target.value)} />
               <span className="field-hint" id="toast-secret-help">
-                {connected ? 'Enter a new secret to update your connection. ' : ''}
-                Your saved secret is never shown again.
+                {connected ? 'Paste a new secret to update your connection. ' : ''}
+                For your safety, we never show the saved secret again.
               </span>
             </div>
             <button className="auth-button toast-save" type="submit">
+              {!busy && <ArrowsClockwise size={20} aria-hidden="true" />}
               {busy ? 'Checking with Toast…' : connected ? 'Update connection' : 'Connect Toast'}
             </button>
           </fieldset>
@@ -171,6 +180,16 @@ export function ToastSettings({ user }: { user: AuthUser }) {
           </div> : <button type="button" className="toast-danger" disabled={busy || loading || !loaded}
             onClick={() => setConfirmDisconnect(true)}>Disconnect Toast</button>}
         </div>}
+        {loaded && connected && !needsReconnect && (
+          <Link className="toast-next" to="/" state={SALES_IMPORT_LINK}>
+            <span className="toast-next-icon" aria-hidden="true"><ArrowsClockwise size={22} /></span>
+            <span>
+              <strong>Next: import your sales history</strong>
+              <span>POWR reads past orders to learn what your kitchen uses</span>
+            </span>
+            <ArrowRight size={20} aria-hidden="true" />
+          </Link>
+        )}
       </>}
     </AuthLayout>
   )

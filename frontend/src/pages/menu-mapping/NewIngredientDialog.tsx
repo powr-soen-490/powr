@@ -6,15 +6,26 @@ import { createIngredient, type UnitGroup } from '../../api/recipes'
 import { createVendor, listVendors, type ApiVendor } from '../../api/vendors'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
+import { FoodPicture } from '../../components/FoodPicture'
+import { PictureDropZone } from '../../components/PictureDropZone'
 import { NumberField, Select, TextField } from '../../components/fields'
+import { foodFor, inCatalog } from '../../lib/food'
+import { ingredientPictureKey, PictureError, savePicture, squarePicture } from '../../lib/pictures'
 import { refFromIngredient, type IngredientRef } from './recipeDraft'
 
 const NEW_VENDOR = '__new__'
+
+function bannerTitle(name: string, photo: string | null): string {
+  if (photo) return 'Your photo'
+  return inCatalog(name) ? 'Matched from the picture catalog' : 'No match in the catalog'
+}
 // Index is the weekday number the vendors API expects (0 = Monday).
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Creates a missing ingredient without leaving the recipe. Only the name and unit are needed;
-// the vendor and pack (what one pack holds and costs) give the recipe its cost.
+// the vendor and pack (what one pack holds and costs) give the recipe its cost. The banner shows
+// the catalog picture for the name as it is typed (lib/food.ts), or a neutral letter when nothing
+// matches; an uploaded photo replaces it and is kept with the ingredient on Create.
 export function NewIngredientDialog({ name: initialName, groups, onCreated, onClose }: {
   name: string
   groups: UnitGroup[]
@@ -32,6 +43,9 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
   const [packPrice, setPackPrice] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // An uploaded photo replacing the catalog picture; kept only once the ingredient is created.
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
 
   useEffect(() => {
     listVendors().then(setVendors).catch(() => setVendors([]))
@@ -41,6 +55,15 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
   const chosenPackUnit = kindUnits.includes(packUnit) ? packUnit : unit
   const unitOptions = groups.flatMap((g) => g.units.map((u) => ({ value: u, label: `${u} (${g.kind})` })))
   const incompleteVendor = vendorId === NEW_VENDOR && (vendorName.trim() === '' || deliveryDays.length === 0)
+
+  async function pickPhoto(file: File) {
+    setPhotoError(null)
+    try {
+      setPhoto(await squarePicture(file, 128))
+    } catch (problem) {
+      setPhotoError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+    }
+  }
 
   function toggleDay(day: number) {
     setDeliveryDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()))
@@ -65,6 +88,8 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
         pack_unit: packSize.trim() ? chosenPackUnit : null,
         pack_price: packPrice.trim() || null,
       })
+      // Kept in this browser until the API stores pictures (#192); same key as the Vendors page.
+      if (photo) savePicture(ingredientPictureKey(ingredient.name), photo)
       onCreated(refFromIngredient(ingredient))
     } catch (e) {
       // RecipeApiError (ingredients) and the vendors client's Error both carry a message for the user.
@@ -88,6 +113,28 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
     >
       {error && <p className="field-error" role="alert">{error}</p>}
       <TextField label="Name" value={name} onChange={setName} />
+      <div className="new-ingredient-banner">
+        <FoodPicture
+          name={name}
+          placeholder={foodFor(name).picture}
+          className={`new-ingredient-picture ${foodFor(name).kind}`}
+          picture={photo ?? undefined}
+        />
+        <div>
+          <strong>{bannerTitle(name, photo)}</strong>
+          <span className="label">
+            {photo ? 'It replaces the catalog picture once you create the ingredient.' : 'Drop a photo below to use your own instead.'}
+          </span>
+        </div>
+      </div>
+      <PictureDropZone
+        subject="picture"
+        hasPicture={photo !== null}
+        removeLabel="Remove your photo and use the catalog picture"
+        onPick={(file) => void pickPhoto(file)}
+        onRemove={() => setPhoto(null)}
+      />
+      {photoError && <p className="field-error" role="alert">{photoError}</p>}
       <Select
         label="Measured in"
         help="Recipes can use any unit of the same kind: an ingredient measured in g also takes kg, oz or lb."

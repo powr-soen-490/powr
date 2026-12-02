@@ -2,11 +2,9 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
+import { Plus } from '@phosphor-icons/react'
 import { listPriceChanges, type PriceChange } from '../api/marketplace'
 import { listVendors, needsDetails, type ApiVendor } from '../api/vendors'
-import { PageHeader } from '../layout/PageHeader'
-import { Alert } from '../components/Alert'
-import { Button } from '../components/Button'
 import { SearchField, Select } from '../components/fields'
 import { Segmented } from '../components/Segmented'
 import { useToast } from '../components/Toast'
@@ -21,7 +19,9 @@ import { ItemsTable } from './inventory/ItemsTable'
 import { PriceChangesDialog } from './inventory/PriceChangesDialog'
 import { VendorDialog } from './inventory/VendorDialog'
 import { VendorsSection } from './inventory/VendorsSection'
+import { VendorSummary } from './inventory/VendorSummary'
 import { Marketplace } from './marketplace/Marketplace'
+import './Inventory.css'
 
 const TABS = ['My vendors', 'Marketplace']
 
@@ -125,10 +125,16 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
 
   return (
     <>
-      <PageHeader
-        title="Vendors"
-        subtitle="Suppliers, pack sizes, prices, and delivery rules."
-      />
+      <header className="vd-header">
+        <div>
+          <p className="vd-kicker">{plural(items.length, 'ingredient')} · {plural(displayVendors.length, 'vendor')}</p>
+          <h1>Vendors</h1>
+          <p className="subtitle">How you buy each ingredient, what it costs, and how long it takes to arrive.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setEditingVendor(null)}>
+          <Plus size={18} aria-hidden="true" /> Add vendor
+        </button>
+      </header>
 
       <div className="vendor-tabs">
         <Segmented label="Vendors view" options={TABS} value={tab} onChange={setTab} />
@@ -138,18 +144,14 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
         <Marketplace onOpenRestaurantDetails={onOpenRestaurantDetails} />
       ) : (
         <>
-          {incomplete > 0 && (
-            <Alert
-              title={`${plural(incomplete, 'item')} ${incomplete === 1 ? 'is' : 'are'} missing purchasing details.`}
-              action={<Button size="sm" onClick={() => setIncompleteOnly(!showIncomplete)}>
-                {showIncomplete ? 'Show all items' : 'Show incomplete only'}
-              </Button>}
-            >
-              The forecast can't suggest orders for {incomplete === 1 ? 'it' : 'them'} yet.
-            </Alert>
-          )}
+          <VendorSummary
+            items={items}
+            vendors={displayVendors}
+            incompleteOnly={showIncomplete}
+            onToggleIncomplete={() => setIncompleteOnly(!showIncomplete)}
+          />
 
-          <section className="card flush" aria-label="Vendor items">
+          <section className="card flush vd-items" aria-label="Vendor items">
             <div className="filter-bar">
               <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
               <Select
@@ -173,7 +175,6 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
           <VendorsSection
             vendors={displayVendors}
             items={items}
-            onAdd={() => setEditingVendor(null)}
             onEdit={editVendor}
             priceChangeCounts={changeCounts}
             onReviewPrices={setReviewing}

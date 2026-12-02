@@ -156,10 +156,18 @@ describe('RestaurantDetails', () => {
     expect(onBack).toHaveBeenCalledOnce()
   })
 
-  it('opens from the Account Settings row', async () => {
+  it('shows the address in Settings and opens it from the Delivery address card', async () => {
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
     render(<ToastProvider><Settings /></ToastProvider>)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[0])
+    await waitFor(() => expect(screen.getByText(/Boca Raton, FL 33431/)).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Edit address' }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Restaurant details' })).not.toBeNull())
+  })
+
+  it('asks for the address in Settings when there is none', async () => {
+    serve({ [GET]: [json(restaurant(null))], [COUNTRIES]: [json(countries)] })
+    render(<ToastProvider><Settings /></ToastProvider>)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add address' })).not.toBeNull())
+    expect(screen.getByText('Not added')).not.toBeNull()
   })
 })

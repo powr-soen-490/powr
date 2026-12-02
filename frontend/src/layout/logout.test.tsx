@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { AuthError, logout } from '../api/auth'
@@ -15,6 +15,18 @@ const OWNER = {
   restaurant_id: '22222222-2222-2222-2222-222222222222',
   email: 'john@example.com',
   role: 'owner',
+}
+
+// The email sits in its own span (it is cut with "…" when long), so match the whole line.
+function loggedInAs(email: string) {
+  return (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent === `Logged in as ${email}`
+}
+
+// The sidebar asks first; confirm in the dialog.
+function confirmLogout() {
+  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }))
 }
 
 function okLogout(): Response {
@@ -76,10 +88,31 @@ describe('Sidebar', () => {
       />,
     )
 
-    expect(screen.getByText('Logged in as john@example.com')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.getByText(loggedInAs('john@example.com'))).toBeTruthy()
+    confirmLogout()
 
     await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
+  })
+
+  it('asks before logging out and does nothing on Cancel', () => {
+    const onLoggedOut = vi.fn()
+    render(
+      <Sidebar
+        page="home"
+        items={NAV}
+        onNavigate={() => undefined}
+        user={OWNER}
+        onLoggedOut={onLoggedOut}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.getByRole('dialog', { name: 'Log out of POWR?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(fetch).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything())
+    expect(onLoggedOut).not.toHaveBeenCalled()
   })
 
   it('stays signed in when logout fails', async () => {
@@ -95,11 +128,11 @@ describe('Sidebar', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    confirmLogout()
 
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(await screen.findByRole('alert')).toBeTruthy()
     expect(onLoggedOut).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })
 
@@ -115,7 +148,7 @@ describe('App', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
   })
 
   it('shows the dashboard log out button after a successful login', async () => {
@@ -141,7 +174,7 @@ describe('App', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
-    expect(await screen.findByText(`Logged in as ${OWNER.email}`)).toBeTruthy()
+    expect(await screen.findByText(loggedInAs(OWNER.email))).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
   })
 })

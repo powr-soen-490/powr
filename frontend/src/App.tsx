@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
+import { useAppliedTheme } from './lib/theme'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -29,6 +30,7 @@ import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
 
 function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => void }) {
+  useAppliedTheme()
   // A link can ask to open a given page first (see DashboardLinkState). It only sets the
   // starting page, so moving around afterwards works as usual.
   const opening = readDashboardLinkState(useLocation().state)
@@ -50,9 +52,19 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   }
 
   const pages: Record<PageId, ReactNode> = {
-    home: <Home onNavigate={goTo} enabledPages={enabledPages} />,
+    home: (
+      <Home
+        user={user}
+        onNavigate={goTo}
+        enabledPages={enabledPages}
+        onOpenSalesImport={enabledPages.has('settings') ? () => {
+          setSettingsView('pos')
+          setPage('settings')
+        } : undefined}
+      />
+    ),
     orders: <RecommendedOrders />,
-    forecast: <Forecast />,
+    forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
     inventory: (
       <Inventory
@@ -62,7 +74,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
         }}
       />
     ),
-    settings: <Settings initialView={settingsView} />,
+    settings: <Settings initialView={settingsView} user={user} />,
   }
 
   if (loading?.isLoading) {

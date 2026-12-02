@@ -39,7 +39,7 @@ export function ModifierDialog({ modifier, lines: initialLines, groups, hidden, 
   return (
     <Dialog
       open={!hidden}
-      width={640}
+      width={760}
       title={`${initialLines.length === 0 ? 'Map' : 'Edit'} “${modifier.name}”`}
       onClose={onClose}
       actions={<>

@@ -1,3 +1,6 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
 .auth-page {
   min-height: 100vh;
   padding: 40px 16px;
@@ -12,12 +15,14 @@
 }
 
 .auth-brand {
-  margin: 0 0 32px;
-  color: var(--color-primary-dark);
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  margin: 0 0 24px;
+}
+
+.auth-brand img {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
 }
 
 .auth-card {
@@ -35,9 +40,10 @@
 
 .auth-heading {
   margin: 0 0 8px;
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
 }
 
 .auth-subheading {
@@ -50,7 +56,9 @@
   flex-direction: column;
 }
 
-.field {
+/* Scoped to the sign-in forms: a bare .field here also spaced out every field in the app
+   (Menu Mapping tables, dialogs), pushing boxes out of line with their buttons. */
+.auth-form .field {
   display: flex;
   flex-direction: column;
   margin-bottom: 20px;
@@ -311,4 +319,307 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+/* Split layout (aside set): dark brand panel on the left, the form on the right, no card. */
+.auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  padding: 0;
+  background: var(--color-parchment);
+}
+
+.auth-aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 56px 64px 40px;
+  overflow: hidden;
+  background: var(--color-prussian);
+  color: var(--color-sidebar-text);
+}
+
+.auth-aside-logo {
+  align-self: center;
+  width: 460px;
+  max-width: 100%;
+  height: auto;
+  margin-top: 80px;
+}
+
+.auth-aside-logo-link {
+  display: flex;
+  justify-content: center;
+  border-radius: var(--radius-8);
+}
+
+.auth-aside-logo-link:hover .auth-aside-logo {
+  opacity: .85;
+}
+
+.auth-aside-logo-link:focus-visible {
+  outline: 2px solid var(--color-honey);
+  outline-offset: 6px;
+}
+
+.auth-aside-body {
+  margin: 96px 0 auto;
+  padding: 0 0 32px;
+}
+
+.auth-aside-pattern {
+  /* Pinned to the bottom so it always shows in full, whatever the panel holds. */
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 22px;
+  opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2722%27%3E%3Cpath d=%27M0 20H27V2H7V15H21V9H13%27 fill=%27none%27 stroke=%27%23D9A94F%27 stroke-width=%272%27/%3E%3C/svg%3E") repeat-x left bottom;
+}
+
+.auth-split .auth-main {
+  justify-content: center;
+  align-items: stretch;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+.auth-split .auth-card {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.auth-split .auth-heading {
+  font-size: 50px;
+  line-height: 58px;
+}
+
+/* Everything on the split pages reads a size larger than the dashboard. */
+.auth-split .auth-main {
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.auth-split .field-label,
+.auth-split .checkbox-label,
+.auth-split .forgot-link {
+  font-size: 16px;
+}
+
+.auth-split .field-input,
+.auth-split .auth-button {
+  font-size: 17px;
+}
+
+/* As in the mockup: bold Steel Azure links and a bold, larger button label. */
+.auth-split .auth-link {
+  font-weight: 700;
+  color: var(--color-steel-azure);
+  text-underline-offset: 3px;
+}
+
+.auth-split .auth-link:hover {
+  color: var(--color-prussian);
+}
+
+.auth-split .auth-button {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.auth-split .field-error,
+.auth-split .field-hint {
+  font-size: 15px;
+}
+
+.auth-split .field-input {
+  height: 48px;
+  border-radius: var(--radius-8);
+}
+
+.auth-split .auth-button {
+  height: 48px;
+  border-radius: var(--radius-8);
+}
+
+.auth-split .auth-footer {
+  text-align: center;
+}
+
+/* Brand panel content */
+.auth-tagline {
+  margin: 0 0 32px;
+  font-family: var(--font-display);
+  font-size: 54px;
+  line-height: 62px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.auth-tagline em {
+  display: block;
+  font-style: normal;
+  color: var(--color-honey);
+}
+
+.auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+}
+
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-points svg {
+  flex: none;
+  color: var(--color-honey);
+}
+
+/* Sign-up and Toast: the same logo and spacing as login, with the title and steps centred under it. */
+.auth-aside:has(.auth-steps) .auth-tagline {
+  margin-bottom: 32px;
+  line-height: 54px;
+  text-align: center;
+}
+
+.auth-aside:has(.auth-steps) .auth-steps {
+  margin: 0 auto;
+}
+
+/* Onboarding steps in the brand panel */
+.auth-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: var(--radius-8);
+  font-size: 15px;
+}
+
+.auth-step > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-step strong {
+  font-size: 17px;
+  color: #FFFFFF;
+}
+
+.auth-step-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 255, 255, .5);
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.auth-step.current {
+  border-color: var(--color-honey);
+  background: rgba(255, 255, 255, .06);
+}
+
+.auth-step.current .auth-step-number {
+  border-color: var(--color-honey);
+  background: var(--color-honey);
+  color: var(--color-prussian);
+}
+
+.auth-step.done .auth-step-number {
+  border-color: #4CAF6A;
+  background: #4CAF6A;
+}
+
+/* Password rules under the sign-up field */
+.password-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+  margin: -8px 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+.password-checks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.password-checks li.met {
+  color: var(--color-success);
+}
+
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-aside {
+    position: static;
+    height: auto;
+    padding: 32px 24px 0;
+  }
+
+  .auth-aside-logo {
+    width: 200px;
+    margin-top: 0;
+  }
+
+  .auth-tagline {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .auth-aside {
+    position: relative;
+    padding-bottom: 40px;
+  }
+
+  .auth-split .auth-main {
+    min-height: 0;
+  }
+
+  /* On a phone the form matters more than the selling points. */
+  .auth-points,
+  .auth-steps {
+    display: none;
+  }
+
+  .auth-tagline {
+    margin-bottom: 0;
+  }
 }

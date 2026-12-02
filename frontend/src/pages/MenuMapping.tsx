@@ -9,11 +9,12 @@ import {
 import { PageHeader } from '../layout/PageHeader'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
-import { FilterChips } from '../components/FilterChips'
 import { Icon } from '../components/Icon'
 import { DateField, SearchField } from '../components/fields'
 import { useToast } from '../components/Toast'
 import { DishList } from './menu-mapping/DishList'
+import { MappingProgress } from './menu-mapping/MappingProgress'
+import { readableDishName } from '../lib/dishName'
 import { IngredientsCard } from './menu-mapping/IngredientsCard'
 import { ModifierDialog } from './menu-mapping/ModifierDialog'
 import { ModifiersCard } from './menu-mapping/ModifiersCard'
@@ -23,6 +24,15 @@ import {
   visibleModifiers,
   type Draft, type IngredientRef, type ItemFilter,
 } from './menu-mapping/recipeDraft'
+import './MenuMapping.css'
+
+// The mockup's plain words for each status: unmapped is still to do, needs review is to check.
+const STATUS_FILTERS: { value: ItemFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'unmapped', label: 'To do' },
+  { value: 'needs_review', label: 'To check' },
+  { value: 'mapped', label: 'Done' },
+]
 
 interface Detail {
   itemId: string
@@ -86,7 +96,7 @@ export function MenuMapping() {
   if (loadError) {
     return (
       <>
-        <PageHeader title="Menu Mapping" subtitle="Tell the forecast how much of each ingredient one order uses." />
+        <PageHeader title="Menu mapping" subtitle="Tell POWR what goes into each dish, so every sale counts in the forecast." />
         <p className="field-error" role="alert">{loadError}</p>
       </>
     )
@@ -136,8 +146,8 @@ export function MenuMapping() {
       setDraft(null)
       setStartDate('')
       showToast(effectiveFrom
-        ? `${item.name} mapping saved; it applies from ${formatDate(effectiveFrom)}`
-        : `${item.name} mapping saved`)
+        ? `${readableDishName(item.name)} mapping saved; it applies from ${formatDate(effectiveFrom)}`
+        : `${readableDishName(item.name)} mapping saved`)
     } catch (e) {
       setSaveError(message(e))
     } finally {
@@ -147,40 +157,43 @@ export function MenuMapping() {
 
   return (
     <>
-      <PageHeader title="Menu Mapping" subtitle="Tell the forecast how much of each ingredient one order uses." />
-
-      <div className="note">
-        <Icon name="info" />
-        {coverage.items_mapped} of {coverage.items_total} menu items mapped ({percent(coverage.item_share)}),
-        covering {percent(coverage.revenue_share)} of the last 90 days' sales. Unmapped items with the most sales come first.
-      </div>
+      <header className="mm-header">
+        <div>
+          <p className="mm-kicker">{coverage.items_total} dishes from Toast</p>
+          <h1>Menu mapping</h1>
+          <p className="subtitle">Tell POWR what goes into each dish, so every sale counts in the forecast.</p>
+        </div>
+        <MappingProgress coverage={coverage} percent={percent} />
+      </header>
 
       <div className="split">
-        <section className="card flush dish-panel" aria-label="Menu items">
+        <section className="card flush dish-panel mm-dishes" aria-label="Menu items">
           <div className="panel-filters">
             <SearchField label="Search menu items" placeholder="e.g. souvlaki" value={query} onChange={setQuery} />
-            <FilterChips
-              label="Filter by status"
-              value={filter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: 'All', count: counts.all },
-                { value: 'unmapped', label: 'Unmapped', count: counts.unmapped },
-                { value: 'needs_review', label: 'Needs review', count: counts.needs_review },
-                { value: 'mapped', label: 'Mapped', count: counts.mapped },
-              ]}
-            />
+            <div className="mm-chips" role="group" aria-label="Filter by status">
+              {STATUS_FILTERS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={filter === value ? 'on' : undefined}
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                >
+                  {label} {counts[value]}
+                </button>
+              ))}
+            </div>
           </div>
           <DishList items={filterItems(overview.items, query, filter)} selectedId={selectedId} onSelect={select} />
         </section>
 
-        <div className="editor" aria-label="Selected menu item">
+        <div className="editor mm-editor" aria-label="Selected menu item">
           {item === null ? (
             <p className="list-empty">No menu items yet. Import sales from Toast to bring in the menu.</p>
           ) : detailError ? (
             <p className="field-error" role="alert">{detailError}</p>
           ) : loaded === null ? (
-            <p role="status">Loading {item.name}…</p>
+            <p role="status">Loading {readableDishName(item.name)}…</p>
           ) : (
             <>
               {readOnly && (
@@ -189,7 +202,7 @@ export function MenuMapping() {
               {item.status === 'needs_review' && (
                 <div className="note">
                   <Icon name="warning" />
-                  Needs review: {item.review_reasons.map((r) => REVIEW_REASONS[r]).join('; ')}
+                  To check: {item.review_reasons.map((r) => REVIEW_REASONS[r]).join('; ')}
                   {item.unmapped_modifiers.length > 0 && ` (${item.unmapped_modifiers.join(', ')})`}.
                 </div>
               )}
@@ -281,7 +294,7 @@ export function MenuMapping() {
           <Button variant="danger" onClick={() => pendingId && switchTo(pendingId)}>Discard changes</Button>
         </>}
       >
-        You have unsaved changes to {item?.name}. If you leave, they'll be lost.
+        You have unsaved changes to {item ? readableDishName(item.name) : 'this dish'}. If you leave, they'll be lost.
       </Dialog>
     </>
   )

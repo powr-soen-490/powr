@@ -1,28 +1,57 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* POWR brand tokens (docs/design/brand). Fonts are bundled with @fontsource in main.tsx.
+   The dark theme at the end only redefines colours; lib/theme.ts switches it with data-theme
+   on <html>. Every text/background pair is checked for WCAG AA in tokens.test.ts. */
 
 :root {
-  --color-primary: #2F5D8A;
-  --color-primary-dark: #1E3F60;
-  --color-primary-light: #E6EDF5;
-  --color-primary-subtle: #F3F6FA;
-  --color-chart-light: #BDCCDD;
+  color-scheme: light;
 
-  --color-text: #1F1F1E;
-  --color-text-secondary: #3D3D3A;
-  --color-text-muted: #5E5E5A;
-  --color-border-strong: #BDBDB8;
-  --color-border: #D9D9D6;
-  --color-divider: #EEEEEC;
-  --color-bg: #F6F6F4;
+  /* Brand palette */
+  --color-prussian: #14233A;
+  --color-parchment: #FAF7F1;
+  --color-steel-azure: #2A4A9B;
+  --color-honey: #D9A94F;
+  --color-blue-slate: #566174;
+
+  --color-primary: var(--color-steel-azure);
+  --color-primary-dark: #1F3878;
+  --color-primary-light: #E4E9F4;
+  --color-primary-subtle: #F1F4FA;
+  --color-chart-light: #C9D3E8;
+
+  /* Gold is for details only (active line, badges, bars), never text on a light background. */
+  --color-accent: var(--color-honey);
+  --color-accent-bg: #F7EBD3;
+
+  --color-sidebar: var(--color-prussian);
+  --color-sidebar-text: #C9D0DC;
+  --color-sidebar-active: #22344F;
+
+  --color-text: var(--color-prussian);
+  --color-text-secondary: #34405A;
+  --color-text-muted: var(--color-blue-slate);
+  --color-border-strong: #CBC3B4;
+  --color-border: #E6E0D4;
+  --color-divider: #EFEAE1;
+  --color-bg: var(--color-parchment);
   --color-surface: #FFFFFF;
+  --color-neutral-bg: #F1EDE5;
 
-  --color-success: #1F5F33;
-  --color-success-bg: #E3F0E6;
-  --color-warning: #8A4508;
-  --color-warning-bg: #FBEFE2;
-  --color-error: #A32D2D;
-  --color-error-bg: #FBE9E9;
-  --color-highlight: #D98E04;
+  --color-success: #2F6B3F;
+  --color-success-bg: #E4F0E6;
+  --color-warning: #8A4F0A;
+  --color-warning-bg: #FAEFD9;
+  --color-error: #A63A2B;
+  --color-error-bg: #F8E5E1;
+  --color-highlight: var(--color-honey);
+
+  /* Text on a solid colour fill (primary, danger and success buttons, selected chips). */
+  --color-on-fill: #FFFFFF;
+  /* Dark feature panels on a light page (week summary, Toast card, savings hero). */
+  --color-inverse: var(--color-prussian);
+  --color-inverse-hover: #1C2E4A;
 
   --space-4: 4px;
   --space-8: 8px;
@@ -35,7 +64,47 @@
 
   --radius-6: 6px;
   --radius-8: 8px;
+  --radius-12: 12px;
   --radius-full: 999px;
 
-  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --font: 'Montserrat', system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+}
+
+/* Dark theme: Prussian Blue night tones. Solid fills turn light, so their text turns dark. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: #93AAEA;
+  --color-primary-dark: #B3C4F2;
+  --color-primary-light: #25386A;
+  --color-primary-subtle: #1A2A47;
+  --color-chart-light: #3A5085;
+
+  --color-accent-bg: #3A2E18;
+
+  --color-sidebar: #0B1422;
+  --color-sidebar-text: #C9D0DC;
+  --color-sidebar-active: #1C2C45;
+
+  --color-text: #EEF1F6;
+  --color-text-secondary: #CBD2DE;
+  --color-text-muted: #A3AEC1;
+  --color-border-strong: #44587A;
+  --color-border: #2C3E5B;
+  --color-divider: #233450;
+  --color-bg: #0F1A2B;
+  --color-surface: #16243A;
+  --color-neutral-bg: #1F2F49;
+
+  --color-success: #86CF9B;
+  --color-success-bg: #17362A;
+  --color-warning: #E9BC6A;
+  --color-warning-bg: #3A2E18;
+  --color-error: #F3A193;
+  --color-error-bg: #3F2222;
+
+  --color-on-fill: #0F1A2B;
+  --color-inverse: #22375C;
+  --color-inverse-hover: #2A426B;
 }

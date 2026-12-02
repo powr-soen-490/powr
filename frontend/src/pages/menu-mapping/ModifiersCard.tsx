@@ -22,10 +22,11 @@ export function ModifiersCard({ modifiers, totalCount, showAll, draft, readOnly,
   onEdit: (modifier: MenuModifier) => void
 }) {
   return (
-    <section className="card">
-      <h3>Modifiers &amp; substitutions</h3>
+    <section className="card mm-modifiers">
+      <h3>Extras and changes from Toast</h3>
       <p className="caption card-intro">
-        From the POS. A modifier adds or removes ingredients when ordered; a substitution removes one and adds another.
+        When a guest asks for “no onions”, POWR takes the onions out of the count. Link each extra to the
+        ingredients it adds or removes.
       </p>
       {modifiers.length === 0 ? (
         <p className="list-empty">
