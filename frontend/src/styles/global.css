@@ -297,6 +297,8 @@ td .input-affix { min-width: 88px; max-width: 120px; }
 .add-ingredient { width: 260px; }
 .day-picker { gap: var(--space-4) var(--space-12); }
 .price-change-note { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); flex-wrap: wrap; }
+/* Vendor cards are narrow, so this longer badge wraps instead of running past the card */
+.price-change-note .badge { white-space: normal; }
 .price-changes li { align-items: flex-start; }
 .vendor-edit { align-self: flex-end; margin-top: auto; }
 .checkbox { display: flex; align-items: center; gap: var(--space-8); min-height: 40px; color: var(--color-text); cursor: pointer; }
