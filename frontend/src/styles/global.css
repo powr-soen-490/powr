@@ -105,6 +105,8 @@ a.btn { text-decoration: none; }
 .num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .search { padding-right: var(--space-4); }
 .search > .icon { color: var(--color-text-muted); }
+/* SearchField has its own clear button, so hide the one Chrome and Safari add to type="search" */
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .select { appearance: none; padding-right: 36px; cursor: pointer; }
 .select-wrap { position: relative; }
 .select-wrap > .icon { position: absolute; right: var(--space-12); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--color-text-secondary); }
