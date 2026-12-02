@@ -35,6 +35,9 @@ backend/
       auth/            owner sign-up and login
       invites/         kitchen-manager invites (router, service, repository)
       pos/             POS credentials, connection, Toast token reuse, sales import
+      restaurants/     the restaurant's own details: its address (router, service, repository)
+      marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
+                       (docs/integrations/vendor-marketplace.md)
       forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still
                        to be decided, see #194)
   db/                  SQL schema scripts, applied in name order on every start (safe to repeat)

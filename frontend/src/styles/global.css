@@ -142,6 +142,8 @@ a.btn { text-decoration: none; }
 .num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .search { padding-right: var(--space-4); }
 .search > .icon { color: var(--color-text-muted); }
+/* SearchField has its own clear button, so hide the one Chrome and Safari add to type="search" */
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .select { appearance: none; padding-right: 36px; cursor: pointer; }
 .select-wrap { position: relative; }
 .select-wrap > .icon { position: absolute; right: var(--space-12); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--color-text-secondary); }
@@ -173,6 +175,15 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .setting:last-child { border-bottom: none; }
 
 /* Settings */
+.address-card { max-width: 760px; }
+.address-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
+.address-form .address-wide, .address-actions { grid-column: 1 / -1; }
+.address-actions { display: flex; justify-content: flex-end; }
+.address-load-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12); }
+.address-load-error p { margin: 0; }
+@media (max-width: 640px) {
+  .address-form { grid-template-columns: 1fr; }
+}
 
 /* Forecast */
 
@@ -205,7 +216,9 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .card-head h2 { margin: 2px 0 0; }
 .card-intro { margin: var(--space-4) 0 var(--space-16); }
 .section-title { font-size: 15px; line-height: 22px; margin-bottom: var(--space-4); }
-.table-scroll { overflow-x: auto; }
+/* relative: keeps absolutely positioned children (e.g. visually-hidden header labels) inside the
+   scroll box, so a wide table never makes the whole page scroll sideways */
+.table-scroll { overflow-x: auto; position: relative; }
 .nowrap { white-space: nowrap; }
 .list-empty { margin: 0; padding: var(--space-24) var(--space-16); text-align: center; color: var(--color-text-muted); }
 .note { display: flex; gap: var(--space-8); align-items: center; padding: var(--space-12) var(--space-16); border-radius: var(--radius-8); background: var(--color-primary-subtle); color: var(--color-text-secondary); font-size: 14px; }
@@ -267,6 +280,28 @@ td .input-affix { min-width: 88px; max-width: 120px; }
 .avatar { width: 40px; height: 40px; flex: none; border-radius: var(--radius-8); display: inline-flex; align-items: center; justify-content: center; background: var(--color-primary-light); color: var(--color-primary); font-weight: 600; }
 .vendor-details, .vendor-terms { display: flex; flex-direction: column; gap: 2px; }
 .vendor-terms { padding-top: var(--space-12); border-top: 1px solid var(--color-divider); font-size: 14px; }
+
+/* Vendor marketplace (#186) */
+.vendor-tabs { margin-bottom: var(--space-16); }
+.w-260 { width: 260px; }
+.marketplace-browse { padding: var(--space-16); display: flex; flex-direction: column; gap: var(--space-16); }
+.marketplace-browse .label { margin: 0; }
+.marketplace-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+.marketplace-empty h2, .marketplace-empty p { margin: 0; }
+.comparison-table tr.reference td { background: var(--color-divider); color: var(--color-text-secondary); }
+.comparison-table .source { white-space: normal; max-width: 240px; }
+.comparison-table .unit-price { justify-content: flex-end; }
+.add-intro { margin: 0; }
+.add-count { margin-right: auto; }
+.add-products { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
+.add-products li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); flex-wrap: wrap; padding: var(--space-8) 0; border-bottom: 1px solid var(--color-divider); }
+.add-products li.already { color: var(--color-text-muted); }
+.add-ingredient { width: 260px; }
+.day-picker { gap: var(--space-4) var(--space-12); }
+.price-change-note { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); flex-wrap: wrap; }
+/* Vendor cards are narrow, so this longer badge wraps instead of running past the card */
+.price-change-note .badge { white-space: normal; }
+.price-changes li { align-items: flex-start; }
 .vendor-edit { align-self: flex-end; margin-top: auto; }
 .checkbox { display: flex; align-items: center; gap: var(--space-8); min-height: 40px; color: var(--color-text); cursor: pointer; }
 .checkbox input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }

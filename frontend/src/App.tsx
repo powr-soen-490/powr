@@ -66,7 +66,14 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     orders: <RecommendedOrders />,
     forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
-    inventory: <Inventory />,
+    inventory: (
+      <Inventory
+        onOpenRestaurantDetails={() => {
+          setSettingsView('restaurant')
+          setPage('settings')
+        }}
+      />
+    ),
     settings: <Settings initialView={settingsView} user={user} />,
   }
 

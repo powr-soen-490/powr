@@ -23,6 +23,8 @@ class Vendor(BaseModel):
     order_cutoff_time: str | None = None  # "HH:MM"
     order_minimum_amount: Decimal | None = Field(default=None, ge=Decimal("0"), allow_inf_nan=False)
     source: VendorSource = "manual"
+    # The marketplace vendor this one was copied from (issue #186), if any
+    marketplace_vendor_id: UUID | None = None
 
 
 class VendorItem(BaseModel):
@@ -37,3 +39,5 @@ class VendorItem(BaseModel):
     pack_size_base_unit: Decimal = Field(gt=Decimal("0"), allow_inf_nan=False)
     price_per_pack: Decimal = Field(ge=Decimal("0"), allow_inf_nan=False)
     is_preferred: bool = False
+    # The marketplace product this item was copied from (issue #186), if any
+    marketplace_product_id: UUID | None = None

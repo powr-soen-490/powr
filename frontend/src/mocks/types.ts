@@ -15,6 +15,9 @@ export interface Vendor {
   location: string
   orderByDay: Weekday | null
   notes: string
+  // Vendors saved on the server (issue #186)
+  fromMarketplace?: boolean
+  needsDetails?: boolean // added from the marketplace; minimum or cutoff still missing
 }
 
 export interface InventoryItem {

@@ -31,6 +31,9 @@ def _vendor_from_row(row: Any) -> Vendor:
             Decimal(str(row.order_minimum_amount)) if row.order_minimum_amount is not None else None
         ),
         source=row.source,
+        marketplace_vendor_id=(
+            UUID(str(row.marketplace_vendor_id)) if row.marketplace_vendor_id else None
+        ),
     )
 
 
@@ -44,17 +47,20 @@ def _vendor_item_from_row(row: Any) -> VendorItem:
         pack_size_base_unit=Decimal(str(row.pack_size_base_unit)),
         price_per_pack=Decimal(str(row.price_per_pack)),
         is_preferred=bool(row.is_preferred),
+        marketplace_product_id=(
+            UUID(str(row.marketplace_product_id)) if row.marketplace_product_id else None
+        ),
     )
 
 
 _VENDOR_COLS = """
     id, restaurant_id, name, contact_email, contact_phone,
-    delivery_weekdays, order_cutoff_time, order_minimum_amount, source
+    delivery_weekdays, order_cutoff_time, order_minimum_amount, source, marketplace_vendor_id
 """
 
 _ITEM_COLS = """
     id, restaurant_id, vendor_id, ingredient_id,
-    pack_description, pack_size_base_unit, price_per_pack, is_preferred
+    pack_description, pack_size_base_unit, price_per_pack, is_preferred, marketplace_product_id
 """
 
 

@@ -57,3 +57,7 @@
 .st-name-input { height: 28px; margin-top: -3px; padding: 0 var(--space-8); font-size: 17px; font-weight: 600; max-width: 220px; }
 .st-name-input::placeholder { font-weight: 400; }
 .st-account-form > .field-error { margin: 0; }
+
+/* Delivery address (issue #186) */
+.st-address { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.st-address .label { font-size: 14px; font-weight: 400; }
