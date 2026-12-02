@@ -1,0 +1,91 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Brand look for the Menu Mapping page (docs/design/mockups/06-menu-mapping.png). The layout
+   classes it builds on (.split, .dish-row, .modifier-row…) are in styles/global.css. */
+
+.mm-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
+.mm-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
+.mm-header .subtitle { margin: var(--space-4) 0 0; }
+.mm-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+
+/* Progress card, dark like the savings banner on Home */
+.mm-progress { flex: 0 1 380px; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-16) var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-sidebar-text); font-size: 14px; }
+.mm-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12); }
+.mm-progress-head strong { font-size: 17px; color: #FFFFFF; }
+.mm-progress-head span { font-weight: 600; color: var(--color-honey); }
+.mm-progress-bar { display: block; height: 6px; border-radius: var(--radius-full); background: rgba(255, 255, 255, .14); overflow: hidden; }
+.mm-progress-bar span { display: block; height: 100%; min-width: 6px; border-radius: var(--radius-full); background: var(--color-honey); }
+.mm-progress p { margin: 0; line-height: 20px; }
+
+/* Dish list: stays in view beside the editor and scrolls on its own, so a dish far down the
+   menu is one scroll away and the editor never leaves the screen. */
+.mm-dishes {
+  /* Room for the four filter pills on one line, even with three-digit counts. */
+  width: 420px;
+  position: sticky;
+  top: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2 * var(--space-16));
+  border-radius: var(--radius-12);
+  overflow: hidden;
+}
+.mm-dishes .panel-filters { flex: none; }
+.mm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mm-chips button { height: 34px; padding: 0 var(--space-12); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-text-secondary); cursor: pointer; }
+.mm-chips button:hover { border-color: var(--color-border-strong); }
+.mm-chips button.on { border-color: var(--color-inverse); background: var(--color-inverse); color: #FFFFFF; }
+.mm-chips button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mm-dishes .dish-list,
+.mm-dishes .list-empty { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.mm-dishes .dish-row { border-bottom: 1px solid var(--color-divider); }
+.mm-dishes .dish-row.on { box-shadow: inset 3px 0 0 var(--color-honey); }
+.mm-dishes .dish-name { font-weight: 600; }
+
+/* Selected dish */
+.mm-editor .card { border-radius: var(--radius-12); }
+.mm-dish-name { margin: 2px 0; font-family: var(--font-display); font-size: 32px; line-height: 40px; font-weight: 700; }
+.mm-section { margin-top: var(--space-16); font-size: 17px; }
+.mm-food { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: var(--space-12); vertical-align: middle; border-radius: var(--radius-6); background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 16px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.mm-food.meat { background: var(--color-error-bg); }
+.mm-food.dairy { background: var(--color-accent-bg); }
+.mm-food.produce { background: var(--color-success-bg); }
+
+/* Dish photos: a small one in the list, a large one beside the dish name */
+.mm-dish-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.mm-dish-picture.small { width: 36px; height: 36px; margin-right: var(--space-12); border-radius: var(--radius-8); font-size: 18px; }
+.mm-dish-picture.large { width: 72px; height: 72px; border-radius: var(--radius-12); font-size: 34px; }
+.mm-dishes .dish-row { justify-content: flex-start; }
+.mm-dishes .dish-row .dish-text { flex: 1; }
+.mm-dish-title { display: flex; align-items: center; gap: var(--space-16); min-width: 0; }
+.mm-dish-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-8); }
+.mm-dish-side .btn { gap: var(--space-8); }
+.mm-dish-photo { margin-top: var(--space-16); }
+
+/* Add-ingredient bar, as in the mockup: taller rounded boxes on one line with a blue Add. */
+.mm-dish .add-bar { align-items: flex-end; border-radius: var(--radius-12); }
+.mm-dish .add-bar .input,
+.mm-dish .add-bar .select,
+.mm-dish .add-bar .input-affix { height: 44px; border-radius: var(--radius-8); background: var(--color-surface); }
+.mm-dish .add-bar .btn { height: 44px; padding: 0 var(--space-20); border-radius: var(--radius-8); }
+
+/* Extras and changes: lighter rows than a full gold block, with a gold edge when unlinked */
+.mm-modifiers h3 { font-size: 17px; }
+.mm-modifiers .modifier-row { border-radius: var(--radius-8); background: var(--color-surface); }
+.mm-modifiers .modifier-row.unmapped { border-color: var(--color-border); border-left: 3px solid var(--color-honey); background: var(--color-surface); }
+.mm-modifiers .modifier-row.unmapped .modifier-effect { color: var(--color-text-muted); }
+
+@media (max-width: 900px) {
+  .mm-progress { flex-basis: 100%; }
+  /* Stacked on small screens: a shorter list, still scrolling on its own. */
+  .mm-dishes { position: static; max-height: 60vh; }
+}
+
+/* New ingredient dialog: the picture banner above the drop area */
+.new-ingredient-banner { display: flex; align-items: center; gap: var(--space-16); padding: var(--space-12); border-radius: var(--radius-12); background: var(--color-neutral-bg); }
+.new-ingredient-banner > div { display: flex; flex-direction: column; gap: 2px; }
+.new-ingredient-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--radius-12); background: var(--color-surface); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 32px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.new-ingredient-picture.meat { background: var(--color-error-bg); }
+.new-ingredient-picture.dairy { background: var(--color-accent-bg); }
+.new-ingredient-picture.produce { background: var(--color-success-bg); }

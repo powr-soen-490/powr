@@ -3,6 +3,8 @@
 
 import type { MenuItemSummary } from '../../api/recipes'
 import { Badge } from '../../components/Badge'
+import { readableDishName } from '../../lib/dishName'
+import { DishPicture } from './DishPicture'
 import { formatMoney } from '../../mocks/helpers'
 import { REVIEW_REASONS } from './recipeDraft'
 
@@ -14,9 +16,10 @@ function describe(item: MenuItemSummary): string {
 }
 
 export function StatusBadge({ item }: { item: MenuItemSummary }) {
-  if (item.status === 'mapped') return <Badge tone="success">Mapped</Badge>
-  if (item.status === 'needs_review') return <Badge tone="info">Needs review</Badge>
-  return <Badge tone="warning">Unmapped</Badge>
+  // The same words as the filters above the list.
+  if (item.status === 'mapped') return <Badge tone="success">Done</Badge>
+  if (item.status === 'needs_review') return <Badge tone="info">To check</Badge>
+  return <Badge tone="warning">To do</Badge>
 }
 
 export function DishList({ items, selectedId, onSelect }: {
@@ -37,8 +40,9 @@ export function DishList({ items, selectedId, onSelect }: {
               aria-current={on ? 'true' : undefined}
               onClick={() => onSelect(item.id)}
             >
+              <DishPicture itemId={item.id} name={item.name} size="small" />
               <span className="dish-text">
-                <span className="dish-name">{item.name}</span>
+                <span className="dish-name">{readableDishName(item.name)}</span>
                 <span className="caption">{describe(item)}</span>
               </span>
               <StatusBadge item={item} />

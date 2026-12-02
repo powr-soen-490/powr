@@ -155,6 +155,22 @@ describe('SalesImport', () => {
     expect(screen.getByText('An import is already running.')).not.toBeNull()
   })
 
+  it('fills both dates from a quick range, ending on the newest finished day', async () => {
+    serve({ [LATEST]: [json(null)] })
+    await show()
+    const from = () => (screen.getByLabelText('From') as HTMLInputElement).value
+    const to = () => (screen.getByLabelText('To') as HTMLInputElement).value
+
+    expect(screen.getByRole('button', { name: 'All history' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
+    expect([from(), to()]).toEqual(['2026-11-10', '2026-11-16'])
+    expect(screen.getByRole('button', { name: 'Last 7 days' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
+    expect(from()).toBe('2026-10-18')
+  })
+
   it('blocks the import when From is after To', async () => {
     serve({ [LATEST]: [json(null)] })
     await show()
@@ -167,10 +183,14 @@ describe('SalesImport', () => {
   })
 
   it('opens from POS Settings and goes back', async () => {
-    serve({ [LATEST]: [json(null)] })
+    serve({
+      [LATEST]: [json(null)],
+      'GET /api/pos/toast/connection': [json({ location_id: 'loc-1', location_name: 'Mykonos Grill' })],
+    })
     render(<Settings />)
+    await wait()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Import sales' }))
     await wait()
     expect(screen.getByRole('heading', { name: 'Import sales history' })).not.toBeNull()
 

@@ -7,7 +7,6 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="header">
       <div>
-        <button className="switcher">Mykonos Grill · Boca Raton, FL ▾</button>
         <h1>{title}</h1>
         {subtitle && <div className="subtitle">{subtitle}</div>}
       </div>
