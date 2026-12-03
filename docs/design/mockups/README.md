@@ -14,6 +14,7 @@ High-fidelity mockups of the POWR web app, designed in Canva ("Mockups - POWR", 
 | 8 | Log in | [#125](https://github.com/powr-soen-490/powr/issues/125), U-S #1 | [08-login.png](08-login.png) |
 | 9 | Sign up (step 1 of 3) | [#125](https://github.com/powr-soen-490/powr/issues/125), U-S #1 | [09-sign-up.png](09-sign-up.png) |
 | 10 | Toast connection (step 2 of 3) | [#49](https://github.com/powr-soen-490/powr/issues/49), U-S #3 | [10-toast-connection.png](10-toast-connection.png) |
+| 11 | Landing page (desktop, phone, signed-in top bar) | [#230](https://github.com/powr-soen-490/powr/issues/230), U-S #19 | [landing-page/](landing-page/) |
 
 ## What the mockups show
 
