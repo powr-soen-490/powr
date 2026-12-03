@@ -112,3 +112,9 @@ export function periodLabel(period: Period): string {
 }
 
 export const periodName = (period: Period) => (period === 7 ? 'this week' : `over the next ${period} days`)
+
+// Green when more is used than last week, red when less.
+export function changeTone(change: number): string {
+  if (change > 0) return 'up'
+  return change < 0 ? 'down' : ''
+}
