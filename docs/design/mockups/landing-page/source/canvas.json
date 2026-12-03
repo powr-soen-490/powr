@@ -1,0 +1,27 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-03T06:32:00Z" },
+  "title": "powr landing page",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 6080, "title": "Landing page · desktop (/)", "expand": "fill" },
+    "Dashboard.dc.html": { "x": 1560, "y": 0, "w": 1176, "h": 640, "title": "Hero screenshot · dashboard with mock Toast data" },
+    "NavSignedIn.dc.html": { "x": 1560, "y": 760, "w": 1440, "h": 300, "title": "Top bar · signed-in visitor" }
+  },
+  "order": ["Main.dc.html", "Dashboard.dc.html", "NavSignedIn.dc.html"],
+  "notes": {
+    "pageTitle": { "x": 0, "y": -320, "text": "powr · landing page mockup for U-S #19 (#230)", "kind": "title1", "maxW": 3000 },
+    "refs": {
+      "x": 1560, "y": 1180, "w": 460, "fill": "green",
+      "text": "References\n• Hero: Hero Section 1 by Méschac Irung (21st.dev / Tailark): pill, light centred headline, two buttons, framed screenshot with a fade, sticky bar.\n• lapa.ninja: Mill (deep green bands on cream), Sunday (restaurant tech: product shot + one big number), REKKI (ordering for chefs and suppliers: hairline product cards).\n• Stat: ReFED, foodservice fact sheet, 2024 data.\n• Screenshot uses a fictional restaurant and mock Toast data."
+    },
+    "copy": {
+      "x": 2060, "y": 1180, "w": 460, "fill": "orange",
+      "text": "Copy notes\nWinnow, Leanpath, Orbisk, KITRO and ClearCOGS all lead with savings and measure waste at the bin (cameras, scales). powr's angle: stop it at the order, from Toast data, no hardware, you approve.\nOpen: John's quote needs his written OK; FR copy comes later."
+    }
+  },
+  "designSystems": [
+    { "title": "powr", "namespace": "powr", "artifact": "https://claude.ai/artifact/PJDPCkxvntuSgWEUReYHdb", "version": "1796277007-c560", "copiedAt": "2026-12-03T06:31:49Z" }
+  ]
+}
