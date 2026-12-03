@@ -20,7 +20,7 @@ SIGN_UP: dict[str, Any] = {
     "email": EMAIL,
     "password": "Str0ng!Password",
     "eula_accepted": True,
-    "eula_version": "1.0",
+    "eula_version": "1.1",
 }
 
 

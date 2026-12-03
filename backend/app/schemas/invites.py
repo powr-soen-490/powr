@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.core.config import get_settings
+
 
 class CreateInviteRequest(BaseModel):
     email: EmailStr
@@ -26,7 +28,10 @@ class AcceptInviteRequest(BaseModel):
     token: str = Field(..., min_length=1, max_length=255)
     password: str
     eula_accepted: bool = False
-    eula_version: str = Field(default="1.0", max_length=50)
+    # Left out by a client: the version the server currently asks for.
+    eula_version: str = Field(
+        default_factory=lambda: get_settings().current_eula_version, max_length=50
+    )
 
 
 class AcceptInviteResponse(BaseModel):
