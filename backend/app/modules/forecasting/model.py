@@ -1,0 +1,193 @@
+# Source-File AI Declaration
+# AI contribution: 50% or more AI-generated
+"""Per-dish XGBoost quantile models and recursive 14-day forecasts."""
+
+from collections import defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+from math import nan
+
+import xgboost as xgb
+
+from app.modules.forecasting.features import (
+    FeatureValue,
+    TrainingFeatureRow,
+    build_training_features,
+)
+from app.modules.forecasting.repository import DailyDishSales
+
+QUANTILES = (("p10", 0.1), ("p50", 0.5), ("p90", 0.9))
+FORECAST_HORIZON_DAYS = 14
+DEFAULT_NUM_BOOST_ROUND = 300
+DEFAULT_XGBOOST_PARAMETERS: Mapping[str, int | float | str] = {
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 4,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "nthread": 1,
+    "seed": 42,
+}
+
+
+@dataclass(frozen=True)
+class DishQuantileModel:
+    item_id: str
+    item_name: str
+    feature_names: tuple[str, ...]
+    p10: xgb.Booster
+    p50: xgb.Booster
+    p90: xgb.Booster
+
+
+@dataclass(frozen=True)
+class DailyQuantileForecast:
+    item_id: str
+    item_name: str
+    business_date: date
+    p10: Decimal
+    p50: Decimal
+    p90: Decimal
+
+
+def train_dish_models(
+    rows: list[TrainingFeatureRow],
+    *,
+    parameters: Mapping[str, int | float | str] | None = None,
+    num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+) -> dict[str, DishQuantileModel]:
+    """Fit three quantile boosters per dish and package them as that dish's model."""
+    if num_boost_round < 1:
+        raise ValueError("num_boost_round must be at least one.")
+    if not rows:
+        raise ValueError("At least one training row is required.")
+
+    grouped: dict[str, list[TrainingFeatureRow]] = defaultdict(list)
+    for row in rows:
+        grouped[row.item_id].append(row)
+
+    return {
+        item_id: _train_dish(item_rows, parameters=parameters, num_boost_round=num_boost_round)
+        for item_id, item_rows in grouped.items()
+    }
+
+
+def forecast_dishes(
+    models: Mapping[str, DishQuantileModel],
+    history: list[DailyDishSales],
+) -> list[DailyQuantileForecast]:
+    """Forecast 14 days recursively, feeding each day's P50 back as demand history."""
+    grouped: dict[str, list[DailyDishSales]] = defaultdict(list)
+    for row in history:
+        if row.item_id in models:
+            grouped[row.item_id].append(row)
+
+    forecasts: list[DailyQuantileForecast] = []
+    for item_id, model in models.items():
+        item_history = sorted(grouped[item_id], key=lambda row: row.business_date)
+        if not item_history:
+            raise ValueError(f"No sales history was supplied for item {item_id!r}.")
+        forecasts.extend(_forecast_dish(model, item_history))
+    return forecasts
+
+
+def _train_dish(
+    rows: list[TrainingFeatureRow],
+    *,
+    parameters: Mapping[str, int | float | str] | None,
+    num_boost_round: int,
+) -> DishQuantileModel:
+    ordered = sorted(rows, key=lambda row: row.business_date)
+    feature_names = tuple(ordered[0].features)
+    if any(tuple(row.features) != feature_names for row in ordered):
+        raise ValueError(f"Inconsistent feature columns for item {ordered[0].item_id!r}.")
+    if any(not row.target.is_finite() or row.target < 0 for row in ordered):
+        raise ValueError(
+            f"Training targets for item {ordered[0].item_id!r} must be finite and nonnegative."
+        )
+
+    matrix = xgb.DMatrix(
+        [_feature_vector(row.features, feature_names) for row in ordered],
+        label=[float(row.target) for row in ordered],
+        feature_names=list(feature_names),
+    )
+    models: dict[str, xgb.Booster] = {}
+    for name, alpha in QUANTILES:
+        model_parameters: dict[str, int | float | str] = dict(DEFAULT_XGBOOST_PARAMETERS)
+        if parameters is not None:
+            model_parameters.update(parameters)
+        model_parameters.update({"objective": "reg:quantileerror", "quantile_alpha": alpha})
+        models[name] = xgb.train(model_parameters, matrix, num_boost_round=num_boost_round)
+
+    first = ordered[0]
+    return DishQuantileModel(
+        item_id=first.item_id,
+        item_name=first.item_name,
+        feature_names=feature_names,
+        p10=models["p10"],
+        p50=models["p50"],
+        p90=models["p90"],
+    )
+
+
+def _forecast_dish(
+    model: DishQuantileModel, history: list[DailyDishSales]
+) -> list[DailyQuantileForecast]:
+    item_history = list(history)
+    forecasts: list[DailyQuantileForecast] = []
+    latest = item_history[-1]
+    for offset in range(1, FORECAST_HORIZON_DAYS + 1):
+        forecast_date = latest.business_date + timedelta(days=offset)
+        feature_row = build_training_features(
+            [
+                *item_history,
+                DailyDishSales(
+                    item_id=model.item_id,
+                    item_name=model.item_name,
+                    business_date=forecast_date,
+                    quantity=Decimal(0),
+                    price=latest.price,
+                ),
+            ]
+        )[-1]
+        vector = _feature_vector(feature_row.features, model.feature_names)
+        matrix = xgb.DMatrix([vector], feature_names=list(model.feature_names))
+        predictions = sorted(
+            max(0.0, float(booster.predict(matrix)[0]))
+            for booster in (model.p10, model.p50, model.p90)
+        )
+        p10, p50, p90 = (Decimal(str(value)) for value in predictions)
+        forecasts.append(
+            DailyQuantileForecast(
+                item_id=model.item_id,
+                item_name=model.item_name,
+                business_date=forecast_date,
+                p10=p10,
+                p50=p50,
+                p90=p90,
+            )
+        )
+        item_history.append(
+            DailyDishSales(
+                item_id=model.item_id,
+                item_name=model.item_name,
+                business_date=forecast_date,
+                quantity=p50,
+                price=latest.price,
+            )
+        )
+    return forecasts
+
+
+def _feature_vector(
+    features: Mapping[str, FeatureValue], feature_names: tuple[str, ...]
+) -> list[float]:
+    if set(features) != set(feature_names):
+        raise ValueError("Feature columns do not match the model's training columns.")
+    values: list[float] = []
+    for name in feature_names:
+        value = features[name]
+        values.append(nan if value is None else float(value))
+    return values

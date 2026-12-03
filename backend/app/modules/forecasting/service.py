@@ -2,6 +2,7 @@
 # AI contribution: 50% or more AI-generated
 """Forecasting data preparation independent of HTTP handling."""
 
+from collections.abc import Mapping
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -9,6 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.modules.forecasting import repository
 from app.modules.forecasting.features import TrainingFeatureRow, build_training_features
+from app.modules.forecasting.model import (
+    DEFAULT_NUM_BOOST_ROUND,
+    DailyQuantileForecast,
+    DishQuantileModel,
+    forecast_dishes,
+    train_dish_models,
+)
 
 
 def get_training_data(
@@ -55,3 +63,32 @@ def get_training_features(
         for row in build_training_features(history)
         if start_date <= row.business_date <= end_date
     ]
+
+
+def train_models(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    provider: str,
+    start_date: date,
+    end_date: date,
+    parameters: Mapping[str, int | float | str] | None = None,
+    num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+) -> dict[str, DishQuantileModel]:
+    """Train one packaged P10/P50/P90 XGBoost model for each dish in the date window."""
+    rows = get_training_features(
+        db,
+        restaurant_id=restaurant_id,
+        provider=provider,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    return train_dish_models(rows, parameters=parameters, num_boost_round=num_boost_round)
+
+
+def forecast_models(
+    models: Mapping[str, DishQuantileModel],
+    history: list[repository.DailyDishSales],
+) -> list[DailyQuantileForecast]:
+    """Return each model's 14-day P10/P50/P90 forecast from supplied imported history."""
+    return forecast_dishes(models, history)
