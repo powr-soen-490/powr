@@ -11,13 +11,14 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.modules.forecasting.service import get_training_data
+from app.modules.forecasting.service import get_training_data, get_training_features
 from tests.integration.helpers import add_restaurant
 
 TOAST = "TOAST"
 NOV_1 = date(2026, 11, 1)
 NOV_2 = date(2026, 11, 2)
 NOV_3 = date(2026, 11, 3)
+OCT_1 = date(2026, 10, 1)
 
 
 @pytest.fixture
@@ -27,13 +28,21 @@ def db(migrated_engine: Engine) -> Iterator[Session]:
 
 
 def add_item(
-    db: Session, restaurant_id: UUID, item_id: str, *, active: bool = True, mock: bool = False
+    db: Session,
+    restaurant_id: UUID,
+    item_id: str,
+    *,
+    active: bool = True,
+    mock: bool = False,
+    price: Decimal | None = None,
 ) -> None:
     db.execute(
         text("""
             INSERT INTO menu_items (
-                restaurant_id, provider, pos_item_id, name, currency, is_active, is_mock
-            ) VALUES (:restaurant_id, :provider, :item_id, :item_id, 'USD', :active, :mock)
+                restaurant_id, provider, pos_item_id, name, price, currency, is_active, is_mock
+            ) VALUES (
+                :restaurant_id, :provider, :item_id, :item_id, :price, 'USD', :active, :mock
+            )
         """),
         {
             "restaurant_id": restaurant_id,
@@ -41,6 +50,7 @@ def add_item(
             "item_id": item_id,
             "active": active,
             "mock": mock,
+            "price": price,
         },
     )
 
@@ -183,3 +193,27 @@ def test_training_data_rejects_an_invalid_date_range(db: Session) -> None:
             start_date=NOV_3,
             end_date=NOV_1,
         )
+
+
+def test_training_features_include_pre_window_history_and_current_menu_price(db: Session) -> None:
+    restaurant_id = add_restaurant(db)
+    add_import_coverage(db, restaurant_id, OCT_1, OCT_1)
+    add_import_coverage(db, restaurant_id, NOV_1, NOV_3)
+    add_item(db, restaurant_id, "dish", price=Decimal("12.50"))
+    add_sale(db, restaurant_id, "dish", OCT_1, Decimal("2"))
+    add_sale(db, restaurant_id, "dish", NOV_3, Decimal("4"))
+    db.commit()
+
+    rows = get_training_features(
+        db,
+        restaurant_id=restaurant_id,
+        provider=TOAST,
+        start_date=NOV_3,
+        end_date=NOV_3,
+    )
+
+    assert len(rows) == 1
+    assert rows[0].target == Decimal("4")
+    assert rows[0].features["lag_1"] == Decimal("0")
+    assert rows[0].features["lag_7"] is None
+    assert rows[0].features["price"] == Decimal("12.50")

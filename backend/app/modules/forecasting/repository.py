@@ -17,6 +17,7 @@ class DailyDishSales:
     item_name: str
     business_date: date
     quantity: Decimal
+    price: Decimal | None
 
 
 def training_sales(
@@ -42,8 +43,24 @@ def training_sales(
                   AND job.last_completed_date IS NOT NULL
                   AND job.start_date <= :end_date AND job.last_completed_date >= :start_date
             ),
+            dish_history AS (
+                SELECT item.pos_item_id AS item_id, item.name AS item_name, item.price,
+                       min(line.business_date) AS first_sale_date
+                FROM menu_items AS item
+                JOIN sales_order_lines AS line
+                  ON line.restaurant_id = item.restaurant_id
+                 AND line.pos_item_id = item.pos_item_id
+                JOIN sales_orders AS order_row
+                  ON order_row.id = line.sales_order_id
+                 AND order_row.restaurant_id = line.restaurant_id
+                WHERE item.restaurant_id = :restaurant_id AND item.provider = :provider
+                  AND item.is_active AND NOT item.is_mock
+                  AND order_row.provider = :provider AND NOT order_row.is_mock
+                  AND NOT line.is_voided
+                GROUP BY item.pos_item_id, item.name, item.price
+            ),
             daily_sales AS (
-                SELECT item.pos_item_id AS item_id, item.name AS item_name,
+                SELECT item.pos_item_id AS item_id, item.name AS item_name, item.price,
                        line.business_date, sum(line.quantity) AS quantity
                 FROM menu_items AS item
                 JOIN sales_order_lines AS line
@@ -57,16 +74,11 @@ def training_sales(
                   AND item.is_active AND NOT item.is_mock
                   AND order_row.provider = :provider AND NOT order_row.is_mock
                   AND NOT line.is_voided
-                GROUP BY item.pos_item_id, item.name, line.business_date
-            ),
-            dishes AS (
-                SELECT item_id, item_name, min(business_date) AS first_sale_date
-                FROM daily_sales
-                GROUP BY item_id, item_name
+                GROUP BY item.pos_item_id, item.name, item.price, line.business_date
             )
-            SELECT dish.item_id, dish.item_name, coverage.business_date,
+            SELECT dish.item_id, dish.item_name, coverage.business_date, dish.price,
                    coalesce(daily_sales.quantity, 0) AS quantity
-            FROM dishes AS dish
+            FROM dish_history AS dish
             JOIN coverage ON coverage.business_date >= dish.first_sale_date
             LEFT JOIN daily_sales
               ON daily_sales.item_id = dish.item_id
@@ -85,7 +97,8 @@ def training_sales(
             item_id=row[0],
             item_name=row[1],
             business_date=row[2],
-            quantity=row[3],
+            price=row[3],
+            quantity=row[4],
         )
         for row in rows
     ]
