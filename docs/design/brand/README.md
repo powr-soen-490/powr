@@ -15,7 +15,18 @@ The hi-fi mockups that apply this proposal are in [`../mockups/`](../mockups/).
 
 ## Logo
 
-[`powr-logo-original.png`](powr-logo-original.png) is the full-size logo (white letters and chef hat, gold swoosh and bars, transparent background), made for dark backgrounds. The app uses resized copies from `frontend/src/assets/brand/`: `powr-logo-light.png` (white letters, for dark backgrounds) and `powr-logo-dark.png` (Prussian Blue letters, for light backgrounds). An SVG version is still to be made.
+The current logo is a bold, retro, lowercase **powr** wordmark with a small hand-drawn chef's hat on the "p", in Forest Ink green (`#004737`). The inside of the hat is filled white. Both PNGs have transparent backgrounds.
+
+| File | What it is |
+|---|---|
+| [`powr-logo.svg`](powr-logo.svg) | Full wordmark, vector. Use it in the app and on the web. |
+| [`powr-logo.png`](powr-logo.png) | Full wordmark, 3000 x 1855 px. Use it for slides, docs, email and social. |
+| [`powr-mark-p.svg`](powr-mark-p.svg) | The "p" with the hat on its own, vector. Use it for the favicon, app icon and avatars. |
+| [`powr-mark-p.png`](powr-mark-p.png) | The "p" with the hat, 1097 x 2048 px. |
+
+The logo is made for light backgrounds. A white version for dark backgrounds is still to be made.
+
+[`powr-logo-original.png`](powr-logo-original.png) is the previous logo (white letters and chef hat, gold swoosh and bars, transparent background), made for dark backgrounds. The app still uses resized copies of it from `frontend/src/assets/brand/`: `powr-logo-light.png` (white letters, for dark backgrounds) and `powr-logo-dark.png` (Prussian Blue letters, for light backgrounds).
 
 ## Brand colours (as used in the mockups)
 

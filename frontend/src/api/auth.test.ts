@@ -9,7 +9,7 @@ const REQUEST = {
   email: 'john@example.com',
   password: 'Str0ng!Password',
   eulaAccepted: true,
-  eulaVersion: '1.0',
+  eulaVersion: '1.1',
 }
 
 function answer(response: Response) {

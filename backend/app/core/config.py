@@ -74,8 +74,8 @@ class Settings(BaseSettings):
     invite_accept_window_seconds: int = 900
 
     # EULA version a new account must accept; keep in sync with EULA_VERSION in
-    # frontend/src/components/auth/EulaDialog.tsx
-    current_eula_version: str = "1.0"
+    # frontend/src/lib/eula.ts
+    current_eula_version: str = "1.1"
 
     git_commit: str | None = Field(default=None, validation_alias="RENDER_GIT_COMMIT")
 

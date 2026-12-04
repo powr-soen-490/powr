@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useRef, useState, type UIEvent } from 'react'
+import { EULA_EFFECTIVE, EULA_INTRO, EULA_SECTIONS, EULA_VERSION } from '../../lib/eula'
 import './EulaDialog.css'
 
 interface EulaDialogProps {
@@ -17,20 +18,26 @@ function hasReachedEnd(element: HTMLElement): boolean {
   return element.scrollTop + element.clientHeight >= element.scrollHeight - END_TOLERANCE_PX
 }
 
-// EULA version to be changed whenever the agreement text changes.
-export const EULA_VERSION = '1.0'
-
-// ***Just a placeholder until actual EULA is written.***
+// The agreement itself lives in lib/eula.ts, with its version.
 function AgreementText() {
   return (
-    <div className="eula-placeholder" aria-label="Agreement text coming soon">
-      <span className="eula-line eula-line--heading" style={{ width: '55%' }} />
-      <span className="eula-line" />
-      <span className="eula-line" />
-      <span className="eula-line" style={{ width: '85%' }} />
-      <span className="eula-line eula-line--heading eula-line--section" style={{ width: '40%' }} />
-      <span className="eula-line" />
-      <span className="eula-line" style={{ width: '70%' }} />
+    <div className="eula-text">
+      <p className="eula-effective">Version {EULA_VERSION} · in effect from {EULA_EFFECTIVE}</p>
+      <p>{EULA_INTRO}</p>
+      {EULA_SECTIONS.map((section) => (
+        <section key={section.title}>
+          <h3>{section.title}</h3>
+          {section.blocks.map((block, index) =>
+            typeof block === 'string' ? (
+              <p key={index}>{block}</p>
+            ) : (
+              <ul key={index}>
+                {block.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            ),
+          )}
+        </section>
+      ))}
     </div>
   )
 }
