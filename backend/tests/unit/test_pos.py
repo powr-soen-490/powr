@@ -22,7 +22,7 @@ from app.core import encryption
 from app.core.auth import CurrentUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
-from app.core.security import create_session_token, revoke_session_token
+from app.core.security import create_session_token, hash_session_token
 
 ENDPOINT = "/api/pos/credentials"
 ENDPOINTS = [
@@ -131,15 +131,17 @@ def test_invalid_sessions_cannot_access_credentials(
             token = session_token(settings)
         client.cookies.set(settings.session_cookie_name, token)
     elif cookie_state == "revoked":
-        token = session_token(settings)
-        revoke_session_token(token)
-        client.cookies.set(settings.session_cookie_name, token)
+        client.cookies.set(settings.session_cookie_name, session_token(settings))
+        db.execute.return_value.first.return_value = None
 
     response = request(client, method, path)
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Not authenticated."}
-    db.execute.assert_not_called()
+    if cookie_state == "revoked":
+        db.execute.assert_called_once()
+    else:
+        db.execute.assert_not_called()
     db.commit.assert_not_called()
 
 
@@ -166,9 +168,12 @@ def test_database_role_overrides_owner_claim_in_cookie(
 
     assert response.status_code == 403
     assert response.json() == {"detail": "You do not have permission to do this."}
+    token = client.cookies.get(settings.session_cookie_name)
+    assert token is not None
     assert db.execute.call_args.args[1] == {
         "user_id": user.user_id,
         "restaurant_id": user.restaurant_id,
+        "token_hash": hash_session_token(token),
     }
     assert db.execute.call_count == 1
     db.commit.assert_not_called()
@@ -184,8 +189,8 @@ def test_logged_out_cookie_cannot_be_replayed(
     client.cookies.set(settings.session_cookie_name, token)
 
     assert request(client, method, path).status_code == 401
-    db.execute.assert_not_called()
-    db.commit.assert_not_called()
+    assert db.execute.call_count == 3
+    db.commit.assert_called_once_with()
 
 
 @pytest.mark.parametrize(

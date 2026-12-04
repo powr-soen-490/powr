@@ -4,30 +4,23 @@
 and a real database (sign-up, EULA, hashing at rest, cookies, generic errors, rate limit,
 logout)."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
 
-from app.core import security
 from app.core.config import Settings, get_settings
+from app.main import create_app
+from app.modules.auth import service
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
 
 PASSWORD = "Str0ng!Password"
 EMAIL = "john@example.com"
-
-
-@pytest.fixture(autouse=True)
-def fresh_rate_limiter() -> Iterator[None]:
-    # The limiter lives in process memory, so one test's failures would leak into the next.
-    security._failed_login_attempts.clear()
-    yield
-    security._failed_login_attempts.clear()
 
 
 def signup_payload(**overrides: Any) -> dict[str, Any]:
@@ -182,19 +175,125 @@ def test_repeated_failed_logins_are_rate_limited(
     sign_up_owner(make_client(), EMAIL)
     client = make_client()
     for _ in range(get_settings().login_max_failed_attempts):
-        client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+        client.post(
+            "/api/auth/login",
+            json={"email": EMAIL, "password": "Wr0ng!pw"},
+            headers={"X-Forwarded-For": f"203.0.113.{_ + 1}"},
+        )
 
-    # Even the right password is refused while the limit is active.
-    response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    # A forged forwarded address cannot bypass the persisted bucket.
+    response = client.post(
+        "/api/auth/login",
+        json={"email": EMAIL, "password": PASSWORD},
+        headers={"X-Forwarded-For": "198.51.100.27"},
+    )
 
     assert response.status_code == 429
+
+
+def test_failed_login_count_survives_a_new_app_instance(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+) -> None:
+    sign_up_owner(make_client(), EMAIL)
+    original = make_client()
+    for _ in range(get_settings().login_max_failed_attempts):
+        original.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+
+    url = migrated_engine.url.render_as_string(hide_password=False)
+    restarted_app = create_app(Settings(_env_file=None, database_url=url))
+    with TestClient(restarted_app) as restarted:
+        response = restarted.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    restarted_app.state.session_factory.kw["bind"].dispose()
+
+    assert response.status_code == 429
+
+
+def test_successful_login_clears_persisted_failures(
+    make_client: ClientFactory, sign_up_owner: SignUp
+) -> None:
+    sign_up_owner(make_client(), EMAIL)
+    client = make_client()
+    for _ in range(get_settings().login_max_failed_attempts - 1):
+        client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+
+    assert (
+        client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code
+        == 200
+    )
+
+    for _ in range(get_settings().login_max_failed_attempts - 1):
+        response = client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+        assert response.status_code == 401
+    response = client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+    assert response.status_code == 429
+
+
+def test_expired_persisted_failures_no_longer_limit_login(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    sign_up_owner(make_client(), EMAIL)
+    client = make_client()
+    settings = get_settings()
+    for _ in range(settings.login_max_failed_attempts):
+        client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+    with migrated_engine.begin() as connection:
+        connection.execute(
+            text("""
+                UPDATE failed_login_attempts
+                SET occurred_at = CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
+            """),
+            {"window_seconds": settings.login_lockout_window_seconds + 1},
+        )
+
+    response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
+
+    assert response.status_code == 200
+
+
+def test_persisted_login_limit_is_scoped_by_ip_and_normalized_email(
+    migrated_engine: Engine,
+) -> None:
+    ip = "203.0.113.7"
+    window_seconds = 60
+    with Session(migrated_engine) as db:
+        service.record_failed_login(
+            db, client_ip=ip, email=" John@Example.com ", window_seconds=window_seconds
+        )
+
+        same_bucket_limited = service.login_is_rate_limited(
+            db,
+            client_ip=ip,
+            email="john@example.com",
+            max_attempts=1,
+            window_seconds=window_seconds,
+        )
+        different_ip_limited = service.login_is_rate_limited(
+            db,
+            client_ip="198.51.100.9",
+            email="john@example.com",
+            max_attempts=1,
+            window_seconds=window_seconds,
+        )
+        different_email_limited = service.login_is_rate_limited(
+            db,
+            client_ip=ip,
+            email="maria@example.com",
+            max_attempts=1,
+            window_seconds=window_seconds,
+        )
+
+    assert same_bucket_limited
+    assert not different_ip_limited
+    assert not different_email_limited
 
 
 # --- Logout ----------------------------------------------------------------------------------
 
 
 def test_logout_ends_the_session_even_if_the_cookie_is_replayed(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
 ) -> None:
     client = make_client()
     sign_up_owner(client, EMAIL)
@@ -204,6 +303,9 @@ def test_logout_ends_the_session_even_if_the_cookie_is_replayed(
     assert client.post("/api/auth/logout").status_code == 200
     assert client.get("/api/auth/me").status_code == 401
 
-    replay = make_client()
-    replay.cookies.set(cookie_name, stolen_token)
-    assert replay.get("/api/auth/me").status_code == 401
+    url = migrated_engine.url.render_as_string(hide_password=False)
+    restarted_app = create_app(Settings(_env_file=None, database_url=url))
+    with TestClient(restarted_app) as replay:
+        replay.cookies.set(cookie_name, stolen_token)
+        assert replay.get("/api/auth/me").status_code == 401
+    restarted_app.state.session_factory.kw["bind"].dispose()

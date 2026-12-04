@@ -6,6 +6,7 @@ import re
 import secrets
 import time
 from collections import defaultdict, deque
+from hashlib import sha256
 from typing import Any
 
 from argon2 import PasswordHasher, Type
@@ -28,13 +29,6 @@ _password_hasher = PasswordHasher(
 
 # Pre-computed dummy hash used when a user email is not found to prevent timing enumeration.
 DUMMY_PASSWORD_HASH = _password_hasher.hash("DummyTimingProtection!123")
-
-# Server-side revocation set for invalidated session tokens before their TTL expires.
-_revoked_tokens: set[str] = set()
-
-# Sliding-window tracker of failed login timestamps keyed by (client_ip, normalized_email)
-# so kitchen staff sharing Wi-Fi are not locked out by others' activity or successful logins.
-_failed_login_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 # Sliding-window tracker of failed invite accepts (unknown, expired or used links) by client IP,
 # so nobody can keep trying invite links from one address.
@@ -101,6 +95,11 @@ def create_session_token(
     return _get_serializer(secret_key).dumps(payload)
 
 
+def hash_session_token(token: str) -> str:
+    """Hashes a bearer token before it is stored in the database."""
+    return sha256(token.encode("utf-8")).hexdigest()
+
+
 def verify_session_token(
     token: str,
     secret_key: str | None = None,
@@ -109,7 +108,7 @@ def verify_session_token(
     """Deserializes and verifies a signed session token,
     returning None if invalid, expired, or revoked.
     """
-    if not token or token in _revoked_tokens:
+    if not token:
         return None
 
     ttl = max_age if max_age is not None else get_settings().session_max_age_seconds
@@ -122,65 +121,10 @@ def verify_session_token(
         return None
 
 
-def revoke_session_token(token: str) -> None:
-    """Marks a session token as revoked on the server."""
-    if token:
-        _revoked_tokens.add(token)
-
-
 def _prune_expired_attempts(attempts: deque[float], now: float, window_seconds: int) -> None:
     cutoff = now - window_seconds
     while attempts and attempts[0] <= cutoff:
         attempts.popleft()
-
-
-def is_login_rate_limited(
-    client_ip: str,
-    email: str,
-    max_attempts: int | None = None,
-    window_seconds: int | None = None,
-) -> bool:
-    """Checks if (client_ip, email) has reached the failed login limit in the active window."""
-    settings = get_settings()
-    limit = max_attempts if max_attempts is not None else settings.login_max_failed_attempts
-    window = window_seconds if window_seconds is not None else settings.login_lockout_window_seconds
-
-    key = (client_ip, email.strip().lower())
-    attempts = _failed_login_attempts.get(key)
-    if not attempts:
-        return False
-
-    _prune_expired_attempts(attempts, time.monotonic(), window)
-    if not attempts:
-        _failed_login_attempts.pop(key, None)
-        return False
-
-    return len(attempts) >= limit
-
-
-def record_failed_login(
-    client_ip: str,
-    email: str,
-    window_seconds: int | None = None,
-) -> int:
-    """Records a failed login attempt and returns the active failure count."""
-    window = (
-        window_seconds
-        if window_seconds is not None
-        else get_settings().login_lockout_window_seconds
-    )
-    now = time.monotonic()
-    key = (client_ip, email.strip().lower())
-    attempts = _failed_login_attempts[key]
-    _prune_expired_attempts(attempts, now, window)
-    attempts.append(now)
-    return len(attempts)
-
-
-def clear_failed_logins(client_ip: str, email: str) -> None:
-    """Clears recorded failed login attempts after a successful login."""
-    key = (client_ip, email.strip().lower())
-    _failed_login_attempts.pop(key, None)
 
 
 def is_invite_accept_rate_limited(client_ip: str) -> bool:
