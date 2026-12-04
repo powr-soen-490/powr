@@ -20,6 +20,61 @@ available. Different POS item IDs are treated as different items.
 The script does not create the CSV. `ml/data/` is git-ignored to protect restaurant data; obtain
 the file privately or prepare it from your own imports. Do not commit real sales data.
 
+## Database-backed training data
+
+Forecasting training data is loaded from imported POS sales through
+`app.modules.forecasting.service.get_training_data`. Call it with a database session,
+`restaurant_id`, `provider`, and inclusive start/end dates. It returns rows containing
+`item_id`, `item_name`, `business_date`, and exact-decimal `quantity`; it does not read or
+generate a CSV.
+
+The loader uses active, non-mock menu items and excludes voided lines and mock orders. A day is
+included only when an import job's `last_completed_date` confirms that it was saved. Missing
+sales are zero-filled only from each dish's first observed sale onward, and dates outside
+confirmed import coverage remain absent. This avoids treating an incomplete import or
+pre-availability days as zero demand. Historical sales before the requested range establish
+whether a dish was already selling. The caller should select a continuous confirmed window
+before training; an item with no observed sale in its imported history has no rows.
+
+For model-ready rows, use `app.modules.forecasting.service.get_training_features` with the same
+arguments. Each result includes a numeric `features` mapping and the target day's `quantity`.
+Calendar features are one-hot day of week, month, and meteorological season. Holiday flags cover
+US federal holidays (including observed dates and Juneteenth from 2021) and Florida statutory
+holidays (including the day after Thanksgiving); dates observed on weekends use the adjacent
+weekday. The price feature is the current menu item's price for every historical row, as price
+history is not stored.
+
+Time-series inputs include lags of 1, 7, 14, and 28 days and prior-only rolling means over 7 and
+28 days. The service loads 28 days of additional history before the requested target window.
+Missing lag/mean values are `None` unless the complete preceding calendar interval is covered;
+the target day's quantity is never included in its own lag or rolling features.
+
+## Dish-level XGBoost forecasts
+
+`app.modules.forecasting.service.train_models` fits one XGBoost model per dish, using
+three quantile boosters (P10, P50, and P90) packaged together as that dish's model. It accepts a
+training date window, optional XGBoost parameters, and a boost-round count; defaults are in
+`app.modules.forecasting.model`. Each booster is trained only on that dish's rows, and XGBoost
+handles missing lag and rolling features as missing values. The dependency is XGBoost 2.1.4.
+
+`app.modules.forecasting.service.forecast_models` accepts the trained models and imported
+`DailyDishSales` history for the corresponding dishes. It returns 14 `DailyQuantileForecast`
+rows per dish, one for each day after the last supplied history date. Forecasts are recursive:
+the P50 prediction for a day is added to history before computing the following day's lag and
+rolling features. Predictions are clamped at zero and quantiles are sorted if model output
+crosses, so `0 <= P10 <= P50 <= P90`.
+
+Items with fewer than 56 daily training rows skip XGBoost and use a low-confidence fallback.
+For each forecast weekday, the fallback averages that weekday's available sales in the trailing
+28 calendar days. If there are no observations for that weekday, it uses the average of all
+available sales in that trailing window. P10, P50, and P90 are all set to the resulting average.
+Each returned forecast row has `low_confidence=True` for this fallback and `False` for XGBoost.
+
+Models are currently returned in memory. Persisting run metadata and forecasts is a separate
+follow-up task; this implementation does not add forecast tables or scheduled training.
+
+The CSV remains an input to the existing baseline evaluation script only. It is not the source for model training.
+
 From the repository root:
 
 ```powershell
@@ -38,5 +93,4 @@ Run the baseline tests from the repository root with pytest installed:
 python -m pytest ml\test_baselines.py -q
 ```
 
-Still to do: explore sales patterns, decide the XGBoost approach, and document the decisions.
-XGBoost training and scheduled forecasts are not implemented yet.
+The existing CSV baseline evaluation is separate from the database-backed XGBoost training path.
