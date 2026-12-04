@@ -24,7 +24,10 @@ DB_SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "db"
 
 # Undo db/02_auth_tables.sql and db/06_pos_sales_import.sql. Kept here instead of in db/,
 # because migrate_up runs every .sql file in that folder.
-DROP_AUTH_TABLES = "DROP TABLE IF EXISTS eula_acceptances, invites, restaurant_memberships, users"
+DROP_AUTH_TABLES = (
+    "DROP TABLE IF EXISTS failed_login_attempts, revoked_sessions, eula_acceptances, "
+    "invites, restaurant_memberships, users"
+)
 DROP_SALES_IMPORT_TABLES = (
     "DROP TABLE IF EXISTS sync_jobs, sales_order_lines, sales_orders, menu_modifiers, menu_items"
 )
@@ -80,8 +83,7 @@ def migrate_up(engine: Engine) -> None:
 
 
 def migrate_down(engine: Engine) -> None:
-    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql and db/07_recipes.sql: drops
-    their tables and everything in them."""
+    """Undoes the auth, sales import and recipe schemas by dropping their tables."""
     with engine.begin() as connection:
         connection.execute(text(DROP_RECIPE_TABLES))
         connection.execute(text(DROP_SALES_IMPORT_TABLES))

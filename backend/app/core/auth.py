@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
-from app.core.security import verify_session_token
+from app.core.security import hash_session_token, verify_session_token
 
 OWNER = "owner"
 KITCHEN_MANAGER = "kitchen_manager"
@@ -71,9 +71,18 @@ def get_current_user(
             JOIN restaurant_memberships rm ON rm.user_id = u.id
             JOIN restaurants r ON r.id = rm.restaurant_id
             WHERE u.id = :user_id AND r.id = :restaurant_id
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM revoked_sessions rs
+                  WHERE rs.token_hash = :token_hash AND rs.expires_at > CURRENT_TIMESTAMP
+              )
             """
         ),
-        {"user_id": user_id, "restaurant_id": restaurant_id},
+        {
+            "user_id": user_id,
+            "restaurant_id": restaurant_id,
+            "token_hash": hash_session_token(token),
+        },
     ).first()
     if row is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=UNAUTHENTICATED_ERROR)
@@ -101,10 +110,7 @@ OwnerDep = Annotated[CurrentUser, Depends(require_owner)]
 
 
 def get_client_ip(request: Request) -> str:
-    """The caller's IP address, used to rate-limit login and invite accepts."""
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+    """Returns the ASGI server's client address, never an untrusted request header."""
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

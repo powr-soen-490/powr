@@ -22,5 +22,7 @@ services:
         sync: false
       - key: SESSION_SECRET_KEY
         generateValue: true
+      - key: TRUSTED_PROXY_IPS
+        sync: false
       - key: FLAGSMITH_SERVER_SIDE_KEY
         sync: false

@@ -48,6 +48,18 @@ need.
 | `mypy` | Checks type hints in strict mode |
 | `python ../.github/scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](../../AGENTS.md)) |
 
+### Updating backend dependency locks
+
+The `requirements.in` and `requirements-dev.in` files are the hand-maintained dependency inputs.
+The corresponding `.txt` files are pinned, hash-verified locks used by Docker and CI. After
+changing an input, regenerate both locks from `backend/`, preserving the two declaration lines
+at the top of each generated lock:
+
+```bash
+pip-compile --generate-hashes --allow-unsafe --output-file requirements.txt requirements.in
+pip-compile --generate-hashes --allow-unsafe --output-file requirements-dev.txt requirements-dev.in
+```
+
 Tests are split into `tests/unit/` (no database needed) and `tests/integration/` (real
 PostgreSQL). Each integration test creates its own empty database and deletes it afterwards,
 so your `powr_dev` data is never touched. They are **skipped** unless `DATABASE_URL` is set in
