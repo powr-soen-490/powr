@@ -1,20 +1,52 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AuthError, signup, type AuthUser } from '../api/auth'
+import { EULA_VERSION } from '../lib/eula'
 import { Signup } from './Signup'
 
-function renderSignup() {
+vi.mock('../api/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/auth')>()),
+  signup: vi.fn(),
+}))
+
+function renderSignup(onSignedUp = vi.fn()) {
   return render(
     <MemoryRouter>
-      <Signup onSignedUp={vi.fn()} />
+      <Signup onSignedUp={onSignedUp} />
     </MemoryRouter>,
   )
 }
 
-afterEach(cleanup)
+function fillForm() {
+  fireEvent.change(screen.getByLabelText('Restaurant name'), { target: { value: '  Mykonos Grill ' } })
+  fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'owner@mykonos.com' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Abcdefg1!' } })
+  fireEvent.click(screen.getByRole('checkbox'))
+}
+
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+// jsdom has no modal dialogs, so stub them for this file only and put the originals back after.
+const { showModal, close } = HTMLDialogElement.prototype
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.open = true }
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) { this.open = false }
+})
+
+afterAll(() => {
+  HTMLDialogElement.prototype.showModal = showModal
+  HTMLDialogElement.prototype.close = close
+})
+
+afterEach(() => {
+  cleanup()
+  vi.mocked(signup).mockReset()
+})
 
 describe('Sign-up page', () => {
   it('shows the three set-up steps with the first one current', () => {
@@ -42,5 +74,80 @@ describe('Sign-up page', () => {
 
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Abcdefg1!' } })
     expect(met()).toHaveLength(4)
+  })
+
+  it('shows every error on an empty submit, focuses the first field and clears an error once it is fixed', () => {
+    renderSignup()
+
+    submit()
+
+    expect(screen.getByText('Enter your restaurant name.')).toBeTruthy()
+    expect(screen.getByText('Enter your email address.')).toBeTruthy()
+    expect(screen.getByText('Enter a password.')).toBeTruthy()
+    expect(screen.getByText('Agree to the End User License Agreement to continue.')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Restaurant name'))
+    expect(signup).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Restaurant name'), { target: { value: 'Mykonos Grill' } })
+    expect(screen.queryByText('Enter your restaurant name.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.queryByText('Agree to the End User License Agreement to continue.')).toBeNull()
+  })
+
+  it('checks the email and password when the field is left', () => {
+    renderSignup()
+
+    fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'not-an-email' } })
+    fireEvent.blur(screen.getByLabelText('Work email'))
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } })
+    fireEvent.blur(screen.getByLabelText('Password'))
+
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy()
+    expect(screen.getByText('Use at least 8 characters.')).toBeTruthy()
+  })
+
+  it('ticks or unticks the box from the agreement dialog', () => {
+    renderSignup()
+    const checkbox = screen.getByRole('checkbox') as HTMLInputElement
+
+    fireEvent.click(screen.getByRole('button', { name: 'End User License Agreement' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
+    expect(checkbox.checked).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'End User License Agreement' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(checkbox.checked).toBe(false)
+  })
+
+  it('signs up with the trimmed values and the current EULA version', async () => {
+    const user = { role: 'owner' } as AuthUser
+    vi.mocked(signup).mockResolvedValue(user)
+    const onSignedUp = vi.fn()
+    renderSignup(onSignedUp)
+
+    fillForm()
+    submit()
+
+    await waitFor(() => expect(onSignedUp).toHaveBeenCalledWith(user))
+    expect(signup).toHaveBeenCalledWith({
+      restaurantName: 'Mykonos Grill',
+      email: 'owner@mykonos.com',
+      password: 'Abcdefg1!',
+      eulaAccepted: true,
+      eulaVersion: EULA_VERSION,
+    })
+  })
+
+  it('shows the server error when sign-up fails', async () => {
+    vi.mocked(signup).mockRejectedValue(new AuthError('An account with this email already exists.'))
+    renderSignup()
+
+    fillForm()
+    submit()
+
+    expect(await screen.findByText('An account with this email already exists.')).toBeTruthy()
+    expect(screen.getByText('Could not create account')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Restaurant name'))
   })
 })
