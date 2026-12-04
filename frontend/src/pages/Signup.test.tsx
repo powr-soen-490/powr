@@ -3,7 +3,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AuthError, signup, type AuthUser } from '../api/auth'
 import { EULA_VERSION } from '../lib/eula'
 import { Signup } from './Signup'
@@ -30,10 +30,17 @@ function fillForm() {
 
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
+// jsdom has no modal dialogs, so stub them for this file only and put the originals back after.
+const { showModal, close } = HTMLDialogElement.prototype
+
 beforeAll(() => {
-  // jsdom has no modal dialogs.
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.open = true }
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) { this.open = false }
+})
+
+afterAll(() => {
+  HTMLDialogElement.prototype.showModal = showModal
+  HTMLDialogElement.prototype.close = close
 })
 
 afterEach(() => {

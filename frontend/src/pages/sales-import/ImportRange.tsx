@@ -15,7 +15,8 @@ export function ImportRange({ running, disabled, again, onStart }: {
   again: boolean
   onStart: (start: string, end: string) => void
 }) {
-  const latestDay = lastFinishedBusinessDay()
+  // Fixed when the page opens, so the quick ranges still match the end date after midnight.
+  const [latestDay] = useState(lastFinishedBusinessDay)
   const [start, setStart] = useState(HISTORY_START)
   const [end, setEnd] = useState(latestDay)
   const rangeError = start && end && start > end ? 'Start date must be before the end date.' : undefined

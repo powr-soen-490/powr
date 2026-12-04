@@ -94,19 +94,15 @@ export function useToastConnection(owner: boolean) {
     })
   }
 
-  // Resolves to true once Toast is disconnected.
-  async function disconnect(): Promise<boolean> {
-    if (!owner || working.current) return false
-    let done = false
+  async function disconnect() {
+    if (!owner || working.current) return
     await run(async () => {
       await disconnectToast()
       setSaved(null)
       setConnection(null)
       setClientId('')
       setNotice('Toast disconnected. Saved credentials and the connected restaurant have been removed.')
-      done = true
     })
-    return done
   }
 
   const connected = saved !== null && connection !== null

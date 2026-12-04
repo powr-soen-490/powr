@@ -96,11 +96,12 @@ export function CredentialsForm({
   )
 }
 
-// Disconnect Toast, with a confirmation step first. onConfirm resolves to true once it is done.
+// Disconnect Toast, with a confirmation step first. Once disconnected, the page removes this
+// control, which also resets the confirmation; if it fails, the confirmation stays open.
 export function DisconnectControl({ busy, disabled, onConfirm }: {
   busy: boolean
   disabled: boolean
-  onConfirm: () => Promise<boolean>
+  onConfirm: () => Promise<void>
 }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming) {
@@ -122,7 +123,7 @@ export function DisconnectControl({ busy, disabled, onConfirm }: {
             type="button"
             className="toast-danger"
             disabled={busy}
-            onClick={async () => { if (await onConfirm()) setConfirming(false) }}
+            onClick={() => void onConfirm()}
           >
             {busy ? 'Disconnecting…' : 'Confirm disconnect'}
           </button>
