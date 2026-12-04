@@ -10,6 +10,7 @@ import pytest
 from app.modules.forecasting.features import build_training_features
 from app.modules.forecasting.model import (
     FORECAST_HORIZON_DAYS,
+    MIN_XGBOOST_HISTORY_DAYS,
     forecast_dishes,
     train_dish_models,
 )
@@ -42,6 +43,52 @@ def test_training_builds_a_quantile_bundle_per_dish() -> None:
     assert models["first"].p50 is not models["first"].p90
 
 
+def test_under_eight_weeks_uses_weekday_average_fallback() -> None:
+    sales = histories()[: MIN_XGBOOST_HISTORY_DAYS - 1]
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+
+    assert models["first"].low_confidence is True
+    assert models["first"].p10 is None
+    assert models["first"].p50 is None
+    assert models["first"].p90 is None
+
+    forecasts = forecast_dishes(models, sales)
+    item_forecasts = [row for row in forecasts if row.item_id == "first"]
+
+    assert len(item_forecasts) == FORECAST_HORIZON_DAYS
+    assert all(row.low_confidence for row in item_forecasts)
+    assert all(row.p10 == row.p50 == row.p90 for row in item_forecasts)
+    for forecast in item_forecasts:
+        weekday_values = [
+            row.quantity
+            for row in sales[-28:]
+            if row.business_date.weekday() == forecast.business_date.weekday()
+        ]
+        assert forecast.p50 == sum(weekday_values, Decimal(0)) / len(weekday_values)
+
+
+def test_exactly_eight_weeks_uses_xgboost() -> None:
+    sales = histories()[:MIN_XGBOOST_HISTORY_DAYS]
+
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+
+    assert models["first"].low_confidence is False
+    assert models["first"].p10 is not None
+    assert models["first"].p50 is not None
+    assert models["first"].p90 is not None
+
+
+def test_fallback_uses_all_recent_days_when_weekday_is_unobserved() -> None:
+    sales = histories()[:3]
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+
+    forecasts = forecast_dishes(models, sales)
+    first_forecast = next(row for row in forecasts if row.item_id == "first")
+
+    assert first_forecast.low_confidence
+    assert first_forecast.p50 == Decimal("2")
+
+
 def test_forecast_returns_ordered_nonnegative_quantiles_for_14_days() -> None:
     sales = histories()
     models = train_dish_models(build_training_features(sales), num_boost_round=3)
@@ -52,6 +99,7 @@ def test_forecast_returns_ordered_nonnegative_quantiles_for_14_days() -> None:
     first_item = [row for row in forecasts if row.item_id == "first"]
     assert first_item[0].business_date == sales[69].business_date + timedelta(days=1)
     assert first_item[-1].business_date == sales[69].business_date + timedelta(days=14)
+    assert all(not row.low_confidence for row in forecasts)
     assert all(Decimal(0) <= row.p10 <= row.p50 <= row.p90 for row in forecasts)
 
 

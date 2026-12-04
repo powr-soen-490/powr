@@ -20,6 +20,7 @@ from app.modules.forecasting.repository import DailyDishSales
 
 QUANTILES = (("p10", 0.1), ("p50", 0.5), ("p90", 0.9))
 FORECAST_HORIZON_DAYS = 14
+MIN_XGBOOST_HISTORY_DAYS = 56
 DEFAULT_NUM_BOOST_ROUND = 300
 DEFAULT_XGBOOST_PARAMETERS: Mapping[str, int | float | str] = {
     "tree_method": "hist",
@@ -37,9 +38,10 @@ class DishQuantileModel:
     item_id: str
     item_name: str
     feature_names: tuple[str, ...]
-    p10: xgb.Booster
-    p50: xgb.Booster
-    p90: xgb.Booster
+    p10: xgb.Booster | None
+    p50: xgb.Booster | None
+    p90: xgb.Booster | None
+    low_confidence: bool
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,7 @@ class DailyQuantileForecast:
     p10: Decimal
     p50: Decimal
     p90: Decimal
+    low_confidence: bool
 
 
 def train_dish_models(
@@ -58,7 +61,7 @@ def train_dish_models(
     parameters: Mapping[str, int | float | str] | None = None,
     num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
 ) -> dict[str, DishQuantileModel]:
-    """Fit three quantile boosters per dish and package them as that dish's model."""
+    """Train quantile boosters per dish, or mark short-history dishes for fallback."""
     if num_boost_round < 1:
         raise ValueError("num_boost_round must be at least one.")
     if not rows:
@@ -107,6 +110,17 @@ def _train_dish(
         raise ValueError(
             f"Training targets for item {ordered[0].item_id!r} must be finite and nonnegative."
         )
+    if len(ordered) < MIN_XGBOOST_HISTORY_DAYS:
+        first = ordered[0]
+        return DishQuantileModel(
+            item_id=first.item_id,
+            item_name=first.item_name,
+            feature_names=feature_names,
+            p10=None,
+            p50=None,
+            p90=None,
+            low_confidence=True,
+        )
 
     matrix = xgb.DMatrix(
         [_feature_vector(row.features, feature_names) for row in ordered],
@@ -129,12 +143,18 @@ def _train_dish(
         p10=models["p10"],
         p50=models["p50"],
         p90=models["p90"],
+        low_confidence=False,
     )
 
 
 def _forecast_dish(
     model: DishQuantileModel, history: list[DailyDishSales]
 ) -> list[DailyQuantileForecast]:
+    if model.low_confidence:
+        return _forecast_low_confidence(model, history)
+    if model.p10 is None or model.p50 is None or model.p90 is None:
+        raise ValueError(f"Quantile models are incomplete for item {model.item_id!r}.")
+
     item_history = list(history)
     forecasts: list[DailyQuantileForecast] = []
     latest = item_history[-1]
@@ -167,6 +187,7 @@ def _forecast_dish(
                 p10=p10,
                 p50=p50,
                 p90=p90,
+                low_confidence=False,
             )
         )
         item_history.append(
@@ -176,6 +197,39 @@ def _forecast_dish(
                 business_date=forecast_date,
                 quantity=p50,
                 price=latest.price,
+            )
+        )
+    return forecasts
+
+
+def _forecast_low_confidence(
+    model: DishQuantileModel, history: list[DailyDishSales]
+) -> list[DailyQuantileForecast]:
+    latest = history[-1]
+    trailing = [
+        row
+        for row in history
+        if latest.business_date - timedelta(days=27) <= row.business_date <= latest.business_date
+    ]
+    forecasts: list[DailyQuantileForecast] = []
+    for offset in range(1, FORECAST_HORIZON_DAYS + 1):
+        forecast_date = latest.business_date + timedelta(days=offset)
+        weekday_sales = [
+            row.quantity
+            for row in trailing
+            if row.business_date.weekday() == forecast_date.weekday()
+        ]
+        observations = weekday_sales or [row.quantity for row in trailing]
+        average = sum(observations, Decimal(0)) / len(observations)
+        forecasts.append(
+            DailyQuantileForecast(
+                item_id=model.item_id,
+                item_name=model.item_name,
+                business_date=forecast_date,
+                p10=average,
+                p50=average,
+                p90=average,
+                low_confidence=True,
             )
         )
     return forecasts
