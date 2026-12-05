@@ -3,7 +3,7 @@
 """Training data is built from confirmed imported POS sales."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -11,7 +11,11 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.modules.forecasting.service import get_training_data, get_training_features
+from app.modules.forecasting.service import (
+    backtest_models,
+    get_training_data,
+    get_training_features,
+)
 from tests.integration.helpers import add_restaurant
 
 TOAST = "TOAST"
@@ -217,3 +221,32 @@ def test_training_features_include_pre_window_history_and_current_menu_price(db:
     assert rows[0].features["lag_1"] == Decimal("0")
     assert rows[0].features["lag_7"] is None
     assert rows[0].features["price"] == Decimal("12.50")
+
+
+def test_backtest_runs_on_imported_sales_of_one_restaurant(db: Session) -> None:
+    restaurant_id = add_restaurant(db)
+    other_restaurant_id = add_restaurant(db, "Other Grill")
+    first_day = date(2026, 8, 1)
+    last_day = first_day + timedelta(days=79)
+    add_import_coverage(db, restaurant_id, first_day, last_day)
+    add_item(db, restaurant_id, "dish", price=Decimal("9.95"))
+    add_item(db, other_restaurant_id, "dish")
+    for offset in range(80):
+        day = first_day + timedelta(days=offset)
+        add_sale(db, restaurant_id, "dish", day, Decimal(offset % 7 + 1))
+    add_sale(db, other_restaurant_id, "dish", last_day, Decimal("500"))
+    db.commit()
+
+    result = backtest_models(
+        db,
+        restaurant_id=restaurant_id,
+        provider=TOAST,
+        start_date=first_day,
+        end_date=last_day,
+        origins=1,
+        num_boost_round=2,
+    )
+
+    assert result.origins[0].first_forecast_date == last_day - timedelta(days=13)
+    assert result.model.predictions == 14
+    assert result.seasonal_naive.wape == Decimal(0)  # the weekly pattern repeats exactly

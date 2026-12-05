@@ -9,6 +9,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.modules.forecasting import repository
+from app.modules.forecasting.backtest import (
+    DEFAULT_ORIGINS,
+    FEATURE_HISTORY_DAYS,
+    BacktestResult,
+    run_backtest,
+)
 from app.modules.forecasting.features import TrainingFeatureRow, build_training_features
 from app.modules.forecasting.model import (
     DEFAULT_NUM_BOOST_ROUND,
@@ -92,3 +98,38 @@ def forecast_models(
 ) -> list[DailyQuantileForecast]:
     """Return each model's 14-day P10/P50/P90 forecast from supplied imported history."""
     return forecast_dishes(models, history)
+
+
+def backtest_models(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    provider: str,
+    start_date: date,
+    end_date: date,
+    training_days: int | None = None,
+    origins: int = DEFAULT_ORIGINS,
+    parameters: Mapping[str, int | float | str] | None = None,
+    num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+) -> BacktestResult:
+    """Run the rolling-origin backtest on imported sales from start_date to end_date.
+
+    The last origin's 14-day horizon ends on the last imported day in the window.
+    """
+    if start_date > end_date:
+        raise ValueError("The start date must be on or before the end date.")
+    history = repository.training_sales(
+        db,
+        restaurant_id=restaurant_id,
+        provider=provider,
+        start_date=start_date - timedelta(days=FEATURE_HISTORY_DAYS),
+        end_date=end_date,
+    )
+    return run_backtest(
+        history,
+        training_start=start_date,
+        training_days=training_days,
+        origins=origins,
+        parameters=parameters,
+        num_boost_round=num_boost_round,
+    )
