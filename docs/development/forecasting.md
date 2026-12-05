@@ -78,8 +78,36 @@ For each forecast weekday, the fallback averages that weekday's available sales 
 available sales in that trailing window. P10, P50, and P90 are all set to the resulting average.
 Each returned forecast row has `low_confidence=True` for this fallback and `False` for XGBoost.
 
-Models are currently returned in memory. Persisting run metadata and forecasts is a separate
-follow-up task; this implementation does not add forecast tables or scheduled training.
+## Backtest
+
+`app.modules.forecasting.service.backtest_models` (or `backtest.run_backtest` on rows already
+loaded) runs a 12-week rolling-origin backtest. Origins are a week apart, and the last origin's
+14-day horizon ends on the last imported day. At each origin the models are trained only on
+sales before it (optionally capped with `training_days`), forecast 14 days, and their P50 is
+compared with what sold. The baseline is seasonal naive: each forecast day repeats the same
+weekday of the week before the origin. Both are scored on the same item-days, and days outside
+import coverage are skipped. Metrics are WAPE, bias and MASE, defined as in the baseline script
+below; the result reports whether the model's WAPE beats seasonal naive.
+
+Training dominates the cost (dishes × 3 boosters × origins). Dishes train in parallel threads;
+each booster uses one thread and a fixed seed, so results do not depend on the machine's cores.
+
+## Forecast runs
+
+`app.modules.forecasting.service.run_forecast` performs a complete run for a training window:
+it backtests, trains on the window, and saves forecasts for the 14 days after the training end.
+Each run is a `forecast_runs` row (`db/13_forecasting.sql`) holding the model version, the
+XGBoost parameters and boost-round count, the training window, and the backtest and training
+metrics as JSON. Its forecasts are `dish_forecasts` rows: one per dish per day with P10, P50,
+P90 and `low_confidence`. Both tables carry `restaurant_id`, and a forecast can only belong to
+a run of the same restaurant.
+
+The run is committed as `running` before training starts. If anything fails, it is marked
+`failed` with the reason in `error`, and no forecasts are kept; otherwise the forecasts and the
+`done` run are committed together. The training end must be on or before the last imported day.
+`MODEL_VERSION` in `app.modules.forecasting.model` names the model and the XGBoost version;
+change it when features, targets or the fallback change meaning. Scheduled runs and the forecast
+page are #202.
 
 The CSV remains an input to the existing baseline evaluation script only. It is not the source for model training.
 
