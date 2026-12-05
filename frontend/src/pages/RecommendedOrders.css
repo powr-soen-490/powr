@@ -18,6 +18,9 @@
 .orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-on-inverse); font-size: 14px; }
 .orders-summary p { margin: 0; }
 .orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.02em; color: var(--color-mint); }
+.orders-summary-approve { width: 100%; margin-top: var(--space-16); background: var(--color-mint); color: var(--color-forest); font-weight: 600; }
+.orders-summary-approve:hover:not(:disabled) { background: #B5E3CE; }
+.orders-summary-approve:disabled { background: rgb(255 255 255 / .12); color: var(--color-on-inverse); }
 .orders-supplier { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-12); background: var(--color-surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .orders-supplier:hover { border-color: var(--color-border-strong); }
 .orders-supplier.on { border: 2px solid var(--color-primary); padding: 15px; }
@@ -25,7 +28,7 @@
 .orders-supplier-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .orders-supplier strong { color: var(--color-text); }
 
-.orders-pill { padding: 1px var(--space-8); border-radius: var(--radius-full); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.orders-pill { display: inline-block; padding: 1px var(--space-8); border-radius: var(--radius-full); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
 .orders-pill.to-approve { background: var(--color-primary-light); color: var(--color-primary); }
 .orders-pill.below-minimum { background: var(--color-accent-bg); color: var(--color-warning); }
 .orders-pill.approved { background: var(--color-success-bg); color: var(--color-success); }
@@ -48,7 +51,7 @@
 .orders-number { text-align: right; }
 .orders-ingredient { display: flex; align-items: center; gap: var(--space-12); min-width: 230px; }
 .orders-ingredient div { display: flex; flex-direction: column; }
-.orders-food { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
+.orders-food { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-size: 20px; line-height: 1; }
 .orders-food.meat { background: var(--color-error-bg); }
 .orders-food.dairy { background: var(--color-accent-bg); }
 .orders-food.produce { background: var(--color-success-bg); }
@@ -72,3 +75,20 @@
 .orders-price.up { color: var(--color-error); }
 .orders-price.down { color: var(--color-success); }
 .orders-price.flat { color: var(--color-text-muted); }
+
+/* Approving in place (useApproving): "Approving…" with a spinner, then the check mark draws. */
+.orders-pill.checking { display: inline-flex; align-items: center; gap: 4px; background: var(--color-primary-subtle); color: var(--color-primary); }
+.orders-pill.drawn { display: inline-flex; align-items: center; gap: 4px; padding-left: 3px; }
+.orders-spin { animation: orders-spin .8s linear infinite; }
+@keyframes orders-spin { to { transform: rotate(360deg); } }
+.orders-summary-approve, .orders-card-foot .btn { gap: var(--space-8); }
+/* On the green summary card the check is mint, so it shows on the dark background. */
+.orders-summary-approve .drawn-check-fill { fill: var(--color-mint); }
+.orders-summary-approve .drawn-check-mark { stroke: var(--color-forest); }
+@media (prefers-reduced-motion: reduce) { .orders-spin { animation: none; } }
+
+/* A status that just changed to Approved pops in (the tag remounts when its status changes). */
+@media (prefers-reduced-motion: no-preference) {
+  .orders-pill.approved { animation: orders-pill-pop .4s cubic-bezier(.34, 1.56, .64, 1); }
+}
+@keyframes orders-pill-pop { from { transform: scale(.6); opacity: 0; } }

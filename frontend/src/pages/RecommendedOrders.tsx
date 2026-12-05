@@ -2,6 +2,8 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
+import { CircleNotch } from '@phosphor-icons/react'
+import { DrawnCheck } from '../components/DrawnCheck'
 import { Segmented } from '../components/Segmented'
 import {
   INITIAL_ORDERS,
@@ -14,6 +16,7 @@ import {
   type Order,
 } from './orders/orders'
 import { FoodTile, QtyInput, QtyNote, SupplierOrder } from './orders/SupplierOrder'
+import { useApproving } from './orders/useApproving'
 import './RecommendedOrders.css'
 
 const VIEWS = ['By supplier', 'By ingredient']
@@ -24,10 +27,53 @@ type Actions = {
   approve: (orderId: string) => void
 }
 
-function SupplierList({ orders, selectedId, onSelect }: {
+type Approving = ReturnType<typeof useApproving>
+
+// An order's status. While the order is being approved it says so, then the check mark draws.
+function StatusPill({ order, approving }: { order: Order; approving: Approving }) {
+  if (approving.isApproving(order.id)) {
+    return (
+      <span className="orders-pill checking">
+        <CircleNotch size={12} weight="bold" className="orders-spin" aria-hidden="true" /> Approving…
+      </span>
+    )
+  }
+  const status = orderStatus(order)
+  const drawn = status === 'approved' && approving.isTicked(order.id)
+  return (
+    <span key={status} className={`orders-pill ${status}${drawn ? ' drawn' : ''}`}>
+      {drawn && <DrawnCheck size={14} />}{STATUS_LABELS[status]}
+    </span>
+  )
+}
+
+// "Approve all orders", "Approving…" while the orders are ticked off, then a check mark and
+// "All orders approved".
+function ApproveAllButton({ orders, approving, onApproveAll, className }: {
+  orders: Order[]
+  approving: Approving
+  onApproveAll: () => void
+  className: string
+}) {
+  const waiting = orders.filter((o) => !o.approved).length
+  let label = <>Approve all orders</>
+  if (approving.busy) label = <>Approving…</>
+  else if (waiting === 0) {
+    label = <>{orders.some((o) => approving.isTicked(o.id)) && <DrawnCheck size={18} />}All orders approved</>
+  }
+  return (
+    <button type="button" className={className} onClick={onApproveAll} disabled={waiting === 0 || approving.busy}>
+      {label}
+    </button>
+  )
+}
+
+function SupplierList({ orders, selectedId, onSelect, onApproveAll, approving }: {
   orders: Order[]
   selectedId: string
   onSelect: (id: string) => void
+  onApproveAll: () => void
+  approving: Approving
 }) {
   const waiting = orders.filter((o) => !o.approved).length
   const weekTotal = orders.reduce((sum, o) => sum + orderTotal(o), 0)
@@ -37,9 +83,9 @@ function SupplierList({ orders, selectedId, onSelect }: {
         <p>{plural(orders.length, 'order')} · {waiting} waiting approval</p>
         <p className="orders-summary-amount">{money(weekTotal)}</p>
         <p>Total this week</p>
+        <ApproveAllButton orders={orders} approving={approving} onApproveAll={onApproveAll} className="btn orders-summary-approve" />
       </div>
       {orders.map((order) => {
-        const status = orderStatus(order)
         return (
           <button
             key={order.id}
@@ -50,7 +96,7 @@ function SupplierList({ orders, selectedId, onSelect }: {
           >
             <span className="orders-supplier-top">
               <strong>{order.vendor}</strong>
-              <span className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span>
+              <StatusPill order={order} approving={approving} />
             </span>
             <span className="label">Delivery {order.delivery} · <strong>{money(orderTotal(order))}</strong></span>
           </button>
@@ -61,27 +107,38 @@ function SupplierList({ orders, selectedId, onSelect }: {
 }
 
 // One supplier at a time: the first is shown by default, clicking another switches to it.
-function BySupplier({ orders, actions }: { orders: Order[]; actions: Actions }) {
+// Approving one order or all of them ticks them off in place (useApproving).
+function BySupplier({ orders, onApprove, onApproveAll, actions, approving }: {
+  orders: Order[]
+  onApprove: (order: Order) => void
+  onApproveAll: () => void
+  actions: Actions
+  approving: Approving
+}) {
   const [selectedId, setSelectedId] = useState(orders[0].id)
   const selected = orders.find((o) => o.id === selectedId) ?? orders[0]
   return (
     <div className="orders-layout">
-      <SupplierList orders={orders} selectedId={selected.id} onSelect={setSelectedId} />
+      <SupplierList orders={orders} selectedId={selected.id} onSelect={setSelectedId} onApproveAll={onApproveAll} approving={approving} />
       <SupplierOrder
         order={selected}
         onChangeQty={(ingredient, value) => actions.changeQty(selected.id, ingredient, value)}
         onReset={() => actions.reset(selected.id)}
-        onApprove={() => actions.approve(selected.id)}
+        onApprove={() => onApprove(selected)}
       />
     </div>
   )
 }
 
-function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; actions: Actions; onApproveAll: () => void }) {
+function ByIngredient({ orders, actions, onApproveAll, approving }: {
+  orders: Order[]
+  actions: Actions
+  onApproveAll: () => void
+  approving: Approving
+}) {
   const rows = orders.flatMap((order) => order.lines.map((line) => ({ order, line })))
     .sort((a, b) => a.line.ingredient.localeCompare(b.line.ingredient))
   const belowMinimum = orders.filter((o) => shortBy(o) > 0)
-  const drafts = orders.filter((o) => !o.approved).length
   return (
     <section className="card orders-card" aria-labelledby="orders-all">
       <header className="orders-card-head">
@@ -95,7 +152,6 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
           <thead><tr><th>Ingredient</th><th>Supplier</th><th>14-day need</th><th>Order</th><th>Status</th></tr></thead>
           <tbody>
             {rows.map(({ order, line }) => {
-              const status = orderStatus(order)
               return (
                 <tr key={line.ingredient} className={line.edited === undefined ? '' : 'changed'}>
                   <td>
@@ -112,7 +168,7 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
                       {!order.approved && <QtyNote line={line} />}
                     </div>
                   </td>
-                  <td><span className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span></td>
+                  <td><StatusPill order={order} approving={approving} /></td>
                 </tr>
               )
             })}
@@ -127,9 +183,7 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
             </span>
           ))}
         </div>
-        <button type="button" className="btn btn-primary" onClick={onApproveAll} disabled={drafts === 0}>
-          Approve all orders
-        </button>
+        <ApproveAllButton orders={orders} approving={approving} onApproveAll={onApproveAll} className="btn btn-primary" />
       </footer>
     </section>
   )
@@ -157,6 +211,11 @@ export function RecommendedOrders() {
     approve: (orderId) => update(orderId, (order) => ({ ...order, approved: true })),
   }
 
+  const approving = useApproving(actions.approve)
+  // Ticks these orders off one by one, in place.
+  const approveOrders = (list: Order[]) => approving.start(list.filter((order) => !order.approved).map((order) => order.id))
+  const approveAll = () => approveOrders(orders)
+
   return (
     <>
       <header className="orders-header">
@@ -166,8 +225,11 @@ export function RecommendedOrders() {
       </header>
       <Segmented label="Group orders" options={VIEWS} value={view} onChange={setView} />
       {view === VIEWS[0]
-        ? <BySupplier orders={orders} actions={actions} />
-        : <ByIngredient orders={orders} actions={actions} onApproveAll={() => orders.forEach((o) => actions.approve(o.id))} />}
+        ? <BySupplier orders={orders} actions={actions} approving={approving} onApprove={(order) => approveOrders([order])} onApproveAll={approveAll} />
+        : <ByIngredient orders={orders} actions={actions} approving={approving} onApproveAll={approveAll} />}
+      <p className="visually-hidden" role="status">
+        {!approving.busy && approving.lastRun > 0 ? `${plural(approving.lastRun, 'order')} approved` : ''}
+      </p>
     </>
   )
 }
