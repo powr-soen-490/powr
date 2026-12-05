@@ -37,6 +37,10 @@ import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
+import { SetupFlow } from './pages/setup/SetupFlow'
+import { readSetupFinished } from './lib/setupProgress'
+
+const SETUP_PATH = '/setup'
 
 // One dashboard page. It slides in; when the user moves on, it slides up and fades while the
 // next page appears, and is hidden from screen readers and the keyboard as it leaves.
@@ -63,6 +67,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   // A link can ask to open a given page first (see DashboardLinkState). It only sets the
   // starting page, so moving around afterwards works as usual.
   const opening = readDashboardLinkState(useLocation().state)
+  const navigate = useNavigate()
   const [page, setPage] = useState<PageId>(opening?.page ?? 'home')
   const [settingsView, setSettingsView] = useState<SettingsView>(opening?.settingsView ?? 'main')
   // Counts page visits, so each visit animates in as a fresh page (even when going back to a
@@ -89,6 +94,12 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     if (isPageEnabled(nextPage)) goTo(nextPage)
   }
 
+  // Settings, with the delivery address form open and in view.
+  const openAddress = () => {
+    setSettingsView('restaurant')
+    setPage('settings')
+  }
+
   const pages: Record<PageId, ReactNode> = {
     home: (
       <Home
@@ -99,18 +110,15 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
           setSettingsView('pos')
           setPage('settings')
         } : undefined}
+        onOpenAddress={enabledPages.has('settings') ? openAddress : undefined}
+        onContinueSetup={(step) => void navigate(SETUP_PATH, { state: step ? { step } : null })}
       />
     ),
     orders: <RecommendedOrders />,
     forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
     inventory: (
-      <Inventory
-        onOpenRestaurantDetails={() => {
-          setSettingsView('restaurant')
-          setPage('settings')
-        }}
-      />
+      <Inventory onOpenRestaurantDetails={openAddress} />
     ),
     settings: <Settings initialView={settingsView} user={user} />,
   }
@@ -179,7 +187,11 @@ function App() {
     else setPlugging(true)
   }, [navigate])
 
+  // Where signing up or logging in lands: the setup flow for an owner who hasn't been through it.
+  const [landing, setLanding] = useState('/')
+
   const signIn = (title: string) => (nextUser: AuthUser) => {
+    setLanding(nextUser.role === 'owner' && !readSetupFinished(nextUser.user_id) ? SETUP_PATH : '/')
     if (prefersReducedMotion()) setUser(nextUser)
     else setWelcome({ user: nextUser, title })
   }
@@ -208,11 +220,11 @@ function App() {
       <Routes>
         <Route
           path="/login"
-          element={user ? <Navigate to="/" replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
+          element={user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
         />
         <Route
           path="/signup"
-          element={user ? <Navigate to="/" replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
+          element={user ? <Navigate to={landing} replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
         />
         <Route
           path="/"
@@ -223,6 +235,14 @@ function App() {
             ) : (
               <Navigate to="/login" replace />
             )
+          }
+        />
+        <Route
+          path={SETUP_PATH}
+          element={
+            // Only the owner sets the restaurant up; anyone else goes to the dashboard.
+            user ? (user.role === 'owner' ? <SetupFlow key={user.user_id} user={user} /> : <Navigate to="/" replace />)
+              : <Navigate to="/login" replace />
           }
         />
         <Route

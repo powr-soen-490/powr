@@ -65,7 +65,7 @@ describe('App session restore', () => {
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
   })
 
-  it('plays the welcome screen after logging in, then shows the dashboard', async () => {
+  function logInAsOwner() {
     // The welcome screen only plays when the user hasn't asked for less motion.
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
     vi.stubGlobal('fetch', vi.fn((url: string) =>
@@ -74,13 +74,27 @@ describe('App session restore', () => {
         : new Response(null, { status: 401 })),
     ))
     renderAt('/login')
+    return (async () => {
+      fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'chef@example.com' } })
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    })()
+  }
 
-    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'chef@example.com' } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  it('plays the welcome screen after logging in, then shows the dashboard', async () => {
+    localStorage.setItem(`powr.setupFinished.${USER.user_id}`, '1')
+    await logInAsOwner()
 
     expect(await screen.findByRole('heading', { name: 'Welcome back, Test Bistro' })).toBeTruthy()
     // The welcome screen lifts and the dashboard appears behind it.
     expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+    localStorage.clear()
+  })
+
+  it('sends an owner who has not set up POWR to the setup flow after logging in', async () => {
+    await logInAsOwner()
+
+    expect(await screen.findByRole('heading', { name: 'What should we call you?' }, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 })

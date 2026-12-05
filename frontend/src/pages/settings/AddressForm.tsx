@@ -50,10 +50,11 @@ function fieldError(message: string): [Field, string] | null {
   return null
 }
 
-export function AddressForm({ onSaved, onCancel }: {
+export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
   // Called with the address as the server stored it (e.g. "H3A 0G4").
   onSaved: (address: Address) => void
   onCancel: () => void
+  cancelLabel?: string // "Do this later" in the setup flow
 }) {
   const { showToast } = useToast()
   const [countries, setCountries] = useState<Country[]>([])
@@ -203,7 +204,7 @@ export function AddressForm({ onSaved, onCancel }: {
         error={errors.country}
       />
       <div className="address-actions">
-        <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
         <Button variant="primary" type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save address'}
         </Button>

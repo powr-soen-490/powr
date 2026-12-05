@@ -153,6 +153,8 @@ describe('App', () => {
   })
 
   it('shows the dashboard log out button after a successful login', async () => {
+    // An owner who has been through the setup flow lands on the dashboard.
+    localStorage.setItem(`powr.setupFinished.${OWNER.user_id}`, '1')
     // First call is the session check on load (no session yet), then the login itself.
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }))
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -177,5 +179,6 @@ describe('App', () => {
 
     expect(await screen.findByText(loggedInAs(OWNER.email))).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
+    localStorage.clear()
   })
 })

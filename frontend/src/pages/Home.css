@@ -7,7 +7,6 @@
 .home-greeting { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-16); }
 .home-greeting h1 { margin: var(--space-4) 0 0; font-size: 42px; line-height: 50px; font-weight: 400; letter-spacing: -.03em; }
 .home-greeting .subtitle { margin: var(--space-4) 0 0; font-size: 17px; line-height: 26px; }
-.home-add-name { margin-top: var(--space-4); font-size: 14px; }
 .home-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
 
 /* Rows of cards: the main row is two thirds / one third, as in the mockup. */
@@ -68,14 +67,12 @@
 .home-task-icon { width: 46px; height: 46px; border-radius: var(--radius-12); display: flex; align-items: center; justify-content: center; flex: none; }
 .home-task-icon.urgent { background: var(--color-error-bg); color: var(--color-error); }
 .home-task-icon.todo { background: var(--color-primary-light); color: var(--color-primary); }
-.home-task-icon.setup { background: var(--color-accent-bg); color: var(--color-warning); }
 .home-task-title strong { font-size: 17px; }
 .home-task-text { flex: 1 1 260px; }
 .home-task-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .home-tag { padding: 2px 10px; border-radius: var(--radius-full); font-size: 13px; line-height: 18px; font-weight: 600; }
 .home-tag.urgent { background: var(--color-error-bg); color: var(--color-error); }
 .home-tag.todo { background: var(--color-primary-light); color: var(--color-primary); }
-.home-tag.setup { background: var(--color-accent-bg); color: var(--color-warning); }
 
 /* KPI cards */
 .home-kpi { display: flex; flex-direction: column; gap: var(--space-8); }
@@ -179,3 +176,37 @@ button.home-list-row:hover { background: var(--color-primary-subtle); }
 .home-sync.off .pos-dot { background: var(--color-text-muted); }
 .home-sync-action { padding: 6px 14px; border: none; border-radius: var(--radius-full); background: var(--color-primary-light); font: inherit; font-size: 13px; font-weight: 600; color: var(--color-primary); text-decoration: none; cursor: pointer; }
 .home-sync-action:hover { background: var(--color-primary-subtle); }
+
+/* Setup reminder ("Finish setting up POWR"): the ring, what is left as small buttons, and
+   Continue setup, which reopens the setup flow. */
+.setup { display: flex; align-items: center; gap: var(--space-20); }
+.setup-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.setup-text .label { margin: 0; }
+.setup-title { margin: 0; font-size: 18px; line-height: 24px; }
+.setup-ring { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; }
+.setup-ring svg { position: absolute; inset: 0; }
+.setup-ring span { position: relative; font-size: 14px; font-weight: 700; color: var(--color-primary); }
+.setup-ring-track, .setup-ring-fill { fill: none; stroke-width: 5; }
+.setup-ring-track { stroke: var(--color-divider); }
+.setup-ring-fill { stroke: var(--color-primary); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transform-box: fill-box; }
+.setup-left { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-8); margin: var(--space-8) 0 0; padding: 0; }
+.setup-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 var(--space-12); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-full); background: var(--color-surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); text-decoration: none; cursor: pointer; }
+.setup-chip:hover { border-style: solid; border-color: var(--color-primary); color: var(--color-primary); }
+.setup-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.setup-continue { flex: none; white-space: nowrap; }
+/* Phones: the button under the text, full width. */
+@media (max-width: 560px) {
+  .setup { flex-wrap: wrap; align-items: flex-start; }
+  .setup-text { flex-basis: calc(100% - 76px); }
+  .setup-continue { flex-basis: 100%; justify-content: center; }
+}
+
+/* Before Toast is connected: the numbers as a faded, blurred example that fades out at the
+   bottom, with a note over the top of it. */
+.home-preview { position: relative; max-height: 640px; overflow: hidden; }
+.home-preview-content { display: flex; flex-direction: column; gap: var(--space-24); filter: blur(3px) grayscale(.4); opacity: .5; pointer-events: none; user-select: none; mask-image: linear-gradient(to bottom, #000 35%, transparent 95%); }
+.home-preview-note { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 2 * var(--space-16))); display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-24); text-align: center; box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text) 12%, transparent); }
+.home-preview-note h2 { margin: var(--space-4) 0 0; font-size: 20px; line-height: 26px; }
+.home-preview-note p { margin: 0 0 var(--space-8); }
+.home-preview-note .btn { text-decoration: none; }
+.home-preview-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-12); background: var(--color-primary-light); color: var(--color-primary); }

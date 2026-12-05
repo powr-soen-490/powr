@@ -1,0 +1,112 @@
+// Source-File AI Declaration
+// AI contribution: 50% or more AI-generated
+
+import { useEffect, useState } from 'react'
+import { getToastConnection } from '../../api/pos'
+import { getRestaurant } from '../../api/restaurant'
+import { listVendors } from '../../api/vendors'
+import { describeGap, type MenuGap } from './useMenuGap'
+
+// For each setup check: undefined while loading, null when the user can't see it (not allowed,
+// the page is off, or offline), so the step is left out rather than shown wrong.
+type Check<T> = T | null | undefined
+
+export type SetupStatus = {
+  toastConnected: Check<boolean>
+  addressAdded: Check<boolean>
+  vendorCount: Check<number>
+}
+
+// Reads what a new restaurant still has to set up. Only the owner connects Toast and enters the
+// address, so a kitchen manager's checklist leaves those out.
+export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vendorsEnabled: boolean }): SetupStatus {
+  const [toastConnected, setToastConnected] = useState<Check<boolean>>(undefined)
+  const [addressAdded, setAddressAdded] = useState<Check<boolean>>(undefined)
+  const [vendorCount, setVendorCount] = useState<Check<number>>(undefined)
+
+  useEffect(() => {
+    let cancelled = false
+    const settle = <T,>(set: (value: Check<T>) => void) => ({
+      ok: (value: T) => { if (!cancelled) set(value) },
+      fail: () => { if (!cancelled) set(null) },
+    })
+    if (owner) {
+      const toast = settle(setToastConnected)
+      getToastConnection().then((connection) => toast.ok(connection !== null), toast.fail)
+      const address = settle(setAddressAdded)
+      getRestaurant().then((restaurant) => address.ok(restaurant.address !== null), address.fail)
+    }
+    if (vendorsEnabled) {
+      const vendors = settle(setVendorCount)
+      listVendors().then((list) => vendors.ok(list.length), vendors.fail)
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [owner, vendorsEnabled])
+
+  return {
+    toastConnected: owner ? toastConnected : null,
+    addressAdded: owner ? addressAdded : null,
+    vendorCount: vendorsEnabled ? vendorCount : null,
+  }
+}
+
+export type SetupStepId = 'toast' | 'address' | 'menu' | 'vendors' | 'name'
+
+export type SetupStep = {
+  id: SetupStepId
+  title: string
+  detail: string
+  done: boolean
+  action: string // the button that does the step
+}
+
+// The steps in the order a new restaurant does them, or undefined while any is still loading
+// (so the card appears once, complete, instead of filling in step by step).
+export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined, name: Check<boolean>): SetupStep[] | undefined {
+  const { toastConnected, addressAdded, vendorCount } = status
+  if ([toastConnected, addressAdded, vendorCount, menu, name].includes(undefined)) return undefined
+  const steps: (SetupStep | null)[] = [
+    toastConnected == null ? null : {
+      id: 'toast',
+      title: 'Connect Toast',
+      detail: toastConnected ? 'Your sales come in from Toast' : 'POWR reads your sales from Toast to forecast what you use',
+      done: toastConnected,
+      action: 'Connect Toast',
+    },
+    addressAdded == null ? null : {
+      id: 'address',
+      title: 'Add your delivery address',
+      detail: addressAdded ? 'Vendors know where to deliver' : 'The marketplace shows the vendors that deliver to you',
+      done: addressAdded,
+      action: 'Add address',
+    },
+    menu == null ? null : menuStep(menu),
+    vendorCount == null ? null : {
+      id: 'vendors',
+      title: 'Add your vendors',
+      detail: vendorCount > 0
+        ? `${vendorCount} ${vendorCount === 1 ? 'vendor' : 'vendors'} added`
+        : 'Who you buy from, so POWR can suggest orders',
+      done: vendorCount > 0,
+      action: 'Add vendors',
+    },
+    name == null ? null : {
+      id: 'name',
+      title: 'Add your first name',
+      detail: name ? 'POWR greets you by name' : 'So POWR can greet you',
+      done: name,
+      action: 'Add name',
+    },
+  ]
+  return steps.filter((step): step is SetupStep => step !== null)
+}
+
+function menuStep(menu: MenuGap): SetupStep {
+  const done = menu.total > 0 && menu.unmapped === 0
+  let detail = 'Every dish counts in the forecast'
+  if (menu.total === 0) detail = 'Your dishes come in from Toast, then you say what goes into each'
+  else if (!done) detail = `${menu.unmapped} menu ${menu.unmapped === 1 ? 'item' : 'items'} not mapped. ${describeGap(menu)}`
+  return { id: 'menu', title: 'Map your menu', detail, done, action: 'Map menu' }
+}

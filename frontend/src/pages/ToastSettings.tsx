@@ -124,7 +124,7 @@ export function ToastSettings({ user }: { user: AuthUser }) {
   return (
     <AuthLayout title="Toast connection"
       subtitle="Paste your Toast API keys. POWR finds your restaurant and imports your sales."
-      aside={<SetupSteps current={2} />}
+      aside={<SetupSteps current={3} />}
       logoHref="/"
       error={null} footer={null}
       backLink={<TransitionLink className="btn btn-ghost" to="/" state={SETTINGS_LINK}>

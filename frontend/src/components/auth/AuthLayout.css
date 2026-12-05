@@ -558,6 +558,10 @@
   background: #4CAF6A;
 }
 
+/* A step the owner chose to do later (the setup flow's "Do this later"). */
+.auth-step.skipped { opacity: .7; }
+.auth-step.skipped .auth-step-number { border-style: dashed; }
+
 /* Password rules under the sign-up field */
 .password-checks {
   display: grid;

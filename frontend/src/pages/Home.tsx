@@ -6,7 +6,6 @@ import {
   ClipboardText,
   CurrencyDollar,
   Egg,
-  LinkSimple,
   Target,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
@@ -21,14 +20,18 @@ import { SavingsHero } from './home/SavingsHero'
 import { SyncPill } from './home/SyncPill'
 import { TopDishes } from './home/TopDishes'
 import { UpcomingDeliveries } from './home/UpcomingDeliveries'
-import { describeGap, useMenuGap, type MenuGap } from './home/useMenuGap'
+import { useMenuGap } from './home/useMenuGap'
+import { SetupChecklist } from './home/SetupChecklist'
+import { HomePreview } from './home/HomePreview'
+import type { FlowStep } from './setup/SetupFlow'
+import { setupSteps, useSetupStatus, type SetupStepId } from './home/useSetupStatus'
 import './Home.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
 const FALLBACK_RESTAURANT = 'your restaurant'
 
-// Green = to do, red = urgent, warm = setup.
-type Tone = 'urgent' | 'todo' | 'setup'
+// Green = to do, red = urgent.
+type Tone = 'urgent' | 'todo'
 
 type Task = {
   title: string
@@ -61,20 +64,6 @@ const TASKS: Task[] = [
     icon: Egg,
   },
 ]
-
-// The set-up task, from the real menu: only shown while some dishes are still unmapped.
-function menuTask(gap: MenuGap | null): Task | null {
-  if (!gap || gap.unmapped === 0) return null
-  return {
-    title: `${gap.unmapped} menu ${gap.unmapped === 1 ? 'item' : 'items'} not mapped`,
-    tag: 'Setup',
-    detail: describeGap(gap),
-    action: 'Map items',
-    target: 'menu',
-    tone: 'setup',
-    icon: LinkSimple,
-  }
-}
 
 const PERIODS: Record<string, string> = {
   Week: 'Last 7 days vs previous 7',
@@ -157,26 +146,68 @@ function OverOrderedList({ onOpen }: { onOpen?: () => void }) {
   )
 }
 
+// The setup flow's step for each reminder that the flow covers (the menu is mapped on its page).
+const IN_FLOW: Partial<Record<SetupStepId, FlowStep>> = { name: 'name', toast: 'toast', address: 'address', vendors: 'vendor' }
+
+// The setup reminder's steps and what each step's button opens: the setup flow at that step for
+// an owner, the page that does it otherwise. The address and the Toast connection are the
+// owner's to set up; each step needs its page to be on.
+function useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup }: {
+  user?: AuthUser
+  enabledPages: ReadonlySet<PageId>
+  firstName: string
+  onNavigate: (page: PageId) => void
+  onOpenAddress?: () => void
+  onContinueSetup?: (step?: FlowStep) => void
+}) {
+  const owner = user?.role === 'owner'
+  const status = useSetupStatus({ owner, vendorsEnabled: enabledPages.has('inventory') })
+  const menuGap = useMenuGap(enabledPages.has('menu'))
+  const named = user && enabledPages.has('settings') ? firstName !== '' : null
+  const steps = setupSteps(
+    { ...status, addressAdded: onOpenAddress ? status.addressAdded : null },
+    menuGap,
+    named,
+  )
+  const flow = owner ? onContinueSetup : undefined
+  const onStep = (id: SetupStepId) => {
+    const inFlow = IN_FLOW[id]
+    if (flow && inFlow) flow(inFlow)
+    else if (id === 'address') onOpenAddress?.()
+    else if (id === 'menu') onNavigate('menu')
+    else if (id === 'vendors') onNavigate('inventory')
+    else if (id === 'name') onNavigate('settings')
+  }
+  // undefined while loading, false until the owner connects Toast, null when it can't be told.
+  return { steps, onStep, onContinue: flow && (() => flow()), toastConnected: status.toastConnected }
+}
+
 export function Home({
   user,
   onNavigate,
   enabledPages,
   onOpenSalesImport,
+  onOpenAddress,
+  onContinueSetup,
 }: {
   user?: AuthUser
   onNavigate: (page: PageId) => void
   enabledPages: ReadonlySet<PageId>
   // Opens Settings > Import sales history; left out when Settings is off.
   onOpenSalesImport?: () => void
+  // Opens Settings with the delivery address form; left out when Settings is off.
+  onOpenAddress?: () => void
+  // Opens the setup flow, at a given step or the first one left.
+  onContinueSetup?: (step?: FlowStep) => void
 }) {
-  const [period, setPeriod] = useState('Month')
   const firstName = useFirstName(user?.user_id)
   const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
-  const menuGap = useMenuGap(enabledPages.has('menu'))
-  const visibleTasks = useMemo(() => {
-    const mapping = menuTask(menuGap)
-    return [...TASKS, ...(mapping ? [mapping] : [])].filter((task) => enabledPages.has(task.target))
-  }, [menuGap, enabledPages])
+  const visibleTasks = useMemo(() => TASKS.filter((task) => enabledPages.has(task.target)), [enabledPages])
+  const setup = useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup })
+  const { toastConnected } = setup
+  // Until Toast is connected there are no sales behind the numbers, so Home shows them as a
+  // blurred example. While that is being checked, only the greeting and the checklist show.
+  const preview = toastConnected === false
 
   return (
     <>
@@ -186,22 +217,45 @@ export function Home({
             {user?.restaurant_name && <>{user.restaurant_name} · </>}Monday, October 12
           </p>
           <h1>{firstName ? `${greeting()}, ${firstName}` : greeting()}</h1>
-          {user && !firstName && enabledPages.has('settings') && (
-            <button type="button" className="link home-add-name" onClick={() => onNavigate('settings')}>
-              Add your first name
-            </button>
-          )}
-          {visibleTasks.length > 0 && (
+          {preview ? (
+            <p className="subtitle">Finish setting up and Home fills in with your own numbers.</p>
+          ) : toastConnected !== undefined && visibleTasks.length > 0 && (
             <p className="subtitle">
               {visibleTasks.length} {visibleTasks.length === 1 ? 'thing needs' : 'things need'} your attention before the weekend rush.
             </p>
           )}
         </div>
-        <SyncPill onSync={onOpenSalesImport} />
+        {/* Until Toast is connected, the checklist's first step says so instead. */}
+        {toastConnected !== false && <SyncPill onSync={onOpenSalesImport} />}
       </header>
 
-      {visibleTasks.length > 0 && <NeedsAttention tasks={visibleTasks} onNavigate={onNavigate} />}
+      {setup.steps && <SetupChecklist steps={setup.steps} onStep={setup.onStep} onContinue={setup.onContinue} />}
 
+      {preview && (
+        <HomePreview>
+          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+        </HomePreview>
+      )}
+
+      {toastConnected !== undefined && !preview && (
+        <>
+          {visibleTasks.length > 0 && <NeedsAttention tasks={visibleTasks} onNavigate={onNavigate} />}
+          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+        </>
+      )}
+    </>
+  )
+}
+
+// The forecast, this week's orders, the savings and the lists: Home's numbers.
+function HomeNumbers({ restaurant, enabledPages, onNavigate }: {
+  restaurant: string
+  enabledPages: ReadonlySet<PageId>
+  onNavigate: (page: PageId) => void
+}) {
+  const [period, setPeriod] = useState('Month')
+  return (
+    <>
       <div className={`home-row ${enabledPages.has('orders') ? 'home-row-main' : ''}`}>
         <IngredientForecast />
         {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
