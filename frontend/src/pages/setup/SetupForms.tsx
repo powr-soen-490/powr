@@ -62,7 +62,7 @@ export function NameStep({ userId, initial, onDone, onLater }: StepProps & { use
         label="First name"
         type="text"
         autoComplete="given-name"
-        placeholder="e.g. Maria"
+        placeholder="Your first name"
         value={name}
         error={error}
         hint="Only you see it, on your dashboard."
