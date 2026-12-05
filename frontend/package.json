@@ -14,8 +14,6 @@
   "dependencies": {
     "@flagsmith/flagsmith": "^12.4.0",
     "@fontsource/inter": "5.2.8",
-    "@fontsource/montserrat": "5.2.5",
-    "@fontsource/playfair-display": "5.2.5",
     "@phosphor-icons/react": "2.1.7",
     "motion": "14.14.0",
     "react": "^19.2.8",

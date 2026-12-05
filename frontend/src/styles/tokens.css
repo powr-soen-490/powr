@@ -1,52 +1,49 @@
 /* Source-File AI Declaration */
 /* AI contribution: 50% or more AI-generated */
 
-/* POWR brand tokens (docs/design/brand). Fonts are bundled with @fontsource in main.tsx.
+/* powr brand tokens (Dashboard v3). Inter is bundled with @fontsource in main.tsx.
    The dark theme at the end only redefines colours; lib/theme.ts switches it with data-theme
    on <html>. Every text/background pair is checked for WCAG AA in tokens.test.ts. */
 
 :root {
   color-scheme: light;
 
-  /* Brand palette */
-  --color-prussian: #14233A;
-  --color-parchment: #FAF7F1;
-  --color-steel-azure: #2A4A9B;
-  --color-honey: #D9A94F;
-  --color-blue-slate: #566174;
-
-  /* New brand (#190 follow-up): the lowercase powr logo, forest green and Inter. Used by the
-     sign-in pages and loaders now (and the landing page, #230); the dashboard moves to it in
-     dashboard v3. */
+  /* Brand palette (Dashboard v3): the lowercase powr logo, forest green, mint and cream, with
+     Inter. The landing page and the sign-in pages use the same tokens. */
   --color-forest: #004736;
   --color-forest-dark: #00382A;
   --color-forest-light: #E3EFE9;
   --color-mint: #9FD8BE;
   --color-cream: #F7F4EC;
 
-  --color-primary: var(--color-steel-azure);
-  --color-primary-dark: #1F3878;
-  --color-primary-light: #E4E9F4;
-  --color-primary-subtle: #F1F4FA;
-  --color-chart-light: #C9D3E8;
+  --color-primary: var(--color-forest);
+  --color-primary-dark: var(--color-forest-dark);
+  --color-primary-light: #DCEBE3;
+  --color-primary-subtle: #EEF5F1;
+  --color-chart-light: #A9C7BB;
 
-  /* Gold is for details only (active line, badges, bars), never text on a light background. */
-  --color-accent: var(--color-honey);
-  --color-accent-bg: #F7EBD3;
+  /* Green details (progress bars, busiest days, the over-ordered bars). The warm background
+     marks things that wait on the user ("Waiting", "Setup"), with --color-warning text. */
+  --color-accent: #2F8A62;
+  --color-accent-bg: #F5EBD6;
 
-  --color-sidebar: var(--color-prussian);
-  --color-sidebar-text: #C9D0DC;
-  --color-sidebar-active: #22344F;
+  /* The light sidebar. */
+  --color-sidebar: #F1EDE3;
+  --color-sidebar-text: #3A4842;
+  --color-sidebar-strong: #17211C;
+  --color-sidebar-muted: #5B6862;
+  --color-sidebar-active: #FFFFFF;
+  --color-sidebar-border: #E0D9CB;
 
-  --color-text: var(--color-prussian);
-  --color-text-secondary: #34405A;
-  --color-text-muted: var(--color-blue-slate);
-  --color-border-strong: #CBC3B4;
-  --color-border: #E6E0D4;
-  --color-divider: #EFEAE1;
-  --color-bg: var(--color-parchment);
+  --color-text: #17211C;
+  --color-text-secondary: #2F3B35;
+  --color-text-muted: #56635D;
+  --color-border-strong: #CBC3B3;
+  --color-border: #E5DFD2;
+  --color-divider: #EEE9DE;
+  --color-bg: var(--color-cream);
   --color-surface: #FFFFFF;
-  --color-neutral-bg: #F1EDE5;
+  --color-neutral-bg: #F0ECE3;
 
   --color-success: #2F6B3F;
   --color-success-bg: #E4F0E6;
@@ -54,13 +51,14 @@
   --color-warning-bg: #FAEFD9;
   --color-error: #A63A2B;
   --color-error-bg: #F8E5E1;
-  --color-highlight: var(--color-honey);
+  --color-highlight: var(--color-accent);
 
   /* Text on a solid colour fill (primary, danger and success buttons, selected chips). */
   --color-on-fill: #FFFFFF;
-  /* Dark feature panels on a light page (week summary, Toast card, savings hero). */
-  --color-inverse: var(--color-prussian);
-  --color-inverse-hover: #1C2E4A;
+  /* Dark green feature panels on a light page (orders summary, Toast card, menu progress). */
+  --color-inverse: var(--color-forest);
+  --color-inverse-hover: #0B5C47;
+  --color-on-inverse: #D5E8DF;
 
   --space-4: 4px;
   --space-8: 8px;
@@ -76,36 +74,39 @@
   --radius-12: 12px;
   --radius-full: 999px;
 
-  --font: 'Montserrat', system-ui, sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-brand: 'Inter', system-ui, sans-serif;
+  --font: 'Inter', system-ui, sans-serif;
+  --font-brand: var(--font);
 }
 
-/* Dark theme: Prussian Blue night tones. Solid fills turn light, so their text turns dark. */
+/* Dark theme: deep green night tones. Solid fills turn light, so their text turns dark. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-primary: #93AAEA;
-  --color-primary-dark: #B3C4F2;
-  --color-primary-light: #25386A;
-  --color-primary-subtle: #1A2A47;
-  --color-chart-light: #3A5085;
+  --color-primary: #7FD1AA;
+  --color-primary-dark: #A6E2C5;
+  --color-primary-light: #1E3D31;
+  --color-primary-subtle: #16302A;
+  --color-chart-light: #3D6656;
 
+  --color-accent: #6CC59A;
   --color-accent-bg: #3A2E18;
 
-  --color-sidebar: #0B1422;
-  --color-sidebar-text: #C9D0DC;
-  --color-sidebar-active: #1C2C45;
+  --color-sidebar: #0A1411;
+  --color-sidebar-text: #C8D6CF;
+  --color-sidebar-strong: #FFFFFF;
+  --color-sidebar-muted: #93A79E;
+  --color-sidebar-active: #1A2C25;
+  --color-sidebar-border: #22352D;
 
-  --color-text: #EEF1F6;
-  --color-text-secondary: #CBD2DE;
-  --color-text-muted: #A3AEC1;
-  --color-border-strong: #44587A;
-  --color-border: #2C3E5B;
-  --color-divider: #233450;
-  --color-bg: #0F1A2B;
-  --color-surface: #16243A;
-  --color-neutral-bg: #1F2F49;
+  --color-text: #EAF2EE;
+  --color-text-secondary: #C8D6CF;
+  --color-text-muted: #9FB3AA;
+  --color-border-strong: #3E5A4F;
+  --color-border: #2A4038;
+  --color-divider: #22352D;
+  --color-bg: #0E1A16;
+  --color-surface: #15241F;
+  --color-neutral-bg: #1C2E27;
 
   --color-success: #86CF9B;
   --color-success-bg: #17362A;
@@ -114,7 +115,8 @@
   --color-error: #F3A193;
   --color-error-bg: #3F2222;
 
-  --color-on-fill: #0F1A2B;
-  --color-inverse: #22375C;
-  --color-inverse-hover: #2A426B;
+  --color-on-fill: #0E1A16;
+  --color-inverse: #1B3A2F;
+  --color-inverse-hover: #224737;
+  --color-on-inverse: #D5E8DF;
 }

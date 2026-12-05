@@ -5,7 +5,7 @@
 
 .orders-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
 .orders-header .subtitle { margin: var(--space-4) 0 0; }
-.orders-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+.orders-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
 .orders-header + .segmented { align-self: flex-start; }
 
 .orders-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-20); align-items: start; }
@@ -15,9 +15,9 @@
 
 /* Left column: week summary and one card per supplier */
 .orders-side { display: flex; flex-direction: column; gap: var(--space-12); }
-.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-sidebar-text); font-size: 14px; }
+.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-on-inverse); font-size: 14px; }
 .orders-summary p { margin: 0; }
-.orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-family: var(--font-display); font-size: 40px; line-height: 48px; font-weight: 700; color: var(--color-honey); }
+.orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.02em; color: var(--color-mint); }
 .orders-supplier { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-12); background: var(--color-surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .orders-supplier:hover { border-color: var(--color-border-strong); }
 .orders-supplier.on { border: 2px solid var(--color-primary); padding: 15px; }
@@ -55,7 +55,7 @@
 .orders-qty-cell { display: flex; align-items: center; gap: var(--space-12); white-space: nowrap; }
 .orders-qty { width: 72px; }
 /* Same 1px border as an unchanged box, only the colour changes, so nothing looks like it grows. */
-.orders-qty.changed { border-color: var(--color-honey); }
+.orders-qty.changed { border-color: var(--color-warning); }
 .orders-changed { font-size: 14px; font-weight: 600; color: var(--color-warning); }
 /* Room for the longer "You changed it (was 12)", so swapping the note never shifts the columns. */
 .orders-qty-note { display: inline-block; min-width: 13em; }

@@ -56,7 +56,7 @@
   z-index: 40;
   height: 3px;
   border-radius: 0 var(--radius-full) var(--radius-full) 0;
-  background: linear-gradient(90deg, var(--color-honey), color-mix(in srgb, var(--color-honey) 60%, #FFFFFF));
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
   transform-origin: left;
   pointer-events: none;
 }
@@ -70,11 +70,6 @@
 .page-view > :nth-child(n + 6) { animation-delay: 0.3s; }
 
 /* Charts and bars grow once. */
-.home-chart rect {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: grow-y 0.6s var(--ease-out) 0.2s both;
-}
 .home-hero-bar { transform-origin: bottom; animation: grow-y 0.6s var(--ease-out) 0.15s both; }
 .home-over-track > span { display: block; transform-origin: left; animation: grow-x 0.6s var(--ease-out) 0.25s both; }
 
@@ -163,11 +158,10 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(20 35 58 
 .segmented button.on { background: none; }
 .segmented-pill { position: absolute; inset: 0; border-radius: var(--radius-6); background: var(--color-primary); }
 .segmented-label { position: relative; }
-.nav-item.active { background: none; }
-.nav-active-bg { position: absolute; inset: 0; border-radius: var(--radius-8); background: var(--color-sidebar-active); }
+.nav-item.active { background: none; box-shadow: none; }
+.nav-active-bg { position: absolute; inset: 0; border-radius: var(--radius-8); background: var(--color-sidebar-active); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
 .nav-item > svg,
 .nav-label { position: relative; }
-.nav-item.active::before { z-index: 1; }
 
 /* ---- Reduce motion: keep only short fades ------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
@@ -176,7 +170,7 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(20 35 58 
   .auth-aside-body > *,
   .auth-alert { animation: fade-in 0.15s ease both; animation-delay: 0s; }
 
-  .home-chart rect,
+  .home-forecast-bar,
   .home-hero-bar,
   .home-over-track > span { animation: none; }
 

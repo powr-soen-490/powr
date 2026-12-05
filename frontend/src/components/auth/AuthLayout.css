@@ -2,17 +2,8 @@
 /* AI contribution: 50% or more AI-generated */
 
 .auth-page {
-  /* The sign-in pages use the new brand (green, Inter, lowercase powr logo), like the landing
-     page. The dashboard keeps its colours until dashboard v3. */
-  --color-primary: var(--color-forest);
-  --color-primary-dark: var(--color-forest-dark);
-  --color-primary-subtle: var(--color-forest-light);
-  --color-text: #17211C;
-  --color-text-secondary: #2F3B35;
-  --color-text-muted: #56635D;
   min-height: 100vh;
   padding: 40px 16px;
-  font-family: var(--font-brand);
 }
 
 .auth-main {
@@ -49,7 +40,6 @@
 
 .auth-heading {
   margin: 0 0 8px;
-  font-family: var(--font-brand);
   font-size: 36px;
   line-height: 44px;
   font-weight: 500;

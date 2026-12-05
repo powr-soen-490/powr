@@ -15,9 +15,10 @@ import {
 import { logout, type AuthUser } from '../api/auth'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
-// White letters for the dark blue sidebar.
-import logo from '../assets/brand/powr-logo-light.png'
+import logoGreen from '../assets/brand/powr-wordmark-green.png'
+import logoWhite from '../assets/brand/powr-wordmark-white.png'
 import { initials } from '../lib/initials'
+import { useTheme } from '../lib/theme'
 import { restaurantPictureKey, usePicture } from '../lib/pictures'
 import type { NavigationItem, PageId } from './navigation'
 import { PosStatus } from './PosStatus'
@@ -45,6 +46,8 @@ export function Sidebar({
   user?: AuthUser
   onLoggedOut?: () => void
 }) {
+  // The green logo on the light sidebar, the white one in the dark theme.
+  const theme = useTheme()
   const [confirming, setConfirming] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(false)
@@ -67,7 +70,7 @@ export function Sidebar({
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <div className="wordmark"><img src={logo} alt="POWR" /></div>
+      <div className="wordmark"><img src={theme === 'dark' ? logoWhite : logoGreen} alt="POWR" /></div>
 
       {user?.restaurant_name && (
         <div className="sidebar-restaurant">
@@ -122,8 +125,6 @@ export function Sidebar({
           </div>
         )}
       </div>
-
-      <div className="sidebar-pattern" aria-hidden="true" />
 
       <Dialog
         open={confirming}

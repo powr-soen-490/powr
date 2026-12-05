@@ -6,7 +6,7 @@
 .vd-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
 .vd-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
 .vd-header .subtitle { margin: var(--space-4) 0 0; }
-.vd-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+.vd-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
 
 /* Summary cards */
 .vd-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-16); }
@@ -21,14 +21,14 @@
 .vd-summary-card.ok .vd-summary-icon { background: var(--color-success-bg); color: var(--color-success); }
 .vd-summary-card.info .vd-summary-icon { background: var(--color-primary-light); color: var(--color-primary); }
 button.vd-summary-card { cursor: pointer; }
-button.vd-summary-card:hover { border-color: var(--color-honey); }
-button.vd-summary-card[aria-pressed="true"] { border: 2px solid var(--color-honey); padding: 15px 19px; background: var(--color-accent-bg); }
+button.vd-summary-card:hover { border-color: var(--color-primary); }
+button.vd-summary-card[aria-pressed="true"] { border: 2px solid var(--color-primary); padding: 15px 19px; background: var(--color-primary-subtle); }
 .vd-summary-card.dark { flex-direction: column; align-items: stretch; justify-content: center; gap: var(--space-12); border-color: var(--color-inverse); background: var(--color-inverse); }
 .vd-summary-card.dark strong { color: #FFFFFF; }
-.vd-summary-card.dark strong + span { color: var(--color-sidebar-text); }
-.vd-summary-card.dark .vd-summary-icon { background: rgba(255, 255, 255, .08); color: var(--color-honey); }
+.vd-summary-card.dark strong + span { color: var(--color-on-inverse); }
+.vd-summary-card.dark .vd-summary-icon { background: rgba(255, 255, 255, .08); color: var(--color-mint); }
 .vd-progress { display: block; height: 8px; border-radius: var(--radius-full); background: rgba(255, 255, 255, .12); overflow: hidden; }
-.vd-progress span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--color-honey); }
+.vd-progress span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--color-mint); }
 
 /* Items table */
 .vd-items { border-radius: var(--radius-12); }

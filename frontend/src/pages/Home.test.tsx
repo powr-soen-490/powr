@@ -21,8 +21,8 @@ describe('Home page feature flags', () => {
 
     render(<Home onNavigate={onNavigate} enabledPages={new Set(['home'])} />)
 
-    expect(screen.queryByText('Needs attention')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: "This week's orders" })).toBeNull()
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
@@ -32,9 +32,10 @@ describe('Home page feature flags', () => {
     render(<Home onNavigate={onNavigate} enabledPages={new Set(['orders'])} />)
 
     expect(screen.getByText('2 orders to approve')).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Needs attention, most urgent first' })).toBeTruthy()
     expect(screen.queryByText('Busy Saturday for eggs')).toBeNull()
     expect(screen.queryByText('3 menu items not mapped')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).not.toBeNull()
+    expect(screen.queryByRole('heading', { name: "This week's orders" })).not.toBeNull()
 
     const [taskButton, deliveriesButton] = screen.getAllByRole('button', { name: 'Review orders' })
     fireEvent.click(taskButton)
@@ -52,9 +53,28 @@ describe('Home page feature flags', () => {
 
     render(<Home onNavigate={onNavigate} enabledPages={new Set()} />)
 
-    expect(screen.queryByText('Needs attention')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Upcoming deliveries' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: "This week's orders" })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'How POWR is doing' })).not.toBeNull()
+  })
+
+  it("totals this week's orders and says how many wait for approval", () => {
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set(['orders'])} />)
+
+    expect(screen.getByText('3 suppliers · 1 approved, 2 waiting')).toBeTruthy()
+    expect(screen.getAllByText('Waiting')).toHaveLength(2)
+    expect(screen.getByText('$839')).toBeTruthy()
+  })
+
+  it('shows the eggs forecast for 14 days, or 7', () => {
+    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+
+    const chart = screen.getByRole('img', { name: /^Eggs needed each day for the next 14 days/ })
+    expect(chart.children).toHaveLength(14)
+    expect(chart.getAttribute('aria-label')).toContain('from 9 to 16, busiest on Friday, Saturday, Sunday')
+
+    fireEvent.click(screen.getByRole('button', { name: '7 days' }))
+    expect(screen.getByRole('img', { name: /next 7 days/ }).children).toHaveLength(7)
   })
 
   it('says which period the numbers compare', () => {

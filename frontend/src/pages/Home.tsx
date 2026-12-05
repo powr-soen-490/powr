@@ -8,7 +8,6 @@ import {
   Egg,
   LinkSimple,
   Target,
-  Truck,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
@@ -17,7 +16,7 @@ import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
 import { greeting, useFirstName } from '../lib/profile'
 import { KpiCard } from './home/KpiCard'
-import { OrderedVsUsedChart } from './home/OrderedVsUsedChart'
+import { IngredientForecast } from './home/IngredientForecast'
 import { SavingsHero } from './home/SavingsHero'
 import { SyncPill } from './home/SyncPill'
 import { TopDishes } from './home/TopDishes'
@@ -28,7 +27,7 @@ import './Home.css'
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
 const FALLBACK_RESTAURANT = 'your restaurant'
 
-// Blue = to do, red = urgent, gold = setup (docs/design/brand).
+// Green = to do, red = urgent, warm = setup.
 type Tone = 'urgent' | 'todo' | 'setup'
 
 type Task = {
@@ -102,10 +101,8 @@ const OVER_ORDERED = ([
 function NeedsAttention({ tasks, onNavigate }: { tasks: Task[]; onNavigate: (page: PageId) => void }) {
   return (
     <section className="stack" aria-labelledby="home-attention">
-      <div className="home-section-head">
-        <h2 id="home-attention" className="home-section-title">Needs attention</h2>
-        <span className="label">Most urgent first</span>
-      </div>
+      {/* The greeting already counts these tasks, so the heading is for screen readers only. */}
+      <h2 id="home-attention" className="visually-hidden">Needs attention, most urgent first</h2>
       <div className="card home-tasks">
         {tasks.map((task, i) => {
           const TaskIcon = task.icon
@@ -203,19 +200,21 @@ export function Home({
         <SyncPill onSync={onOpenSalesImport} />
       </header>
 
-      <SavingsHero restaurant={restaurant} />
-
       {visibleTasks.length > 0 && <NeedsAttention tasks={visibleTasks} onNavigate={onNavigate} />}
 
-      <section className="stack" aria-labelledby="home-doing">
-        <div className="home-section-head">
-          <h2 id="home-doing" className="home-section-title">How POWR is doing</h2>
-          <div className="home-period">
-            <span className="label">{PERIODS[period]}</span>
+      <div className={`home-row ${enabledPages.has('orders') ? 'home-row-main' : ''}`}>
+        <IngredientForecast />
+        {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
+      </div>
+
+      <div className="home-row home-row-main">
+        <SavingsHero restaurant={restaurant} />
+        <section className="home-doing" aria-labelledby="home-doing">
+          <div className="home-section-head">
+            <h2 id="home-doing" className="home-section-title">How POWR is doing</h2>
             <Segmented label="Period" options={Object.keys(PERIODS)} value={period} onChange={setPeriod} />
           </div>
-        </div>
-        <div className="home-kpis">
+          <span className="label">{PERIODS[period]}</span>
           <KpiCard icon={Target} label="Forecast accuracy" value="91" unit="%" explain="How close the forecast was to what you really used, ingredient by ingredient.">
             <span className="up">↑ 3 pts vs last month</span>
           </KpiCard>
@@ -226,26 +225,10 @@ export function Home({
             </div>
             <span className="label">Target 28–32% · on track</span>
           </KpiCard>
-          <KpiCard icon={Truck} label="Orders this week" value="$839" explain="The total of this week's supplier orders, approved or waiting for you.">
-            <span className="label">3 suppliers · 1 approved, 2 waiting</span>
-          </KpiCard>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <div className="home-charts">
-        <div className="card">
-          <div className="home-card-head">
-            <div>
-              <h2 className="home-card-title">Ordered vs actually used</h2>
-              <p className="label home-card-caption">Kilograms per week · the gap is food you over-ordered</p>
-            </div>
-            <div className="home-legend label">
-              <span><i className="ordered" />{' '}Ordered</span>
-              <span><i className="used" />{' '}Used</span>
-            </div>
-          </div>
-          <OrderedVsUsedChart />
-        </div>
+      <div className="home-row home-row-even">
         <div className="card">
           <div className="home-card-head">
             <div>
@@ -256,11 +239,7 @@ export function Home({
           </div>
           <OverOrderedList onOpen={enabledPages.has('inventory') ? () => onNavigate('inventory') : undefined} />
         </div>
-      </div>
-
-      <div className="home-bottom">
         <TopDishes onOpen={enabledPages.has('menu') ? () => onNavigate('menu') : undefined} />
-        {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
       </div>
     </>
   )

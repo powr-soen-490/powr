@@ -61,7 +61,7 @@
 }
 
 .toast-banner.warning {
-  border-color: var(--color-honey);
+  border-color: var(--color-warning);
   background: var(--color-accent-bg);
 }
 
@@ -70,8 +70,8 @@
 }
 
 .toast-banner.warning .toast-banner-icon {
-  background: var(--color-honey);
-  color: var(--color-prussian);
+  background: var(--color-warning);
+  color: var(--color-on-fill);
 }
 
 .toast-fields {
@@ -174,7 +174,7 @@
   padding: 18px 20px;
   border-radius: var(--radius-12);
   background: var(--color-inverse);
-  color: var(--color-sidebar-text);
+  color: var(--color-on-inverse);
   text-decoration: none;
 }
 
@@ -192,7 +192,7 @@
 
 .toast-next > svg {
   flex: none;
-  color: var(--color-honey);
+  color: var(--color-mint);
 }
 
 .toast-next:hover {
@@ -208,5 +208,5 @@
   height: 44px;
   border-radius: var(--radius-8);
   background: rgba(255, 255, 255, .08);
-  color: var(--color-honey);
+  color: var(--color-mint);
 }

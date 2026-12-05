@@ -6,7 +6,7 @@
 .fc-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
 .fc-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
 .fc-header .subtitle { margin: var(--space-4) 0 0; }
-.fc-kicker { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--color-warning); }
+.fc-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
 
 .fc-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
 .fc-food.small { width: 30px; height: 30px; border-radius: var(--radius-6); font-size: 16px; }
@@ -27,10 +27,10 @@
 .fc-top-name { display: flex; align-items: center; gap: var(--space-8); font-weight: 700; }
 .fc-top-need { font-size: 14px; color: var(--color-text-muted); }
 .fc-top-card.on { border-color: var(--color-inverse); background: var(--color-inverse); color: #FFFFFF; }
-.fc-top-card.on .fc-top-need { color: var(--color-sidebar-text); }
+.fc-top-card.on .fc-top-need { color: var(--color-on-inverse); }
 .fc-top-card.on .fc-change.up { color: #8FD3A2; }
 .fc-top-card.on .fc-change.down { color: #F2B8AE; }
-.fc-top-card.on .fc-change.flat { color: var(--color-sidebar-text); }
+.fc-top-card.on .fc-change.flat { color: var(--color-on-inverse); }
 
 /* Selected ingredient */
 .fc-detail { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--space-32); align-items: start; border-radius: var(--radius-12); padding: var(--space-24); }
@@ -55,10 +55,10 @@
 .fc-chart { margin: 0; min-width: 0; }
 .fc-chart-head { display: flex; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-8); font-size: 13px; }
 .fc-chart-key { display: inline-flex; align-items: center; gap: 6px; }
-.fc-chart-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--color-honey); }
+.fc-chart-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--color-primary); }
 .fc-chart svg { display: block; width: 100%; height: auto; }
 .fc-bar { fill: var(--color-primary); }
-.fc-bar.busy { fill: var(--color-honey); }
+.fc-bar.busy { fill: var(--color-primary); }
 .fc-value { fill: var(--color-text); font-size: 13px; font-weight: 700; }
 .fc-value.busy { fill: var(--color-warning); }
 .fc-day { fill: var(--color-text-muted); font-size: 13px; }
