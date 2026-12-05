@@ -1,14 +1,22 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Database reads used to build forecasting training data."""
+"""Forecasting data access: imported sales for training, and saved runs and forecasts."""
 
+import json
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+RUNNING = "running"
+DONE = "done"
+FAILED = "failed"
+MAX_ERROR_LENGTH = 1000
 
 
 @dataclass(frozen=True)
@@ -18,6 +26,25 @@ class DailyDishSales:
     business_date: date
     quantity: Decimal
     price: Decimal | None
+
+
+class DishForecastValues(Protocol):
+    """One dish's forecast for one day, as the model returns it."""
+
+    @property
+    def item_id(self) -> str: ...
+    @property
+    def item_name(self) -> str: ...
+    @property
+    def business_date(self) -> date: ...
+    @property
+    def p10(self) -> Decimal: ...
+    @property
+    def p50(self) -> Decimal: ...
+    @property
+    def p90(self) -> Decimal: ...
+    @property
+    def low_confidence(self) -> bool: ...
 
 
 def training_sales(
@@ -102,3 +129,115 @@ def training_sales(
         )
         for row in rows
     ]
+
+
+def create_run(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    provider: str,
+    model_version: str,
+    hyperparameters: Mapping[str, int | float | str],
+    training_start: date,
+    training_end: date,
+) -> UUID:
+    """Save a running forecast run and return its id. The caller commits."""
+    run_id: UUID = db.execute(
+        text("""
+            INSERT INTO forecast_runs (
+                restaurant_id, provider, status, model_version, hyperparameters,
+                training_start, training_end
+            ) VALUES (
+                :restaurant_id, :provider, :status, :model_version,
+                CAST(:hyperparameters AS jsonb), :training_start, :training_end
+            )
+            RETURNING id
+        """),
+        {
+            "restaurant_id": restaurant_id,
+            "provider": provider,
+            "status": RUNNING,
+            "model_version": model_version,
+            "hyperparameters": json.dumps(dict(hyperparameters)),
+            "training_start": training_start,
+            "training_end": training_end,
+        },
+    ).scalar_one()
+    return run_id
+
+
+def save_forecasts(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    run_id: UUID,
+    forecasts: Iterable[DishForecastValues],
+) -> int:
+    """Save a run's forecasts in one statement and return how many. The caller commits."""
+    rows = [
+        {
+            "pos_item_id": forecast.item_id,
+            "item_name": forecast.item_name,
+            "business_date": forecast.business_date.isoformat(),
+            # strings keep the decimals exact through JSON
+            "p10": str(forecast.p10),
+            "p50": str(forecast.p50),
+            "p90": str(forecast.p90),
+            "low_confidence": forecast.low_confidence,
+        }
+        for forecast in forecasts
+    ]
+    if rows:
+        db.execute(
+            text("""
+                INSERT INTO dish_forecasts (
+                    restaurant_id, forecast_run_id, pos_item_id, item_name, business_date,
+                    p10, p50, p90, low_confidence
+                )
+                SELECT :restaurant_id, :run_id, r.pos_item_id, r.item_name, r.business_date,
+                       r.p10, r.p50, r.p90, r.low_confidence
+                FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS r(
+                    pos_item_id text, item_name text, business_date date,
+                    p10 numeric, p50 numeric, p90 numeric, low_confidence boolean
+                )
+            """),
+            {"restaurant_id": restaurant_id, "run_id": run_id, "rows": json.dumps(rows)},
+        )
+    return len(rows)
+
+
+def finish_run(
+    db: Session, *, restaurant_id: UUID, run_id: UUID, metrics: Mapping[str, object]
+) -> None:
+    """Mark a run done with its metrics. The caller commits."""
+    db.execute(
+        text("""
+            UPDATE forecast_runs
+            SET status = :status, metrics = CAST(:metrics AS jsonb),
+                finished_at = CURRENT_TIMESTAMP
+            WHERE id = :run_id AND restaurant_id = :restaurant_id
+        """),
+        {
+            "status": DONE,
+            "metrics": json.dumps(dict(metrics)),
+            "run_id": run_id,
+            "restaurant_id": restaurant_id,
+        },
+    )
+
+
+def fail_run(db: Session, *, restaurant_id: UUID, run_id: UUID, error: str) -> None:
+    """Mark a run failed with a short reason. The caller commits."""
+    db.execute(
+        text("""
+            UPDATE forecast_runs
+            SET status = :status, error = :error, finished_at = CURRENT_TIMESTAMP
+            WHERE id = :run_id AND restaurant_id = :restaurant_id
+        """),
+        {
+            "status": FAILED,
+            "error": error[:MAX_ERROR_LENGTH],
+            "run_id": run_id,
+            "restaurant_id": restaurant_id,
+        },
+    )

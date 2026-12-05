@@ -14,12 +14,15 @@ import numpy as np
 import xgboost as xgb
 
 from app.modules.forecasting.features import (
+    FEATURE_HISTORY_DAYS,
     FeatureValue,
     TrainingFeatureRow,
     features_for_day,
 )
 from app.modules.forecasting.repository import DailyDishSales
 
+# Saved with each run; change it whenever features, targets or the fallback change meaning.
+MODEL_VERSION = f"dish-quantile-xgboost-1/xgboost-{xgb.__version__}"
 QUANTILES = (("p10", 0.1), ("p50", 0.5), ("p90", 0.9))
 FORECAST_HORIZON_DAYS = 14
 MIN_XGBOOST_HISTORY_DAYS = 56
@@ -55,6 +58,47 @@ class DailyQuantileForecast:
     p50: Decimal
     p90: Decimal
     low_confidence: bool
+
+
+@dataclass(frozen=True)
+class TrainedForecast:
+    models: dict[str, DishQuantileModel]
+    forecasts: list[DailyQuantileForecast]
+
+    @property
+    def low_confidence_items(self) -> int:
+        return sum(model.low_confidence for model in self.models.values())
+
+
+def train_and_forecast(
+    history: list[DailyDishSales],
+    features: list[TrainingFeatureRow],
+    *,
+    training_start: date,
+    origin: date,
+    parameters: Mapping[str, int | float | str] | None = None,
+    num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+) -> TrainedForecast:
+    """Train on feature rows in [training_start, origin) and forecast 14 days from origin.
+
+    Only dishes with sales history in the FEATURE_HISTORY_DAYS before the origin are kept, as
+    their forecasts need it; older history is not passed to the recursive forecast.
+    """
+    training_rows = [row for row in features if training_start <= row.business_date < origin]
+    if not training_rows:
+        raise ValueError(f"No training rows before {origin.isoformat()}.")
+    models = train_dish_models(
+        training_rows, parameters=parameters, num_boost_round=num_boost_round
+    )
+    recent_start = origin - timedelta(days=FEATURE_HISTORY_DAYS)
+    recent = [
+        row
+        for row in history
+        if recent_start <= row.business_date < origin and row.item_id in models
+    ]
+    recent_items = {row.item_id for row in recent}
+    forecastable = {item: model for item, model in models.items() if item in recent_items}
+    return TrainedForecast(models=forecastable, forecasts=forecast_dishes(forecastable, recent))
 
 
 def train_dish_models(

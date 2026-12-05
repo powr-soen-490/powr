@@ -15,6 +15,8 @@ type FeatureValue = int | Decimal | None
 
 LAGS = (1, 7, 14, 28)
 ROLLING_WINDOWS = (7, 28)
+# The longest lag or rolling window: the history a day's features need before it.
+FEATURE_HISTORY_DAYS = max(*LAGS, *ROLLING_WINDOWS)
 
 
 @dataclass(frozen=True)

@@ -1,28 +1,43 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Forecasting data preparation independent of HTTP handling."""
+"""Forecasting data preparation, backtests and saved forecast runs, independent of HTTP."""
 
+import logging
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.modules.forecasting import repository
-from app.modules.forecasting.backtest import (
-    DEFAULT_ORIGINS,
+from app.modules.forecasting.backtest import DEFAULT_ORIGINS, BacktestResult, run_backtest
+from app.modules.forecasting.features import (
     FEATURE_HISTORY_DAYS,
-    BacktestResult,
-    run_backtest,
+    TrainingFeatureRow,
+    build_training_features,
 )
-from app.modules.forecasting.features import TrainingFeatureRow, build_training_features
 from app.modules.forecasting.model import (
     DEFAULT_NUM_BOOST_ROUND,
+    DEFAULT_XGBOOST_PARAMETERS,
+    MODEL_VERSION,
     DailyQuantileForecast,
     DishQuantileModel,
     forecast_dishes,
+    train_and_forecast,
     train_dish_models,
 )
+
+logger = logging.getLogger(__name__)
+
+type Parameters = Mapping[str, int | float | str]
+
+
+@dataclass(frozen=True)
+class ForecastRunResult:
+    run_id: UUID
+    metrics: dict[str, object]
+    forecasts: list[DailyQuantileForecast]
 
 
 def get_training_data(
@@ -133,3 +148,125 @@ def backtest_models(
         parameters=parameters,
         num_boost_round=num_boost_round,
     )
+
+
+def run_forecast(
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    provider: str,
+    training_start: date,
+    training_end: date,
+    parameters: Parameters | None = None,
+    num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+    backtest_origins: int = DEFAULT_ORIGINS,
+) -> ForecastRunResult:
+    """Backtest, train on [training_start, training_end] and save the next 14 days' forecasts.
+
+    The run is committed as running first, so a failure is still recorded, as failed with its
+    reason. The forecasts and the finished run (with its metrics) are then committed together.
+    """
+    if training_start > training_end:
+        raise ValueError("The training start must be on or before the training end.")
+    run_id = repository.create_run(
+        db,
+        restaurant_id=restaurant_id,
+        provider=provider,
+        model_version=MODEL_VERSION,
+        hyperparameters={
+            **DEFAULT_XGBOOST_PARAMETERS,
+            **(parameters or {}),
+            "num_boost_round": num_boost_round,
+        },
+        training_start=training_start,
+        training_end=training_end,
+    )
+    db.commit()
+    logger.info(
+        "Forecast run %s started for restaurant %s: training %s to %s",
+        run_id,
+        restaurant_id,
+        training_start,
+        training_end,
+    )
+    try:
+        result = _train_and_save(
+            db,
+            run_id=run_id,
+            restaurant_id=restaurant_id,
+            provider=provider,
+            training_start=training_start,
+            training_end=training_end,
+            parameters=parameters,
+            num_boost_round=num_boost_round,
+            backtest_origins=backtest_origins,
+        )
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        repository.fail_run(
+            db, restaurant_id=restaurant_id, run_id=run_id, error=f"{type(exc).__name__}: {exc}"
+        )
+        db.commit()
+        logger.exception("Forecast run %s failed", run_id)
+        raise
+    logger.info("Forecast run %s saved %d forecasts", run_id, len(result.forecasts))
+    return result
+
+
+def _train_and_save(
+    db: Session,
+    *,
+    run_id: UUID,
+    restaurant_id: UUID,
+    provider: str,
+    training_start: date,
+    training_end: date,
+    parameters: Parameters | None,
+    num_boost_round: int,
+    backtest_origins: int,
+) -> ForecastRunResult:
+    history = repository.training_sales(
+        db,
+        restaurant_id=restaurant_id,
+        provider=provider,
+        start_date=training_start - timedelta(days=FEATURE_HISTORY_DAYS),
+        end_date=training_end,
+    )
+    if not history:
+        raise ValueError("No imported sales were found in the training window.")
+    last_day = max(row.business_date for row in history)
+    if last_day < training_end:
+        raise ValueError(
+            f"Imported sales end on {last_day.isoformat()}, before the training end "
+            f"{training_end.isoformat()}."
+        )
+
+    backtest = run_backtest(
+        history,
+        training_start=training_start,
+        origins=backtest_origins,
+        parameters=parameters,
+        num_boost_round=num_boost_round,
+    )
+    trained = train_and_forecast(
+        history,
+        build_training_features(history),
+        training_start=training_start,
+        origin=training_end + timedelta(days=1),
+        parameters=parameters,
+        num_boost_round=num_boost_round,
+    )
+    saved = repository.save_forecasts(
+        db, restaurant_id=restaurant_id, run_id=run_id, forecasts=trained.forecasts
+    )
+    metrics: dict[str, object] = {
+        **backtest.as_metrics(),
+        "training": {
+            "items": len(trained.models),
+            "low_confidence_items": trained.low_confidence_items,
+            "forecast_rows": saved,
+        },
+    }
+    repository.finish_run(db, restaurant_id=restaurant_id, run_id=run_id, metrics=metrics)
+    return ForecastRunResult(run_id=run_id, metrics=metrics, forecasts=trained.forecasts)

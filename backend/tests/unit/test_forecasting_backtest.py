@@ -22,7 +22,7 @@ from app.modules.forecasting.model import (
 from app.modules.forecasting.repository import DailyDishSales
 
 START = date(2026, 1, 5)  # a Monday
-TRAIN_TARGET = "app.modules.forecasting.backtest.train_dish_models"
+TRAIN_TARGET = "app.modules.forecasting.model.train_dish_models"
 
 
 def sales(

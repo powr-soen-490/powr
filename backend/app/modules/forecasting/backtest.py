@@ -13,27 +13,18 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from app.modules.forecasting.features import (
-    LAGS,
-    ROLLING_WINDOWS,
-    TrainingFeatureRow,
-    build_training_features,
-)
+from app.modules.forecasting.features import TrainingFeatureRow, build_training_features
 from app.modules.forecasting.model import (
     DEFAULT_NUM_BOOST_ROUND,
     FORECAST_HORIZON_DAYS,
     MIN_XGBOOST_HISTORY_DAYS,
-    DailyQuantileForecast,
-    forecast_dishes,
-    train_dish_models,
+    train_and_forecast,
 )
 from app.modules.forecasting.repository import DailyDishSales
 
 DEFAULT_ORIGINS = 12
 ORIGIN_STEP_DAYS = 7
 SEASON_DAYS = 7
-# The longest lag or rolling window: the history a forecast needs before its first day.
-FEATURE_HISTORY_DAYS = max(*LAGS, *ROLLING_WINDOWS)
 
 type Parameters = Mapping[str, int | float | str]
 
@@ -219,13 +210,18 @@ def _evaluate_origin(
     window_start = settings.training_start
     if settings.training_days is not None:
         window_start = max(window_start, origin - timedelta(days=settings.training_days))
-    forecasts, items, low_confidence = _forecast_from(
-        origin, window_start, history, features, settings
+    trained = train_and_forecast(
+        history,
+        features,
+        training_start=window_start,
+        origin=origin,
+        parameters=settings.parameters,
+        num_boost_round=settings.num_boost_round,
     )
 
     model_totals, naive_totals = _Totals(), _Totals()
     scales: dict[str, Decimal | None] = {}
-    for forecast in forecasts:
+    for forecast in trained.forecasts:
         item_quantities = quantities[forecast.item_id]
         actual = item_quantities.get(forecast.business_date)
         naive = seasonal_naive(item_quantities, origin, forecast.business_date)
@@ -248,38 +244,11 @@ def _evaluate_origin(
     return OriginResult(
         first_forecast_date=origin,
         training_start=window_start,
-        items=items,
-        low_confidence_items=low_confidence,
+        items=len(trained.models),
+        low_confidence_items=trained.low_confidence_items,
         model_wape=model_totals.wape(),
         seasonal_naive_wape=naive_totals.wape(),
     )
-
-
-def _forecast_from(
-    origin: date,
-    window_start: date,
-    history: list[DailyDishSales],
-    features: list[TrainingFeatureRow],
-    settings: _Settings,
-) -> tuple[list[DailyQuantileForecast], int, int]:
-    """Train on [window_start, origin) and forecast 14 days from the origin."""
-    training_rows = [row for row in features if window_start <= row.business_date < origin]
-    if not training_rows:
-        raise ValueError(f"No training rows before the origin {origin.isoformat()}.")
-    models = train_dish_models(
-        training_rows, parameters=settings.parameters, num_boost_round=settings.num_boost_round
-    )
-    # Features look back at most FEATURE_HISTORY_DAYS, so older history is not needed.
-    recent_start = origin - timedelta(days=FEATURE_HISTORY_DAYS)
-    recent = [
-        row
-        for row in history
-        if recent_start <= row.business_date < origin and row.item_id in models
-    ]
-    recent_items = {row.item_id for row in recent}
-    forecastable = {item: model for item, model in models.items() if item in recent_items}
-    low_confidence = sum(model.low_confidence for model in forecastable.values())
-    return forecast_dishes(forecastable, recent), len(forecastable), low_confidence
 
 
 def _seasonal_scale(
