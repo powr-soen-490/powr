@@ -15,6 +15,15 @@
   --color-honey: #D9A94F;
   --color-blue-slate: #566174;
 
+  /* New brand (#190 follow-up): the lowercase powr logo, forest green and Inter. Used by the
+     sign-in pages and loaders now (and the landing page, #230); the dashboard moves to it in
+     dashboard v3. */
+  --color-forest: #004736;
+  --color-forest-dark: #00382A;
+  --color-forest-light: #E3EFE9;
+  --color-mint: #9FD8BE;
+  --color-cream: #F7F4EC;
+
   --color-primary: var(--color-steel-azure);
   --color-primary-dark: #1F3878;
   --color-primary-light: #E4E9F4;
@@ -69,6 +78,7 @@
 
   --font: 'Montserrat', system-ui, sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
+  --font-brand: 'Inter', system-ui, sans-serif;
 }
 
 /* Dark theme: Prussian Blue night tones. Solid fills turn light, so their text turns dark. */

@@ -3,8 +3,9 @@
 
 import { useState, type ReactNode, type Ref } from 'react'
 import { TransitionLink } from '../TransitionLink'
-import logo from '../../assets/brand/powr-logo-dark.png'
-import logoLight from '../../assets/brand/powr-logo-light.png'
+import logo from '../../assets/brand/powr-wordmark-green.png'
+import logoLight from '../../assets/brand/powr-wordmark-white.png'
+import markLight from '../../assets/brand/powr-p-white.png'
 import './AuthLayout.css'
 
 export function AlertIcon() {
@@ -144,7 +145,7 @@ interface AuthLayoutProps {
   footer: ReactNode
   // Optional link shown above the title, e.g. back to the page the user came from
   backLink?: ReactNode
-  // Optional brand panel: the page is then split, dark panel on the left and the form on the right.
+  // Optional brand panel: the page is then split, green panel on the left and the form on the right.
   aside?: ReactNode
   // Makes the panel logo a link, e.g. back to the dashboard for someone already signed in.
   logoHref?: string
@@ -178,7 +179,7 @@ function AuthLayout({
             ? <TransitionLink className="auth-aside-logo-link" to={logoHref}><img className="auth-aside-logo" src={logoLight} alt="POWR, go to the dashboard" /></TransitionLink>
             : <img className="auth-aside-logo" src={logoLight} alt="POWR" />}
           <div className="auth-aside-body">{aside}</div>
-          <div className="auth-aside-pattern" aria-hidden="true" />
+          <img className="auth-aside-mark" src={markLight} alt="" aria-hidden="true" />
         </aside>
       )}
 

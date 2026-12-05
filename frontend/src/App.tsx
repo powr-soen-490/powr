@@ -1,7 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useFlags, useFlagsmithLoading } from '@flagsmith/flagsmith/react'
 import './styles/tokens.css'
@@ -10,7 +11,7 @@ import './styles/motion.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
 import { useAppliedTheme } from './lib/theme'
-import { withViewTransition } from './lib/motion'
+import { prefersReducedMotion } from './lib/motion'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -21,6 +22,7 @@ import {
 } from './layout/navigation'
 import { ToastProvider } from './components/Toast'
 import { PowrLoader } from './components/PowrLoader'
+import { WelcomeScreen } from './components/WelcomeScreen'
 import { MockDataProvider } from './mocks/MockDataProvider'
 import { Home } from './pages/Home'
 import { RecommendedOrders } from './pages/RecommendedOrders'
@@ -32,6 +34,26 @@ import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
 
+// One dashboard page. It slides in; when the user moves on, it slides up and fades while the
+// next page appears, and is hidden from screen readers and the keyboard as it leaves.
+function PageView({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivElement> }) {
+  const isPresent = useIsPresent()
+  return (
+    <motion.div
+      ref={ref}
+      className="page-view"
+      aria-hidden={isPresent ? undefined : true}
+      inert={!isPresent}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
+      transition={{ duration: 0.3, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
 function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => void }) {
   useAppliedTheme()
   // A link can ask to open a given page first (see DashboardLinkState). It only sets the
@@ -39,6 +61,9 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const opening = readDashboardLinkState(useLocation().state)
   const [page, setPage] = useState<PageId>(opening?.page ?? 'home')
   const [settingsView, setSettingsView] = useState<SettingsView>(opening?.settingsView ?? 'main')
+  // Counts page visits, so each visit animates in as a fresh page (even when going back to a
+  // page that is still fading out).
+  const [visit, setVisit] = useState(0)
   const flags = useFlags(PAGE_FLAG_NAMES)
   const loading = useFlagsmithLoading()
   const isPageEnabled = (pageId: PageId) => flags[PAGE_FLAGS[pageId]]?.enabled ?? false
@@ -49,12 +74,10 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     : navigation[0]?.id ?? null
 
   // Moving to a page always shows its main view, even after a link opened Import directly.
-  // The page change runs in a view transition, so the content fades instead of jumping.
   const goTo = (nextPage: PageId) => {
-    withViewTransition(() => {
-      setSettingsView('main')
-      setPage(nextPage)
-    })
+    setSettingsView('main')
+    setPage(nextPage)
+    setVisit((count) => count + 1)
   }
 
   const pages: Record<PageId, ReactNode> = {
@@ -101,14 +124,29 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
             onLoggedOut={onLoggedOut}
           />
           <main className="content">
+            {/* A gold line runs across the top each time the page changes. */}
+            <motion.div
+              key={`${selectedPage ?? 'none'}-${visit}`}
+              className="route-progress"
+              aria-hidden="true"
+              initial={{ scaleX: 0, opacity: 1 }}
+              animate={{ scaleX: 1, opacity: 0 }}
+              transition={{ scaleX: { duration: 0.5, ease: 'easeOut' }, opacity: { delay: 0.45, duration: 0.3 } }}
+            />
             {loading?.error && (
               <p role="alert">Feature flags could not be refreshed. Disabled pages remain hidden.</p>
             )}
-            {selectedPage ? pages[selectedPage] : (
-              <section className="card" role="status">
-                No pages are enabled for this environment.
-              </section>
-            )}
+            {/* The old page slides up and fades while the new one slides in (popLayout: the new
+                page is on screen at once, the old one leaves on top of it). */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <PageView key={`${selectedPage ?? 'none'}-${visit}`}>
+                {selectedPage ? pages[selectedPage] : (
+                  <section className="card" role="status">
+                    No pages are enabled for this environment.
+                  </section>
+                )}
+              </PageView>
+            </AnimatePresence>
           </main>
         </div>
       </ToastProvider>
@@ -116,9 +154,22 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   )
 }
 
+// After logging in or signing up, the welcome screen covers the form before the dashboard
+// replaces it (see WelcomeScreen). Skipped with "reduce motion".
+interface Welcome {
+  user: AuthUser
+  title: string
+}
+
 function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
+  const [welcome, setWelcome] = useState<Welcome | null>(null)
+
+  const signIn = (title: string) => (nextUser: AuthUser) => {
+    if (prefersReducedMotion()) setUser(nextUser)
+    else setWelcome({ user: nextUser, title })
+  }
 
   // On a full page load, restore the user from the session cookie before routing,
   // so protected routes don't redirect to /login while the check is in flight.
@@ -140,37 +191,51 @@ function App() {
   }
 
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login onLoggedIn={setUser} />}
-      />
-      <Route
-        path="/signup"
-        element={user ? <Navigate to="/" replace /> : <Signup onSignedUp={setUser} />}
-      />
-      <Route
-        path="/"
-        element={
-          user ? (
-            <Dashboard user={user} onLoggedOut={() => setUser(null)} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-      <Route
-        path="/settings/pos"
-        element={
-          user ? (
-            <ToastSettings key={user.restaurant_id} user={user} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route
+          path="/login"
+          element={user ? <Navigate to="/" replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
+        />
+        <Route
+          path="/signup"
+          element={user ? <Navigate to="/" replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
+        />
+        <Route
+          path="/"
+          element={
+            user ? (
+              // Mounted once the welcome screen lifts, so the page animates in where it can be seen.
+              welcome ? null : <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/settings/pos"
+          element={
+            user ? (
+              <ToastSettings key={user.restaurant_id} user={user} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <AnimatePresence>
+        {welcome && (
+          <WelcomeScreen
+            key="welcome"
+            title={welcome.title}
+            name={welcome.user.restaurant_name}
+            onCovered={() => setUser(welcome.user)}
+            onDone={() => setWelcome(null)}
+          />
+        )}
+      </AnimatePresence>
+    </>
   )
 }
 

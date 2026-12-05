@@ -2,7 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatNumber, prefersReducedMotion, splitNumber, withViewTransition } from './motion'
+import { formatNumber, prefersReducedMotion, splitNumber } from './motion'
 
 function mockReducedMotion(reduce: boolean) {
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: reduce }))
@@ -24,34 +24,6 @@ describe('prefersReducedMotion', () => {
   it('skips motion when the setting cannot be read', () => {
     vi.stubGlobal('matchMedia', undefined)
     expect(prefersReducedMotion()).toBe(true)
-  })
-})
-
-describe('withViewTransition', () => {
-  it('runs the update inside a view transition when the browser supports it', () => {
-    mockReducedMotion(false)
-    const start = vi.fn((callback: () => void) => callback())
-    Object.assign(document, { startViewTransition: start })
-    const update = vi.fn()
-
-    withViewTransition(update)
-
-    expect(start).toHaveBeenCalledOnce()
-    expect(update).toHaveBeenCalledOnce()
-  })
-
-  it('updates straight away without the API or with reduced motion', () => {
-    mockReducedMotion(false)
-    const update = vi.fn()
-    withViewTransition(update)
-    expect(update).toHaveBeenCalledOnce()
-
-    mockReducedMotion(true)
-    const start = vi.fn()
-    Object.assign(document, { startViewTransition: start })
-    withViewTransition(update)
-    expect(start).not.toHaveBeenCalled()
-    expect(update).toHaveBeenCalledTimes(2)
   })
 })
 

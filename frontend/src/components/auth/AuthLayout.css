@@ -2,8 +2,17 @@
 /* AI contribution: 50% or more AI-generated */
 
 .auth-page {
+  /* The sign-in pages use the new brand (green, Inter, lowercase powr logo), like the landing
+     page. The dashboard keeps its colours until dashboard v3. */
+  --color-primary: var(--color-forest);
+  --color-primary-dark: var(--color-forest-dark);
+  --color-primary-subtle: var(--color-forest-light);
+  --color-text: #17211C;
+  --color-text-secondary: #2F3B35;
+  --color-text-muted: #56635D;
   min-height: 100vh;
   padding: 40px 16px;
+  font-family: var(--font-brand);
 }
 
 .auth-main {
@@ -40,10 +49,11 @@
 
 .auth-heading {
   margin: 0 0 8px;
-  font-family: var(--font-display);
+  font-family: var(--font-brand);
   font-size: 36px;
   line-height: 44px;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: -.025em;
 }
 
 .auth-subheading {
@@ -326,7 +336,7 @@
   display: grid;
   grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
   padding: 0;
-  background: var(--color-parchment);
+  background: var(--color-cream);
 }
 
 .auth-aside {
@@ -337,21 +347,33 @@
   height: 100vh;
   padding: 56px 64px 40px;
   overflow: hidden;
-  background: var(--color-prussian);
-  color: var(--color-sidebar-text);
+  background: radial-gradient(circle at 20% 15%, #0B5C47 0%, var(--color-forest) 55%);
+  color: #D5E8DF;
 }
 
 .auth-aside-logo {
-  align-self: center;
-  width: 460px;
+  position: relative;
+  align-self: flex-start;
+  width: 190px;
   max-width: 100%;
   height: auto;
-  margin-top: 80px;
+}
+
+/* The P of the logo, large and faint in the corner. */
+.auth-aside-mark {
+  position: absolute;
+  right: -40px;
+  bottom: -70px;
+  width: 240px;
+  height: auto;
+  opacity: .06;
+  pointer-events: none;
 }
 
 .auth-aside-logo-link {
+  position: relative;
   display: flex;
-  justify-content: center;
+  align-self: flex-start;
   border-radius: var(--radius-8);
 }
 
@@ -360,24 +382,14 @@
 }
 
 .auth-aside-logo-link:focus-visible {
-  outline: 2px solid var(--color-honey);
+  outline: 2px solid var(--color-mint);
   outline-offset: 6px;
 }
 
 .auth-aside-body {
-  margin: 96px 0 auto;
-  padding: 0 0 32px;
-}
-
-.auth-aside-pattern {
-  /* Pinned to the bottom so it always shows in full, whatever the panel holds. */
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 22px;
-  opacity: .8;
-  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2734%27 height=%2722%27%3E%3Cpath d=%27M0 20H27V2H7V15H21V9H13%27 fill=%27none%27 stroke=%27%23D9A94F%27 stroke-width=%272%27/%3E%3C/svg%3E") repeat-x left bottom;
+  position: relative;
+  margin: auto 0;
+  padding: 40px 0;
 }
 
 .auth-split .auth-main {
@@ -397,8 +409,8 @@
 }
 
 .auth-split .auth-heading {
-  font-size: 50px;
-  line-height: 58px;
+  font-size: 46px;
+  line-height: 54px;
 }
 
 /* Everything on the split pages reads a size larger than the dashboard. */
@@ -418,20 +430,20 @@
   font-size: 17px;
 }
 
-/* As in the mockup: bold Steel Azure links and a bold, larger button label. */
+/* Green links and a larger button label. */
 .auth-split .auth-link {
-  font-weight: 700;
-  color: var(--color-steel-azure);
+  font-weight: 600;
+  color: var(--color-forest);
   text-underline-offset: 3px;
 }
 
 .auth-split .auth-link:hover {
-  color: var(--color-prussian);
+  color: var(--color-forest-dark);
 }
 
 .auth-split .auth-button {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .auth-split .field-error,
@@ -456,17 +468,17 @@
 /* Brand panel content */
 .auth-tagline {
   margin: 0 0 32px;
-  font-family: var(--font-display);
-  font-size: 54px;
-  line-height: 62px;
-  font-weight: 700;
+  font-size: 52px;
+  line-height: 60px;
+  font-weight: 500;
+  letter-spacing: -.03em;
   color: #FFFFFF;
 }
 
 .auth-tagline em {
   display: block;
   font-style: normal;
-  color: var(--color-honey);
+  color: var(--color-mint);
 }
 
 .auth-points {
@@ -487,18 +499,13 @@
 
 .auth-points svg {
   flex: none;
-  color: var(--color-honey);
+  color: var(--color-mint);
 }
 
-/* Sign-up and Toast: the same logo and spacing as login, with the title and steps centred under it. */
+/* Sign-up and Toast: the same logo and spacing as login, with the steps under the title. */
 .auth-aside:has(.auth-steps) .auth-tagline {
   margin-bottom: 32px;
   line-height: 54px;
-  text-align: center;
-}
-
-.auth-aside:has(.auth-steps) .auth-steps {
-  margin: 0 auto;
 }
 
 /* Onboarding steps in the brand panel */
@@ -546,14 +553,14 @@
 }
 
 .auth-step.current {
-  border-color: var(--color-honey);
+  border-color: var(--color-mint);
   background: rgba(255, 255, 255, .06);
 }
 
 .auth-step.current .auth-step-number {
-  border-color: var(--color-honey);
-  background: var(--color-honey);
-  color: var(--color-prussian);
+  border-color: var(--color-mint);
+  background: var(--color-mint);
+  color: var(--color-forest);
 }
 
 .auth-step.done .auth-step-number {
@@ -595,8 +602,15 @@
   }
 
   .auth-aside-logo {
-    width: 200px;
-    margin-top: 0;
+    width: 140px;
+  }
+
+  .auth-aside-body {
+    padding: 24px 0 0;
+  }
+
+  .auth-aside-mark {
+    display: none;
   }
 
   .auth-tagline {

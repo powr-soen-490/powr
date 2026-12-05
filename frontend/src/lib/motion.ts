@@ -1,8 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { flushSync } from 'react-dom'
-
 // True when the user asked their system for less motion, or when we can't tell (for example in
 // tests): then animations are skipped and values show at once.
 export function prefersReducedMotion(): boolean {
@@ -14,19 +12,9 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void | Promise<void>) => unknown
 }
 
-// Runs a state update inside a browser view transition, so the old and new screens animate
-// into each other (see styles/motion.css). Browsers without the View Transitions API, and
-// users who prefer less motion, get the update straight away.
-export function withViewTransition(update: () => void): void {
-  const doc = document as ViewTransitionDocument
-  if (typeof doc.startViewTransition !== 'function' || prefersReducedMotion()) {
-    update()
-    return
-  }
-  doc.startViewTransition(() => flushSync(update))
-}
-
-// Like withViewTransition, for router navigations. React Router applies a navigation as a
+// Runs a router navigation inside a browser view transition, so the old and new screens
+// animate into each other (see styles/motion.css). Browsers without the View Transitions API,
+// and users who prefer less motion, navigate straight away. React Router applies a navigation as a
 // React transition, so it isn't on screen when `navigate` returns; the view transition waits
 // until the page actually changes (or at most 300 ms) before taking its "after" picture.
 export function withRouteTransition(navigate: () => void): void {

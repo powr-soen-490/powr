@@ -4,22 +4,34 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PowrLoader } from './PowrLoader'
+import { PowrMark } from './PowrMark'
 import { LoadingRegion, Skeleton, SkeletonCard, SkeletonRows, SkeletonText } from './Skeleton'
 import { Segmented } from './Segmented'
 
 afterEach(cleanup)
 
 describe('PowrLoader', () => {
-  it('shows the logo and says what is loading', () => {
-    render(<PowrLoader message="Getting your dashboard ready…" />)
+  it('shows the filling P and says what is loading', () => {
+    const { container } = render(<PowrLoader message="Getting your dashboard ready…" />)
     const status = screen.getByRole('status')
     expect(status.textContent).toContain('Getting your dashboard ready…')
-    expect(screen.getByRole('img', { name: 'POWR' })).toBeTruthy()
+    // The P is decorative: hidden from screen readers, which only hear the message.
+    expect(container.querySelector('.powr-mark')?.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelectorAll('.powr-mark img')).toHaveLength(2)
   })
 
   it('has a default message', () => {
     render(<PowrLoader />)
     expect(screen.getByText('Loading your kitchen…')).toBeTruthy()
+  })
+})
+
+describe('PowrMark', () => {
+  it('is half as wide as it is tall', () => {
+    const { container } = render(<PowrMark size={100} progress={0.5} tone="white" />)
+    const mark = container.querySelector<HTMLElement>('.powr-mark')
+    expect(mark?.style.height).toBe('100px')
+    expect(mark?.style.width).toBe('50px')
   })
 })
 
