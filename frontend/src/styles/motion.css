@@ -196,3 +196,53 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(20 35 58 
 .skeleton-region { display: flex; flex-direction: column; gap: var(--space-16); }
 .skeleton-split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--space-24); }
 @media (max-width: 900px) { .skeleton-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Plug-in screen on the way to the Toast connection page (PlugInScreen.tsx) ------------- */
+.plugin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 38%, #0B5C47 0%, var(--color-forest) 62%);
+  color: #D5E8DF;
+  font-family: var(--font-brand);
+  text-align: center;
+}
+.plugin-link { display: flex; align-items: center; margin-bottom: 10px; }
+.plugin-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  border: 1.5px solid rgb(255 255 255 / .22);
+  background: rgb(255 255 255 / .07);
+  color: #FFFFFF;
+}
+.plugin-toast span { font-size: 13px; font-weight: 600; }
+.plugin-wire { position: relative; width: clamp(36px, 10vw, 88px); height: 3px; border-radius: 2px; background: rgb(255 255 255 / .18); overflow: hidden; }
+.plugin-wire-fill { position: absolute; inset: 0; background: var(--color-mint); transform-origin: left; }
+.plugin-wire.right .plugin-wire-fill { transform-origin: right; }
+.plugin-plug {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / .1);
+  color: #FFFFFF;
+}
+.plugin-plug.linked { background: var(--color-mint); color: var(--color-forest); box-shadow: 0 0 0 0 rgb(127 209 170 / .55); animation: plugin-ring .7s ease-out; }
+@keyframes plugin-ring { to { box-shadow: 0 0 0 18px rgb(127 209 170 / 0); } }
+.plugin-title { margin: 0; color: #FFFFFF; font-size: clamp(24px, 3.6vw, 34px); font-weight: 500; letter-spacing: -.025em; }
+.plugin-detail { margin: 0; max-width: 340px; font-size: 15px; }

@@ -1,6 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { ToastConnectLink } from '../components/ToastConnectLink'
 import { useEffect, useState } from 'react'
 import { CalendarBlank, CheckCircle, ForkKnife, Receipt } from '@phosphor-icons/react'
 import { Alert } from '../components/Alert'
@@ -112,7 +113,7 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
           <h1>Import sales history</h1>
           <p className="subtitle">Bring your Toast orders into POWR so the forecast learns from what you actually sold.</p>
         </div>
-        <a className="btn btn-primary" href="/settings/pos">Manage Toast connection</a>
+        <ToastConnectLink className="btn btn-primary">Manage Toast connection</ToastConnectLink>
       </header>
 
       {requestError && <Alert title="Something went wrong.">{requestError}</Alert>}

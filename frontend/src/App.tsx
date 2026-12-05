@@ -1,9 +1,9 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useFlags, useFlagsmithLoading } from '@flagsmith/flagsmith/react'
 import './styles/tokens.css'
 import './styles/global.css'
@@ -12,6 +12,7 @@ import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
 import { useAppliedTheme } from './lib/theme'
 import { prefersReducedMotion } from './lib/motion'
+import { OpenToastConnection, TOAST_CONNECTION_PATH } from './lib/toastConnect'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -23,6 +24,7 @@ import {
 import { ToastProvider } from './components/Toast'
 import { PowrLoader } from './components/PowrLoader'
 import { WelcomeScreen } from './components/WelcomeScreen'
+import { PlugInScreen } from './components/PlugInScreen'
 import { MockDataProvider } from './mocks/MockDataProvider'
 import { Home } from './pages/Home'
 import { RecommendedOrders } from './pages/RecommendedOrders'
@@ -165,6 +167,13 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [welcome, setWelcome] = useState<Welcome | null>(null)
+  // The plug-in screen on the way to the Toast connection page (see PlugInScreen).
+  const [plugging, setPlugging] = useState(false)
+  const navigate = useNavigate()
+  const openToastConnection = useCallback(() => {
+    if (prefersReducedMotion()) void navigate(TOAST_CONNECTION_PATH)
+    else setPlugging(true)
+  }, [navigate])
 
   const signIn = (title: string) => (nextUser: AuthUser) => {
     if (prefersReducedMotion()) setUser(nextUser)
@@ -191,7 +200,7 @@ function App() {
   }
 
   return (
-    <>
+    <OpenToastConnection value={openToastConnection}>
       <Routes>
         <Route
           path="/login"
@@ -213,7 +222,7 @@ function App() {
           }
         />
         <Route
-          path="/settings/pos"
+          path={TOAST_CONNECTION_PATH}
           element={
             user ? (
               <ToastSettings key={user.restaurant_id} user={user} />
@@ -235,7 +244,16 @@ function App() {
           />
         )}
       </AnimatePresence>
-    </>
+      <AnimatePresence>
+        {plugging && (
+          <PlugInScreen
+            key="plug-in"
+            onCovered={() => void navigate(TOAST_CONNECTION_PATH)}
+            onDone={() => setPlugging(false)}
+          />
+        )}
+      </AnimatePresence>
+    </OpenToastConnection>
   )
 }
 

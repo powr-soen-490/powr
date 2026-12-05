@@ -1,6 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { ToastConnectLink } from '../components/ToastConnectLink'
 import { useEffect, useState, type ReactNode } from 'react'
 import { MapPin, Moon, Plug, Sun } from '@phosphor-icons/react'
 import type { AuthUser } from '../api/auth'
@@ -64,7 +65,7 @@ function ToastCard({ onImport }: { onImport: () => void }) {
           <div className="st-toast-title"><strong>Toast POS</strong><span className="st-pill off">Not connected</span></div>
           <span>Connect Toast so POWR can read your sales and forecast what you'll use.</span>
         </div>
-        <a className="btn st-toast-primary" href="/settings/pos">Connect Toast</a>
+        <ToastConnectLink className="btn st-toast-primary">Connect Toast</ToastConnectLink>
       </section>
     )
   }
@@ -83,7 +84,7 @@ function ToastCard({ onImport }: { onImport: () => void }) {
       </div>
       <div className="st-toast-actions">
         <button type="button" className="btn st-toast-secondary" onClick={onImport}>Import sales</button>
-        <a className="btn st-toast-primary" href="/settings/pos">Manage connection</a>
+        <ToastConnectLink className="btn st-toast-primary">Manage connection</ToastConnectLink>
       </div>
     </section>
   )

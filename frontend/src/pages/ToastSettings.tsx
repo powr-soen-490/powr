@@ -8,7 +8,8 @@ import {
   connectToast, disconnectToast, getToastConnection, getToastCredentials, PosError,
   type PosCredentials, type ToastConnection,
 } from '../api/pos'
-import { ArrowRight, ArrowsClockwise, Plug } from '@phosphor-icons/react'
+import { motion } from 'motion/react'
+import { ArrowRight, ArrowsClockwise, Plug, PlugsConnected } from '@phosphor-icons/react'
 import AuthLayout from '../components/auth/AuthLayout'
 import { SetupSteps } from '../components/auth/SetupSteps'
 import { SALES_IMPORT_LINK, SETTINGS_LINK } from '../layout/navigation'
@@ -27,6 +28,8 @@ export function ToastSettings({ user }: { user: AuthUser }) {
   const [error, setError] = useState<PosError | null>(null)
   const [notice, setNotice] = useState('')
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  // True right after a successful connect, so the plug icon clicks into place once.
+  const [justConnected, setJustConnected] = useState(false)
   const working = useRef(false)
 
   useEffect(() => {
@@ -79,6 +82,7 @@ export function ToastSettings({ user }: { user: AuthUser }) {
       // The connect API does not return the credential metadata, so read it separately.
       setLoaded(false)
       await reload()
+      setJustConnected(true)
     } catch (failure) {
       setError(asPosError(failure))
     } finally {
@@ -94,6 +98,7 @@ export function ToastSettings({ user }: { user: AuthUser }) {
     setError(null)
     setNotice('')
     setClientSecret('')
+    setJustConnected(false)
     try {
       await disconnectToast()
       setSaved(null)
@@ -127,7 +132,16 @@ export function ToastSettings({ user }: { user: AuthUser }) {
       </TransitionLink>}>
       {!owner ? <p>Only restaurant owners can view or change POS credentials.</p> : <>
         <div className={`toast-banner ${tone}`} role="status">
-          <span className="toast-banner-icon" aria-hidden="true"><Plug size={24} weight="duotone" /></span>
+          <motion.span
+            key={justConnected && tone === 'ok' ? 'clicked' : 'idle'}
+            className="toast-banner-icon"
+            aria-hidden="true"
+            initial={justConnected && tone === 'ok' ? { scale: 0.5, rotate: -30 } : false}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 14 }}
+          >
+            {tone === 'ok' ? <PlugsConnected size={24} weight="duotone" /> : <Plug size={24} weight="duotone" />}
+          </motion.span>
           <div>
             {loading
               ? <strong><span className="visually-hidden">Loading…</span><Skeleton width={160} height={18} /></strong>
