@@ -87,8 +87,8 @@ export function SupplierOrder({ order, onChangeQty, onReset, onApprove }: {
           <thead>
             <tr>
               <th>Ingredient</th>
-              <th>Why</th>
-              <th>14-day need</th>
+              <th className="phone-hide">Why</th>
+              <th className="phone-hide">14-day need</th>
               <th>Order</th>
               <th className="orders-number">Total</th>
             </tr>
@@ -106,8 +106,8 @@ export function SupplierOrder({ order, onChangeQty, onReset, onApprove }: {
                     </div>
                   </div>
                 </td>
-                <td className="label">{line.why}</td>
-                <td>{line.need}</td>
+                <td className="label phone-hide">{line.why}</td>
+                <td className="phone-hide">{line.need}</td>
                 <td>
                   <div className="orders-qty-cell">
                     <QtyInput line={line} locked={order.approved} onChange={(value) => onChangeQty(line.ingredient, value)} />
@@ -120,7 +120,9 @@ export function SupplierOrder({ order, onChangeQty, onReset, onApprove }: {
           </tbody>
           <tfoot>
             <tr className="orders-total-row">
-              <td colSpan={4} className="orders-number orders-total-label">Order total</td>
+              {/* Split so the label still sits next to the total when a phone hides Why and need. */}
+              <td colSpan={2} className="phone-hide" />
+              <td colSpan={2} className="orders-number orders-total-label">Order total</td>
               <td className="orders-number"><strong className="orders-total">{money(orderTotal(order))}</strong></td>
             </tr>
           </tfoot>

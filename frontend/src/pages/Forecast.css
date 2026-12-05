@@ -88,6 +88,10 @@
 .fc-table tr.on td { background: var(--color-primary-subtle); }
 .fc-row-name { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-4) 0; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .fc-row-name:hover strong { color: var(--color-primary); text-decoration: underline; }
+@media (max-width: 760px) {
+  .fc-table th, .fc-table td { padding-left: var(--space-12); padding-right: var(--space-12); }
+  .fc-table th { letter-spacing: .04em; }
+}
 .fc-empty { padding: var(--space-16) var(--space-24); }
 .fc-status { padding: 2px 10px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fc-status.up { background: var(--color-success-bg); color: var(--color-success); }

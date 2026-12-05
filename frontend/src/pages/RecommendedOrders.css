@@ -62,6 +62,18 @@
 .orders-changed { font-size: 14px; font-weight: 600; color: var(--color-warning); }
 /* Room for the longer "You changed it (was 12)", so swapping the note never shifts the columns. */
 .orders-qty-note { display: inline-block; min-width: 13em; }
+/* Phones: the note goes under the quantity, and the ingredient may wrap. */
+@media (max-width: 760px) {
+  .orders-table-wrap { padding: 0 var(--space-4); }
+  .orders-table th, .orders-table td { padding-left: var(--space-8); padding-right: var(--space-8); }
+  .orders-ingredient { min-width: 0; }
+  .orders-ingredient .orders-food { display: none; }
+  .orders-qty-cell { flex-direction: column; align-items: flex-start; gap: var(--space-4); white-space: normal; }
+  .orders-qty-note { min-width: 0; font-size: 12px; line-height: 16px; }
+  .orders-qty { width: 60px; }
+  .orders-table .orders-price { white-space: normal; }
+  .orders-table .orders-total { font-size: 24px; line-height: 30px; }
+}
 
 .orders-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-top: 1px solid var(--color-divider); background: var(--color-primary-subtle); }
 .orders-card-foot .actions { margin-left: auto; }

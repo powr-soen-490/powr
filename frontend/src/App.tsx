@@ -10,6 +10,8 @@ import './styles/global.css'
 import './styles/motion.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
+import { MobileNav } from './layout/MobileNav'
+import { PHONE_QUERY, useMediaQuery } from './lib/useMediaQuery'
 import { useAppliedTheme } from './lib/theme'
 import { prefersReducedMotion } from './lib/motion'
 import { OpenToastConnection, TOAST_CONNECTION_PATH } from './lib/toastConnect'
@@ -68,6 +70,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const [visit, setVisit] = useState(0)
   const flags = useFlags(PAGE_FLAG_NAMES)
   const loading = useFlagsmithLoading()
+  const phone = useMediaQuery(PHONE_QUERY)
   const isPageEnabled = (pageId: PageId) => flags[PAGE_FLAGS[pageId]]?.enabled ?? false
   const navigation = getVisibleNavigation((flag) => flags[flag]?.enabled ?? false)
   const enabledPages = new Set(navigation.map(({ id }) => id))
@@ -80,6 +83,10 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     setSettingsView('main')
     setPage(nextPage)
     setVisit((count) => count + 1)
+  }
+
+  const openPage = (nextPage: PageId) => {
+    if (isPageEnabled(nextPage)) goTo(nextPage)
   }
 
   const pages: Record<PageId, ReactNode> = {
@@ -115,16 +122,13 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   return (
     <MockDataProvider>
       <ToastProvider>
-        <div className="app">
-          <Sidebar
-            page={selectedPage}
-            items={navigation}
-            onNavigate={(nextPage) => {
-              if (isPageEnabled(nextPage)) goTo(nextPage)
-            }}
-            user={user}
-            onLoggedOut={onLoggedOut}
-          />
+        <div className={phone ? 'app app-phone' : 'app'}>
+          {/* The sidebar on wider screens; a top bar and bottom tabs on a phone. */}
+          {phone ? (
+            <MobileNav page={selectedPage} items={navigation} onNavigate={openPage} user={user} onLoggedOut={onLoggedOut} />
+          ) : (
+            <Sidebar page={selectedPage} items={navigation} onNavigate={openPage} user={user} onLoggedOut={onLoggedOut} />
+          )}
           <main className="content">
             {/* A gold line runs across the top each time the page changes. */}
             <motion.div

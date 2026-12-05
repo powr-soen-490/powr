@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getMenuOverview, getRecipe, getUnits, listItemModifiers, listRecipeVersions, RecipeApiError, saveRecipe,
   type MenuModifier, type MenuOverview, type Recipe, type RecipeVersion, type UnitGroup,
@@ -15,6 +15,7 @@ import { useToast } from '../components/Toast'
 import { DishList } from './menu-mapping/DishList'
 import { MappingProgress } from './menu-mapping/MappingProgress'
 import { readableDishName } from '../lib/dishName'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { IngredientsCard } from './menu-mapping/IngredientsCard'
 import { ModifierDialog } from './menu-mapping/ModifierDialog'
 import { ModifiersCard } from './menu-mapping/ModifiersCard'
@@ -64,6 +65,9 @@ export function MenuMapping() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<ItemFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const editorRef = useRef<HTMLDivElement>(null)
+  // Matches the 900px rule in MenuMapping.css that stacks the editor under the list.
+  const stacked = useMediaQuery('(max-width: 900px)')
   const [detail, setDetail] = useState<Detail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -127,7 +131,10 @@ export function MenuMapping() {
   const coverage = overview.coverage
 
   function select(id: string) {
-    if (id === selectedId) return
+    if (id === selectedId) {
+      showEditor()
+      return
+    }
     if (dirty) {
       setPendingId(id)
       return
@@ -143,6 +150,14 @@ export function MenuMapping() {
     setShowAllModifiers(false)
     setPendingId(null)
     setSelectedId(id)
+    showEditor()
+  }
+
+  // Stacked (a phone or a narrow window), the editor is below the dish list: bring it up so the
+  // tap visibly does something.
+  function showEditor() {
+    if (!stacked) return
+    requestAnimationFrame(() => editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
   }
 
   async function save() {
@@ -198,7 +213,7 @@ export function MenuMapping() {
           <DishList items={filterItems(overview.items, query, filter)} selectedId={selectedId} onSelect={select} />
         </section>
 
-        <div className="editor mm-editor" aria-label="Selected menu item">
+        <div ref={editorRef} className="editor mm-editor" aria-label="Selected menu item">
           {item === null ? (
             <p className="list-empty">No menu items yet. Import sales from Toast to bring in the menu.</p>
           ) : detailError ? (

@@ -150,6 +150,16 @@ button.home-list-row:hover { background: var(--color-primary-subtle); }
 .home-change { justify-self: end; padding: 2px var(--space-8); border-radius: var(--radius-full); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .home-change.up { background: var(--color-success-bg); color: var(--color-success); }
 .home-change.down { background: var(--color-error-bg); color: var(--color-error); }
+/* Phones: the dish and its change on one line, the units sold underneath (no bar). */
+@media (max-width: 560px) {
+  .home-dish-row { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon main change" "icon sold change"; column-gap: var(--space-12); row-gap: 0; }
+  .home-dish-row .home-list-icon { grid-area: icon; }
+  .home-dish-row .home-list-main { grid-area: main; }
+  .home-dish-sold { grid-area: sold; }
+  .home-dish-sold .home-over-track { display: none; }
+  .home-dish-sold .label { min-width: 0; text-align: left; }
+  .home-change { grid-area: change; }
+}
 
 .home-deliveries { display: flex; flex-direction: column; }
 .home-delivery-row { grid-template-columns: minmax(0, 1fr) auto auto; padding-top: var(--space-16); padding-bottom: var(--space-16); }

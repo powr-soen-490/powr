@@ -39,6 +39,15 @@ button.vd-summary-card[aria-pressed="true"] { border: 2px solid var(--color-prim
 .vd-table tr.incomplete td { background: var(--color-accent-bg); }
 .vd-table tr.inactive td { color: var(--color-text-muted); }
 .vd-item { display: flex; align-items: center; gap: var(--space-12); }
+.vd-complete-icon { display: none; }
+@media (max-width: 760px) {
+  .vd-table th, .vd-table td { padding-left: var(--space-8); padding-right: var(--space-8); }
+  .vd-table td:first-child { white-space: normal; }
+  /* No food tiles or "Missing details" pills: the gold row and its "Add …" links already say what is missing. */
+  .vd-item .vd-pill, .vd-item .vd-food { display: none; }
+  .vd-complete-icon { display: inline; }
+  .vd-complete { padding-left: var(--space-8); padding-right: var(--space-8); }
+}
 .vd-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-8); background: var(--color-neutral-bg); font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
 .vd-food.meat { background: var(--color-error-bg); }
 .vd-food.dairy { background: var(--color-accent-bg); }

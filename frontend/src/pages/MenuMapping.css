@@ -79,7 +79,8 @@
 @media (max-width: 900px) {
   .mm-progress { flex-basis: 100%; }
   /* Stacked on small screens: a shorter list, still scrolling on its own. */
-  .mm-dishes { position: static; max-height: 60vh; }
+  .split:has(> .mm-dishes) { flex-direction: column; align-items: stretch; }
+  .mm-dishes { position: static; max-height: 60vh; width: 100%; }
 }
 
 /* New ingredient dialog: the picture banner above the drop area */

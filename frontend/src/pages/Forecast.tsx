@@ -141,11 +141,11 @@ function AllIngredients({ period, selectedId, onSelect }: {
           <thead>
             <tr>
               <th>Ingredient</th>
-              <th className="num">Last week</th>
+              <th className="num phone-hide">Last week</th>
               <th className="num">Forecast</th>
               <th className="num">Change</th>
-              <th className="center">Expected busiest day</th>
-              <th>Status</th>
+              <th className="center phone-hide">Expected busiest day</th>
+              <th className="phone-hide">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -157,11 +157,11 @@ function AllIngredients({ period, selectedId, onSelect }: {
                     <strong>{ingredient.name}</strong>
                   </button>
                 </td>
-                <td className="num">{formatAmount(lastPeriod(ingredient, period), ingredient.unit)}</td>
+                <td className="num phone-hide">{formatAmount(lastPeriod(ingredient, period), ingredient.unit)}</td>
                 <td className="num"><strong>{formatAmount(needed(ingredient, period), ingredient.unit)}</strong></td>
                 <td className="num"><Difference ingredient={ingredient} period={period} /></td>
-                <td className="center">{busiestDay(ingredient)}</td>
-                <td><span className={`fc-status ${trend(ingredient)}`}>{TREND_LABELS[trend(ingredient)]}</span></td>
+                <td className="center phone-hide">{busiestDay(ingredient)}</td>
+                <td className="phone-hide"><span className={`fc-status ${trend(ingredient)}`}>{TREND_LABELS[trend(ingredient)]}</span></td>
               </tr>
             ))}
           </tbody>

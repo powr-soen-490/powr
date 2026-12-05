@@ -2,19 +2,8 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
-import {
-  ChartLineUp,
-  ClipboardText,
-  ForkKnife,
-  Gear,
-  House,
-  SignOut,
-  Truck,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react'
-import { logout, type AuthUser } from '../api/auth'
-import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
+import { SignOut } from '@phosphor-icons/react'
+import type { AuthUser } from '../api/auth'
 import logoGreen from '../assets/brand/powr-wordmark-green.png'
 import logoWhite from '../assets/brand/powr-wordmark-white.png'
 import { initials } from '../lib/initials'
@@ -22,16 +11,9 @@ import { useTheme } from '../lib/theme'
 import { restaurantPictureKey, usePicture } from '../lib/pictures'
 import type { NavigationItem, PageId } from './navigation'
 import { PosStatus } from './PosStatus'
+import { LogoutDialog } from './LogoutDialog'
+import { NAV_ICONS } from './navIcons'
 import { motion } from 'motion/react'
-
-const NAV_ICONS: Record<PageId, PhosphorIcon> = {
-  home: House,
-  orders: ClipboardText,
-  forecast: ChartLineUp,
-  menu: ForkKnife,
-  inventory: Truck,
-  settings: Gear,
-}
 
 export function Sidebar({
   page,
@@ -49,24 +31,8 @@ export function Sidebar({
   // The green logo on the light sidebar, the white one in the dark theme.
   const theme = useTheme()
   const [confirming, setConfirming] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState(false)
   // The photo uploaded in Settings, or the restaurant's initials until there is one.
   const photo = usePicture(user ? restaurantPictureKey(user.restaurant_id) : undefined)
-
-  async function handleLogout() {
-    setLoggingOut(true)
-    setLogoutError(false)
-    try {
-      await logout()
-      onLoggedOut?.()
-    } catch {
-      // Stay signed in when the server cannot be reached. The session is still valid.
-      setLogoutError(true)
-    } finally {
-      setLoggingOut(false)
-    }
-  }
 
   return (
     <nav className="sidebar" aria-label="Main">
@@ -126,26 +92,7 @@ export function Sidebar({
         )}
       </div>
 
-      <Dialog
-        open={confirming}
-        title="Log out of POWR?"
-        onClose={() => {
-          setConfirming(false)
-          setLogoutError(false)
-        }}
-        actions={
-          <>
-            <Button onClick={() => { setConfirming(false); setLogoutError(false) }} disabled={loggingOut}>Cancel</Button>
-            <Button variant="primary" onClick={() => void handleLogout()} disabled={loggingOut}>
-              {loggingOut ? 'Logging out…' : 'Log out'}
-            </Button>
-          </>
-        }
-      >
-        {logoutError
-          ? <p role="alert" className="logout-error">Could not reach the server, so you are still logged in. Try again.</p>
-          : <p>You will need your email and password to log back in.</p>}
-      </Dialog>
+      {onLoggedOut && <LogoutDialog open={confirming} onClose={() => setConfirming(false)} onLoggedOut={onLoggedOut} />}
     </nav>
   )
 }
