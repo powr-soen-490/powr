@@ -61,3 +61,23 @@
 /* Delivery address (issue #186) */
 .st-address { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .st-address .label { font-size: 14px; font-weight: 400; }
+
+/* Delivery address card (settings/AddressCard.tsx): the form opens inside the card. The
+   animated wrappers clip while their height changes, so they keep 3px for focus rings. */
+.st-address-title { display: flex; align-items: center; gap: var(--space-12); }
+.st-saved { display: inline-flex; align-items: center; gap: var(--space-4); padding: 1px var(--space-8); border-radius: var(--radius-full); background: var(--color-success-bg); color: var(--color-success); font-size: 13px; font-weight: 600; }
+.st-address-view, .st-address-edit { overflow: hidden; margin: -3px; padding: 3px; }
+.st-address-view { display: flex; align-items: center; gap: var(--space-16); }
+.st-address-pin { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-12); background: var(--color-neutral-bg); color: var(--color-text-muted); }
+.st-address-pin.set { background: var(--color-primary-subtle); color: var(--color-primary); }
+.st-address-help { margin: 0 0 var(--space-16); max-width: 640px; }
+.st-address-edit .address-form { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1040px; }
+.st-address-edit .address-street { grid-column: span 3; }
+@media (max-width: 900px) {
+  .st-address-edit .address-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-address-edit .address-street { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .st-address-edit .address-form { grid-template-columns: 1fr; }
+}
+.st-address-edit .address-actions { gap: var(--space-12); padding-top: var(--space-4); }

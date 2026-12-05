@@ -172,7 +172,6 @@ tr.edited .qty { border: 2px solid var(--color-primary); }
 .setting:last-child { border-bottom: none; }
 
 /* Settings */
-.address-card { max-width: 760px; }
 .address-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
 .address-form .address-wide, .address-actions { grid-column: 1 / -1; }
 .address-actions { display: flex; justify-content: flex-end; }
