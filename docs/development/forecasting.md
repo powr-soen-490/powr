@@ -1,6 +1,7 @@
-# Forecasting data and baselines
+# Demand forecasting
 
-How to prepare the sales data and run the demand-forecasting baselines in `ml/`. Back to the [README](../../README.md).
+How the dish demand forecast is built from imported sales, trained, backtested and saved, how to
+demo it, and the earlier baseline script in `ml/`. Back to the [README](../../README.md).
 
 For #51, we tested ten manually selected dishes using imported Toast sales. The baseline script
 compares two simple 14-day forecasts:
@@ -108,6 +109,31 @@ The run is committed as `running` before training starts. If anything fails, it 
 `MODEL_VERSION` in `app.modules.forecasting.model` names the model and the XGBoost version;
 change it when features, targets or the fallback change meaning. Scheduled runs and the forecast
 page are #202.
+
+## Demo script
+
+`backend/scripts/forecast_demo.py` runs all of the above on a restaurant's imported sales, with
+the database running and `DATABASE_URL` in the repository's `.env`. The restaurant id is in
+`sync_jobs.restaurant_id`. From `backend/`:
+
+```powershell
+# 12-week backtest: WAPE, bias and MASE for the model and seasonal naive, and each origin
+python scripts/forecast_demo.py backtest --restaurant <id> --start 2025-12-01 --end 2026-12-03 --rounds 50
+
+# Train on the year before --origin, then print the next 14 days' forecast next to what sold,
+# with holidays marked, and the top dishes
+python scripts/forecast_demo.py compare --restaurant <id> --origin 2025-11-24 --rounds 50
+
+# A complete run, saved in forecast_runs and dish_forecasts
+python scripts/forecast_demo.py run --restaurant <id> --start 2025-12-01 --end 2026-12-03
+```
+
+`--rounds` defaults to the model's 300 boosting rounds; 50 trains about six times faster and was
+as accurate in our backtests. The backtest takes several minutes, `compare` about a minute.
+Totals in `compare` add up all dishes; its P10-P90 column adds each dish's own range, so it is
+wider than a range for the total would be. The script prints totals and dish names only.
+
+## Baseline script (`ml/`)
 
 The CSV remains an input to the existing baseline evaluation script only. It is not the source for model training.
 
