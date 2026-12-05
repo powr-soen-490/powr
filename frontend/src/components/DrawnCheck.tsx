@@ -4,7 +4,7 @@
 import { motion } from 'motion/react'
 
 // A green dot that pops in, then a check mark drawn across it. Marks an order as approved
-// (Recommended orders) and a setup step as done (SetupChecklist).
+// (ApproveOrdersCard) and a setup step as done (SetupChecklist).
 export function DrawnCheck({ size = 24 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="drawn-check">

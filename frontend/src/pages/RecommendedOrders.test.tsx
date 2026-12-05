@@ -2,26 +2,10 @@
 // AI contribution: 50% or more AI-generated
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { RecommendedOrders } from './RecommendedOrders'
 
-// A browser without "reduce motion", so approving plays: each order is ticked off in turn.
-function motionOn(reduce = false) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: reduce && query.includes('reduce'),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-  }))
-}
-
-beforeEach(() => motionOn())
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
+afterEach(cleanup)
 
 const orderCard = () => screen.getByRole('region', { name: /^(Costco|IGA|Maxi)$/ })
 const supplier = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
@@ -85,12 +69,11 @@ describe('Recommended orders', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve order' }))
 
-    // The order is ticked off in place: "Approving…", then its check mark.
-    expect(within(supplier('Costco')).getByText('Approving…')).toBeTruthy()
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 order approved'))
-    expect(within(supplier('Costco')).getByText('Approved')).toBeTruthy()
+    // The checklist card ticks off this one order.
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '1 order approved' })).toBeTruthy(), { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(orderCard()).getByText('Approved · locked')).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('spinbutton')).toBeNull()
     expect(screen.getByText('3 orders · 1 waiting approval')).toBeTruthy()
   })
@@ -100,12 +83,10 @@ describe('Recommended orders', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
 
-    // No popup: each supplier is ticked off in turn while the button waits.
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect((screen.getByRole('button', { name: 'Approving…' }) as HTMLButtonElement).disabled).toBe(true)
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('2 orders approved'), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByText('3 orders · 0 waiting approval')).toBeTruthy()
-    expect(within(supplier('IGA')).getByText('Approved')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'All orders approved' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -118,22 +99,15 @@ describe('Recommended orders', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
 
-    // Costco and IGA are ticked off in place (Maxi was already approved).
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getAllByText('Approving…').length).toBeGreaterThan(0)
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('2 orders approved'), { timeout: 3000 })
+    // The checklist card ticks off Costco and IGA (Maxi was already approved), then closes.
+    const card = within(screen.getByRole('dialog', { name: 'Approving your orders…' }))
+    expect(card.getByText('Costco')).toBeTruthy()
+    expect(card.getByText('IGA')).toBeTruthy()
+    expect(card.queryByText('Maxi')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
     expect(screen.queryByRole('spinbutton')).toBeNull()
-    expect((screen.getByRole('button', { name: 'All orders approved' }) as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  it('approves all at once with "reduce motion" on', () => {
-    motionOn(true)
-    render(<RecommendedOrders />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
-
-    expect(screen.getByRole('status').textContent).toBe('2 orders approved')
-    expect(screen.getByText('3 orders · 0 waiting approval')).toBeTruthy()
-    expect(screen.queryByText('Approving…')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect((screen.getByRole('button', { name: 'Approve all orders' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
