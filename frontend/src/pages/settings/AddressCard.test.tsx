@@ -3,10 +3,10 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Address, Country, Restaurant } from '../api/restaurant'
-import { ToastProvider } from '../components/Toast'
-import { RestaurantDetails } from './RestaurantDetails'
-import { Settings } from './Settings'
+import type { Address, Country, Restaurant } from '../../api/restaurant'
+import { ToastProvider } from '../../components/Toast'
+import { Settings } from '../Settings'
+import { AddressForm } from './AddressForm'
 
 const GET = 'GET /api/restaurant'
 const COUNTRIES = 'GET /api/restaurant/countries'
@@ -74,12 +74,12 @@ function type(label: string, value: string) {
   fireEvent.change(input(label), { target: { value } })
 }
 
-async function show(onBack = vi.fn()) {
-  render(<ToastProvider><RestaurantDetails onBack={onBack} /></ToastProvider>)
+async function show(onCancel = vi.fn(), onSaved = vi.fn()) {
+  render(<ToastProvider><AddressForm onCancel={onCancel} onSaved={onSaved} /></ToastProvider>)
   await screen.findByLabelText('Street address')
 }
 
-describe('RestaurantDetails', () => {
+describe('Delivery address', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
@@ -152,7 +152,7 @@ describe('RestaurantDetails', () => {
 
   it('hides the form when the address cannot be loaded, and tries again', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    render(<ToastProvider><RestaurantDetails onBack={vi.fn()} /></ToastProvider>)
+    render(<ToastProvider><AddressForm onCancel={vi.fn()} onSaved={vi.fn()} /></ToastProvider>)
     expect(await screen.findByText(/Couldn't load your address\. Could not reach the server/)).not.toBeNull()
     // An empty form here could be saved over the real address the user cannot see
     expect(screen.queryByLabelText('Street address')).toBeNull()
@@ -163,20 +163,41 @@ describe('RestaurantDetails', () => {
     expect((await screen.findByLabelText<HTMLInputElement>('Street address')).value).toBe('123 Main Street')
   })
 
-  it('goes back to Settings', async () => {
+  it('closes the form with Cancel', async () => {
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
-    const onBack = vi.fn()
-    await show(onBack)
-    fireEvent.click(screen.getByRole('button', { name: '‹ Back to Settings' }))
-    expect(onBack).toHaveBeenCalledOnce()
+    const onCancel = vi.fn()
+    await show(onCancel)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancel).toHaveBeenCalledOnce()
   })
 
-  it('shows the address in Settings and opens it from the Delivery address card', async () => {
-    serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
+  it('opens the form inside the Delivery address card and shows the saved address after Save', async () => {
+    serve({
+      [GET]: [json(restaurant(null))],
+      [COUNTRIES]: [json(countries)],
+      [SAVE]: [json(restaurant(boca))],
+    })
     render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
-    await waitFor(() => expect(screen.getByText(/Boca Raton, FL 33431/)).not.toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Edit address' }))
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Restaurant details' })).not.toBeNull())
+    fireEvent.click(await screen.findByRole('button', { name: 'Add address' }))
+    await within(addressCard()).findByLabelText('Street address')
+    expect(screen.queryByRole('button', { name: 'Add address' })).toBeNull()
+
+    type('Street address', '123 Main Street')
+    type('City', 'Boca Raton')
+    type('State', 'FL')
+    type('ZIP code', '33431')
+    fireEvent.click(screen.getByRole('button', { name: 'Save address' }))
+
+    await waitFor(() => expect(within(addressCard()).getByText(/123 Main Street, Boca Raton, FL 33431/)).not.toBeNull())
+    expect(within(addressCard()).getByText('Saved')).not.toBeNull()
+    await waitFor(() => expect(screen.queryByLabelText('Street address')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Edit address' })).not.toBeNull()
+  })
+
+  it('opens the form at once when a link asks for the restaurant details', async () => {
+    serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
+    render(<ToastProvider><Settings user={user('owner')} initialView="restaurant" /></ToastProvider>)
+    expect((await within(addressCard()).findByLabelText<HTMLInputElement>('Street address')).value).toBe('123 Main Street')
   })
 
   it('asks for the address in Settings when there is none', async () => {

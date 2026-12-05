@@ -4,16 +4,20 @@
 import { useMemo } from 'react'
 import type { AuthUser } from '../api/auth'
 import type { PageId } from '../layout/navigation'
+import { useFirstName } from '../lib/profile'
 import { Greeting } from './home/Greeting'
+import { HomePreview } from './home/HomePreview'
 import { HowPowrIsDoing } from './home/HowPowrIsDoing'
+import { IngredientForecast } from './home/IngredientForecast'
 import { NeedsAttention } from './home/NeedsAttention'
-import { OrderedVsUsedChart } from './home/OrderedVsUsedChart'
 import { OverOrdered } from './home/OverOrdered'
 import { SavingsHero } from './home/SavingsHero'
+import { SetupChecklist } from './home/SetupChecklist'
 import { visibleTasks } from './home/tasks'
 import { TopDishes } from './home/TopDishes'
 import { UpcomingDeliveries } from './home/UpcomingDeliveries'
-import { useMenuGap } from './home/useMenuGap'
+import { useSetup } from './home/useSetup'
+import type { FlowStep } from './setup/SetupFlow'
 import './Home.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
@@ -24,48 +28,73 @@ export function Home({
   onNavigate,
   enabledPages,
   onOpenSalesImport,
+  onOpenAddress,
+  onContinueSetup,
 }: {
   user?: AuthUser
   onNavigate: (page: PageId) => void
   enabledPages: ReadonlySet<PageId>
   // Opens Settings > Import sales history; left out when Settings is off.
   onOpenSalesImport?: () => void
+  // Opens Settings with the delivery address form; left out when Settings is off.
+  onOpenAddress?: () => void
+  // Opens the setup flow, at a given step or the first one left.
+  onContinueSetup?: (step?: FlowStep) => void
 }) {
-  const menuGap = useMenuGap(enabledPages.has('menu'))
-  const tasks = useMemo(() => visibleTasks(menuGap, enabledPages), [menuGap, enabledPages])
-  // A link to a page that is turned off is left out.
-  const openIf = (page: PageId) => (enabledPages.has(page) ? () => onNavigate(page) : undefined)
+  const firstName = useFirstName(user?.user_id)
+  const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
+  const tasks = useMemo(() => visibleTasks(enabledPages), [enabledPages])
+  const setup = useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup })
+  const { toastConnected } = setup
+  // Until Toast is connected there are no sales behind the numbers, so Home shows them as a
+  // blurred example. While that is being checked, only the greeting and the checklist show.
+  const preview = toastConnected === false
 
   return (
     <>
-      <Greeting user={user} taskCount={tasks.length} onAddName={openIf('settings')} onSync={onOpenSalesImport} />
+      <Greeting user={user} taskCount={tasks.length} toastConnected={toastConnected} onSync={onOpenSalesImport} />
 
-      <SavingsHero restaurant={user?.restaurant_name || FALLBACK_RESTAURANT} />
+      {setup.steps && <SetupChecklist steps={setup.steps} onStep={setup.onStep} onContinue={setup.onContinue} />}
 
-      {tasks.length > 0 && <NeedsAttention tasks={tasks} onNavigate={onNavigate} />}
+      {preview && (
+        <HomePreview>
+          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+        </HomePreview>
+      )}
 
-      <HowPowrIsDoing />
+      {toastConnected !== undefined && !preview && (
+        <>
+          {tasks.length > 0 && <NeedsAttention tasks={tasks} onNavigate={onNavigate} />}
+          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+        </>
+      )}
+    </>
+  )
+}
 
-      <div className="home-charts">
-        <div className="card">
-          <div className="home-card-head">
-            <div>
-              <h2 className="home-card-title">Ordered vs actually used</h2>
-              <p className="label home-card-caption">Kilograms per week · the gap is food you over-ordered</p>
-            </div>
-            <div className="home-legend label">
-              <span><i className="ordered" />{' '}Ordered</span>
-              <span><i className="used" />{' '}Used</span>
-            </div>
-          </div>
-          <OrderedVsUsedChart />
-        </div>
-        <OverOrdered onOpen={openIf('inventory')} />
+// The forecast, this week's orders, the savings and the lists: Home's numbers.
+function HomeNumbers({ restaurant, enabledPages, onNavigate }: {
+  restaurant: string
+  enabledPages: ReadonlySet<PageId>
+  onNavigate: (page: PageId) => void
+}) {
+  // A link to a page that is turned off is left out.
+  const openIf = (page: PageId) => (enabledPages.has(page) ? () => onNavigate(page) : undefined)
+  return (
+    <>
+      <div className={`home-row ${enabledPages.has('orders') ? 'home-row-main' : ''}`}>
+        <IngredientForecast />
+        {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
       </div>
 
-      <div className="home-bottom">
+      <div className="home-row home-row-main">
+        <SavingsHero restaurant={restaurant} />
+        <HowPowrIsDoing />
+      </div>
+
+      <div className="home-row home-row-even">
+        <OverOrdered onOpen={openIf('inventory')} />
         <TopDishes onOpen={openIf('menu')} />
-        {enabledPages.has('orders') && <UpcomingDeliveries onReview={() => onNavigate('orders')} />}
       </div>
     </>
   )

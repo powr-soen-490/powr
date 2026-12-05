@@ -37,6 +37,12 @@ export async function logIn(page: Page, owner: Owner): Promise<void> {
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
+// A new owner lands on the setup flow after signing up; skip it to reach the dashboard.
+export async function skipSetup(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Skip setup for now' }).click()
+}
+
 // The sidebar asks first, so confirm in the dialog.
 export async function logOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Log out', exact: true }).click()

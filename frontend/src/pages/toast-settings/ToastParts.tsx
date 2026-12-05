@@ -2,8 +2,10 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { ArrowRight, ArrowsClockwise, Plug } from '@phosphor-icons/react'
+import { motion } from 'motion/react'
+import { ArrowRight, ArrowsClockwise, Plug, PlugsConnected } from '@phosphor-icons/react'
+import { Skeleton } from '../../components/Skeleton'
+import { TransitionLink } from '../../components/TransitionLink'
 import type { PosError } from '../../api/pos'
 import { SALES_IMPORT_LINK } from '../../layout/navigation'
 
@@ -18,21 +20,32 @@ function bannerTone(loaded: boolean, connected: boolean, needsReconnect: boolean
 }
 
 // "Connected · Linked to Mykonos Grill" at the top of the page.
-export function StatusBanner({ loading, loaded, connected, needsReconnect, place }: {
+export function StatusBanner({ loading, loaded, connected, needsReconnect, place, justConnected }: {
   loading: boolean
   loaded: boolean
   connected: boolean
   needsReconnect: boolean
   place: string | null
+  justConnected: boolean // right after connecting: the plug clicks into place once
 }) {
-  let title = 'Unavailable'
-  if (loading) title = 'Loading…'
-  else if (loaded) title = statusText(connected, needsReconnect)
+  const tone = bannerTone(loaded, connected, needsReconnect)
+  const clicked = justConnected && tone === 'ok'
   return (
-    <div className={`toast-banner ${bannerTone(loaded, connected, needsReconnect)}`} role="status">
-      <span className="toast-banner-icon" aria-hidden="true"><Plug size={24} weight="duotone" /></span>
+    <div className={`toast-banner ${tone}`} role="status">
+      <motion.span
+        key={clicked ? 'clicked' : 'idle'}
+        className="toast-banner-icon"
+        aria-hidden="true"
+        initial={clicked ? { scale: 0.5, rotate: -30 } : false}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 14 }}
+      >
+        {tone === 'ok' ? <PlugsConnected size={24} weight="duotone" /> : <Plug size={24} weight="duotone" />}
+      </motion.span>
       <div>
-        <strong>{title}</strong>
+        {loading
+          ? <strong><span className="visually-hidden">Loading…</span><Skeleton width={160} height={18} /></strong>
+          : <strong>{loaded ? statusText(connected, needsReconnect) : 'Unavailable'}</strong>}
         {loaded && connected && <span>
           Linked to <span className="toast-banner-place">{place ?? 'your Toast restaurant'}</span>
         </span>}
@@ -136,13 +149,13 @@ export function DisconnectControl({ busy, disabled, onConfirm }: {
 // The next onboarding step once Toast is connected.
 export function ImportNextStep() {
   return (
-    <Link className="toast-next" to="/" state={SALES_IMPORT_LINK}>
+    <TransitionLink className="toast-next" to="/" state={SALES_IMPORT_LINK}>
       <span className="toast-next-icon" aria-hidden="true"><ArrowsClockwise size={22} /></span>
       <span>
         <strong>Next: import your sales history</strong>
         <span>POWR reads past orders to learn what your kitchen uses</span>
       </span>
       <ArrowRight size={20} aria-hidden="true" />
-    </Link>
+    </TransitionLink>
   )
 }

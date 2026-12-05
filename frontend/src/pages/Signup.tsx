@@ -2,7 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useRef, useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { TransitionLink } from '../components/TransitionLink'
 import { AuthError, signup, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
 import { EULA_VERSION } from '../lib/eula'
@@ -72,8 +72,9 @@ export function Signup({ onSignedUp }: SignupProps) {
       title="Create your account"
       subtitle="Start forecasting what your kitchen needs."
       aside={<SetupSteps current={1} />}
+      asideSide="right"
       error={formError ? { title: 'Could not create account', message: formError } : null}
-      footer={<>Already have an account? <Link to="/login" className="auth-link">Log in</Link></>}
+      footer={<>Already have an account? <TransitionLink to="/login" className="auth-link">Log in</TransitionLink></>}
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField

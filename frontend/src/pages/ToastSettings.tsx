@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { Link } from 'react-router'
+import { TransitionLink } from '../components/TransitionLink'
 import type { AuthUser } from '../api/auth'
 import AuthLayout from '../components/auth/AuthLayout'
 import { SetupSteps } from '../components/auth/SetupSteps'
@@ -20,12 +20,12 @@ export function ToastSettings({ user }: { user: AuthUser }) {
   return (
     <AuthLayout title="Toast connection"
       subtitle="Paste your Toast API keys. POWR finds your restaurant and imports your sales."
-      aside={<SetupSteps current={2} />}
+      aside={<SetupSteps current={3} />}
       logoHref="/"
       error={null} footer={null}
-      backLink={<Link className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
+      backLink={<TransitionLink className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
         ‹ Back to Settings
-      </Link>}>
+      </TransitionLink>}>
       {!owner ? <p>Only restaurant owners can view or change POS credentials.</p> : <>
         <StatusBanner
           loading={loading}
@@ -33,6 +33,7 @@ export function ToastSettings({ user }: { user: AuthUser }) {
           connected={connected}
           needsReconnect={needsReconnect}
           place={toast.connection?.location_name ?? null}
+          justConnected={toast.justConnected}
         />
         {loaded && needsReconnect && <p className="toast-error" role="alert">
           Toast rejected the saved client ID or secret. Enter working ones below to reconnect.

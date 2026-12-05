@@ -1,15 +1,13 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-// Settings > Restaurant details (issue #186): the restaurant's address. The vendor marketplace
-// shows the vendors that deliver to its postal code.
+// The restaurant's address form (issue #186), opened inside the Delivery address card in
+// Settings. The vendor marketplace shows the vendors that deliver to its postal code.
 
 import { useEffect, useState } from 'react'
-import { PageHeader } from '../layout/PageHeader'
-import { Alert } from '../components/Alert'
-import { Button } from '../components/Button'
-import { Select, TextField } from '../components/fields'
-import { useToast } from '../components/Toast'
+import { Button } from '../../components/Button'
+import { Select, TextField } from '../../components/fields'
+import { useToast } from '../../components/Toast'
 import {
   RestaurantApiError,
   getRestaurant,
@@ -17,7 +15,9 @@ import {
   saveAddress,
   type Address,
   type Country,
-} from '../api/restaurant'
+} from '../../api/restaurant'
+import { LoadingRegion, SkeletonText } from '../../components/Skeleton'
+import { Alert } from '../../components/Alert'
 
 type Field = keyof Address
 type FieldErrors = Partial<Record<Field, string>>
@@ -50,7 +50,12 @@ function fieldError(message: string): [Field, string] | null {
   return null
 }
 
-export function RestaurantDetails({ onBack }: { onBack: () => void }) {
+export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
+  // Called with the address as the server stored it (e.g. "H3A 0G4").
+  onSaved: (address: Address) => void
+  onCancel: () => void
+  cancelLabel?: string // "Do this later" in the setup flow
+}) {
   const { showToast } = useToast()
   const [countries, setCountries] = useState<Country[]>([])
   const [form, setForm] = useState<Address>(EMPTY)
@@ -119,6 +124,7 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
         setForm({ ...saved.address, address_line2: saved.address.address_line2 ?? '' })
       }
       showToast('Address saved')
+      if (saved.address) onSaved(saved.address)
     } catch (error) {
       const message = errorMessage(error)
       const onField = fieldError(message)
@@ -129,91 +135,80 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
     }
   }
 
+  if (loading) {
+    return (
+      <LoadingRegion label="Loading…">
+        <SkeletonText lines={4} width="min(420px, 100%)" />
+      </LoadingRegion>
+    )
+  }
+  if (loadError) {
+    return (
+      <div className="address-load-error" role="alert">
+        <p className="field-error">Couldn't load your address. {loadError}</p>
+        <Button onClick={retry}>Try again</Button>
+      </div>
+    )
+  }
   return (
-    <>
-      <PageHeader
-        title="Restaurant details"
-        subtitle="Your address. The vendor marketplace shows the vendors that deliver to it."
-        actions={<Button variant="ghost" onClick={onBack}>‹ Back to Settings</Button>}
+    <form
+      className="address-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void save()
+      }}
+    >
+      {pageError && <div className="address-wide"><Alert title="Something went wrong.">{pageError}</Alert></div>}
+      <TextField
+        className="address-street"
+        label="Street address"
+        placeholder="123 Main Street"
+        value={form.address_line1}
+        onChange={(value) => update('address_line1', value)}
+        error={errors.address_line1}
       />
-
-      {pageError && <Alert title="Something went wrong.">{pageError}</Alert>}
-
-      <section className="card address-card" aria-label="Address">
-        <div className="card-head">
-          <div>
-            <h2>Address</h2>
-            <div className="label">Where vendors deliver your orders.</div>
-          </div>
-        </div>
-        {loading ? (
-          <p className="label">Loading…</p>
-        ) : loadError ? (
-          <div className="address-load-error" role="alert">
-            <p className="field-error">Couldn't load your address. {loadError}</p>
-            <Button onClick={retry}>Try again</Button>
-          </div>
-        ) : (
-          <form
-            className="address-form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void save()
-            }}
-          >
-            <Select
-              label="Country"
-              value={form.country}
-              options={countries.map((c) => ({ value: c.code, label: c.name }))}
-              onChange={(value) => update('country', value)}
-              error={errors.country}
-            />
-            <TextField
-              className="address-wide"
-              label="Street address"
-              placeholder="123 Main Street"
-              value={form.address_line1}
-              onChange={(value) => update('address_line1', value)}
-              error={errors.address_line1}
-            />
-            <TextField
-              className="address-wide"
-              label="Suite or unit (optional)"
-              value={form.address_line2 ?? ''}
-              onChange={(value) => update('address_line2', value)}
-              error={errors.address_line2}
-            />
-            <TextField
-              label="City"
-              value={form.city}
-              onChange={(value) => update('city', value)}
-              error={errors.city}
-            />
-            <Select
-              label={country?.region_label ?? 'State'}
-              value={form.region}
-              options={[
-                { value: '', label: 'Choose…' },
-                ...(country?.regions ?? []).map((r) => ({ value: r.code, label: r.name })),
-              ]}
-              onChange={(value) => update('region', value)}
-              error={errors.region}
-            />
-            <TextField
-              label={country?.postal_label ?? 'Postal code'}
-              placeholder={form.country === 'CA' ? 'H3A 0G4' : '33431'}
-              value={form.postal_code}
-              onChange={(value) => update('postal_code', value)}
-              error={errors.postal_code}
-            />
-            <div className="address-actions">
-              <Button variant="primary" type="submit" disabled={saving}>
-                {saving ? 'Saving…' : 'Save address'}
-              </Button>
-            </div>
-          </form>
-        )}
-      </section>
-    </>
+      <TextField
+        label="Suite or unit (optional)"
+        value={form.address_line2 ?? ''}
+        onChange={(value) => update('address_line2', value)}
+        error={errors.address_line2}
+      />
+      <TextField
+        label="City"
+        value={form.city}
+        onChange={(value) => update('city', value)}
+        error={errors.city}
+      />
+      <Select
+        label={country?.region_label ?? 'State'}
+        value={form.region}
+        options={[
+          { value: '', label: 'Choose…' },
+          ...(country?.regions ?? []).map((r) => ({ value: r.code, label: r.name })),
+        ]}
+        onChange={(value) => update('region', value)}
+        error={errors.region}
+      />
+      <TextField
+        label={country?.postal_label ?? 'Postal code'}
+        placeholder={form.country === 'CA' ? 'H3A 0G4' : '33431'}
+        value={form.postal_code}
+        onChange={(value) => update('postal_code', value)}
+        error={errors.postal_code}
+      />
+      <Select
+        label="Country"
+        value={form.country}
+        options={countries.map((c) => ({ value: c.code, label: c.name }))}
+        onChange={(value) => update('country', value)}
+        error={errors.country}
+      />
+      <div className="address-actions">
+        <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
+        <Button variant="primary" type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save address'}
+        </Button>
+      </div>
+    </form>
   )
 }
