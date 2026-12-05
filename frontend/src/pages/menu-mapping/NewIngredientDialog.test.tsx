@@ -65,7 +65,7 @@ it('shows the catalog picture for the name as it is typed', () => {
   const { container } = render(<NewIngredientDialog name="tomato" groups={GROUPS} onCreated={vi.fn()} onClose={vi.fn()} />)
   const tile = () => container.ownerDocument.querySelector('.new-ingredient-picture') as HTMLElement
 
-  expect(tile().textContent).toBe('🍅')
+  expect(tile().querySelector('svg')?.getAttribute('data-icon')).toBe('Cherries')
   expect(screen.getByText('Matched from the picture catalog')).toBeTruthy()
 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Saffron' } })

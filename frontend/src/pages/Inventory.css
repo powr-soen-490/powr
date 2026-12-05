@@ -39,7 +39,7 @@ button.vd-summary-card[aria-pressed="true"] { border: 2px solid var(--color-prim
 .vd-table tr.incomplete td { background: var(--color-accent-bg); }
 .vd-table tr.inactive td { color: var(--color-text-muted); }
 .vd-item { display: flex; align-items: center; gap: var(--space-12); }
-.vd-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-8); background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.vd-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-8); background: var(--color-neutral-bg); font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
 .vd-food.meat { background: var(--color-error-bg); }
 .vd-food.dairy { background: var(--color-accent-bg); }
 .vd-food.produce { background: var(--color-success-bg); }

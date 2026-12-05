@@ -33,7 +33,7 @@ const periodText = (period: Period) => `${period} days`
 const FILTERS: (Trend | 'all')[] = ['all', 'up', 'steady', 'down']
 
 function FoodTile({ ingredient, small }: { ingredient: Ingredient; small?: boolean }) {
-  return <FoodPicture name={ingredient.name} placeholder={ingredient.emoji} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
+  return <FoodPicture name={ingredient.name} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
 }
 
 function Change({ ingredient }: { ingredient: Ingredient }) {

@@ -56,7 +56,7 @@ export function ItemsTable({ items, vendors, onEdit }: {
               <tr key={item.id} className={rowClass}>
                 <td>
                   <span className="vd-item">
-                    <FoodPicture name={item.name} placeholder={food.picture} className={`vd-food ${food.kind}`} />
+                    <FoodPicture name={item.name} className={`vd-food ${food.kind}`} />
                     <strong>{item.name}</strong>
                     {incomplete && <span className="vd-pill warning">Missing details</span>}
                     {!item.active && <span className="vd-pill">Inactive</span>}

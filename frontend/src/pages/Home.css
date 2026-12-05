@@ -125,7 +125,7 @@
 button.home-over-row { cursor: pointer; border-radius: var(--radius-6); }
 button.home-over-row:hover { background: var(--color-primary-subtle); }
 .home-over-name { font-weight: 600; }
-.home-over-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-8); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
+.home-over-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-8); font-size: 20px; line-height: 1; }
 .home-over-icon.meat { background: var(--color-error-bg); color: var(--color-error); }
 .home-over-icon.dairy { background: var(--color-accent-bg); color: var(--color-warning); }
 .home-over-icon.produce { background: var(--color-success-bg); color: var(--color-success); }
@@ -141,7 +141,7 @@ button.home-list-row { cursor: pointer; border-radius: var(--radius-6); }
 button.home-list-row:hover { background: var(--color-primary-subtle); }
 .home-list-main { display: flex; flex-direction: column; min-width: 0; }
 .home-list-main .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-list-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 22px; line-height: 1; }
+.home-list-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); background: var(--color-neutral-bg); font-size: 22px; line-height: 1; }
 
 .home-dish-row { grid-template-columns: 40px minmax(150px, 260px) minmax(120px, 1fr) 64px; column-gap: var(--space-16); }
 .home-dish-sold { display: flex; align-items: center; gap: var(--space-12); }

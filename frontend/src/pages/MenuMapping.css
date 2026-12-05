@@ -47,13 +47,13 @@
 .mm-editor .card { border-radius: var(--radius-12); }
 .mm-dish-name { margin: 2px 0; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -.02em; }
 .mm-section { margin-top: var(--space-16); font-size: 17px; }
-.mm-food { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: var(--space-12); vertical-align: middle; border-radius: var(--radius-6); background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 16px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.mm-food { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: var(--space-12); vertical-align: middle; border-radius: var(--radius-6); background: var(--color-neutral-bg); font-size: 16px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
 .mm-food.meat { background: var(--color-error-bg); }
 .mm-food.dairy { background: var(--color-accent-bg); }
 .mm-food.produce { background: var(--color-success-bg); }
 
 /* Dish photos: a small one in the list, a large one beside the dish name */
-.mm-dish-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--color-neutral-bg); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.mm-dish-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--color-neutral-bg); font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
 .mm-dish-picture.small { width: 36px; height: 36px; margin-right: var(--space-12); border-radius: var(--radius-8); font-size: 18px; }
 .mm-dish-picture.large { width: 72px; height: 72px; border-radius: var(--radius-12); font-size: 34px; }
 .mm-dishes .dish-row { justify-content: flex-start; }
@@ -85,7 +85,7 @@
 /* New ingredient dialog: the picture banner above the drop area */
 .new-ingredient-banner { display: flex; align-items: center; gap: var(--space-16); padding: var(--space-12); border-radius: var(--radius-12); background: var(--color-neutral-bg); }
 .new-ingredient-banner > div { display: flex; flex-direction: column; gap: 2px; }
-.new-ingredient-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--radius-12); background: var(--color-surface); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 32px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
+.new-ingredient-picture { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--radius-12); background: var(--color-surface); font-size: 32px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); }
 .new-ingredient-picture.meat { background: var(--color-error-bg); }
 .new-ingredient-picture.dairy { background: var(--color-accent-bg); }
 .new-ingredient-picture.produce { background: var(--color-success-bg); }

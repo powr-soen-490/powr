@@ -6,7 +6,7 @@ import { FoodPicture } from '../../components/FoodPicture'
 import { lineTotal, money, orderTotal, packText, plural, priceChange, qty, shortBy, type Line, type Order } from './orders'
 
 export function FoodTile({ line }: { line: Line }) {
-  return <FoodPicture name={line.ingredient} placeholder={line.emoji} className={`orders-food ${line.category}`} />
+  return <FoodPicture name={line.ingredient} className={`orders-food ${line.category}`} />
 }
 
 // The pack price against last week, worded as a price so it is not read as usage. A rise costs

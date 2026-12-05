@@ -8,7 +8,7 @@
 .fc-header .subtitle { margin: var(--space-4) 0 0; }
 .fc-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
 
-.fc-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
+.fc-food { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-size: 20px; line-height: 1; }
 .fc-food.small { width: 30px; height: 30px; border-radius: var(--radius-6); font-size: 16px; }
 .fc-food.meat { background: var(--color-error-bg); }
 .fc-food.dairy { background: var(--color-accent-bg); }

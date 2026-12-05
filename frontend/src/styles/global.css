@@ -321,6 +321,11 @@ td .input-affix { min-width: 88px; max-width: 120px; }
 /* Uploaded pictures: an ingredient tile showing a photo, and the drag-and-drop upload area */
 .food-photo { overflow: hidden; }
 .food-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Food and dish icons (components/FoodIcon.tsx) take the colour of their tile's kind. */
+.meat > svg { color: var(--color-error); }
+.dairy > svg { color: var(--color-warning); }
+.produce > svg { color: var(--color-success); }
+.pantry > svg, .mm-dish-picture > svg, .home-list-icon > svg { color: var(--color-primary); }
 .picture-drop { display: flex; align-items: center; gap: var(--space-16); }
 .picture-dropzone { display: flex; flex: 1 1 280px; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-20); border: 2px dashed var(--color-border-strong); border-radius: var(--radius-12); background: var(--color-bg); font: inherit; color: var(--color-text); text-align: left; cursor: pointer; }
 .picture-dropzone > svg { flex: none; color: var(--color-primary); }
@@ -328,7 +333,7 @@ td .input-affix { min-width: 88px; max-width: 120px; }
 .picture-dropzone:hover, .picture-dropzone.dragging { border-color: var(--color-primary); background: var(--color-primary-subtle); }
 .picture-dropzone:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .picture-remove.btn-icon.btn-ghost:hover:not(:disabled) { background: var(--color-error-bg); color: var(--color-error); }
-.picture-preview { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: var(--radius-12); font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", var(--font); font-size: 32px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); background: var(--color-neutral-bg); }
+.picture-preview { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: var(--radius-12); font-size: 32px; font-weight: 700; line-height: 1; color: var(--color-text-secondary); background: var(--color-neutral-bg); }
 .picture-preview img { width: 100%; height: 100%; object-fit: cover; }
 .picture-preview.meat { background: var(--color-error-bg); }
 .picture-preview.dairy { background: var(--color-accent-bg); }
