@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.modules.forecasting.features import build_training_features
+from app.modules.forecasting.features import build_training_features, is_holiday
 from app.modules.forecasting.repository import DailyDishSales
 
 
@@ -53,6 +53,11 @@ def test_us_and_florida_holiday_flags(day: date, us_holiday: int, florida_holida
 
     assert row.features["is_us_holiday"] == us_holiday
     assert row.features["is_florida_holiday"] == florida_holiday
+    assert is_holiday(day) is bool(us_holiday or florida_holiday)
+
+
+def test_an_ordinary_day_is_not_a_holiday() -> None:
+    assert is_holiday(date(2026, 12, 2)) is False
 
 
 def test_lags_and_rolling_means_use_only_complete_prior_days() -> None:

@@ -167,3 +167,8 @@ def _is_holiday(day: date, *, florida: bool) -> bool:
         day in _holidays_for_year(year, florida=florida)
         for year in (day.year - 1, day.year, day.year + 1)
     )
+
+
+def is_holiday(day: date) -> bool:
+    """A US federal or Florida holiday, including the weekday observed for a weekend one."""
+    return _is_holiday(day, florida=False) or _is_holiday(day, florida=True)
