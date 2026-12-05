@@ -2,7 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { TransitionLink } from '../components/TransitionLink'
 import type { AuthUser } from '../api/auth'
 import {
   connectToast, disconnectToast, getToastConnection, getToastCredentials, PosError,
@@ -13,6 +13,7 @@ import AuthLayout from '../components/auth/AuthLayout'
 import { SetupSteps } from '../components/auth/SetupSteps'
 import { SALES_IMPORT_LINK, SETTINGS_LINK } from '../layout/navigation'
 import './ToastSettings.css'
+import { Skeleton } from '../components/Skeleton'
 
 export function ToastSettings({ user }: { user: AuthUser }) {
   const owner = user.role === 'owner'
@@ -121,14 +122,16 @@ export function ToastSettings({ user }: { user: AuthUser }) {
       aside={<SetupSteps current={2} />}
       logoHref="/"
       error={null} footer={null}
-      backLink={<Link className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
+      backLink={<TransitionLink className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
         ‹ Back to Settings
-      </Link>}>
+      </TransitionLink>}>
       {!owner ? <p>Only restaurant owners can view or change POS credentials.</p> : <>
         <div className={`toast-banner ${tone}`} role="status">
           <span className="toast-banner-icon" aria-hidden="true"><Plug size={24} weight="duotone" /></span>
           <div>
-            <strong>{loading ? 'Loading…' : loaded ? status : 'Unavailable'}</strong>
+            {loading
+              ? <strong><span className="visually-hidden">Loading…</span><Skeleton width={160} height={18} /></strong>
+              : <strong>{loaded ? status : 'Unavailable'}</strong>}
             {loaded && connected && <span>
               Linked to <span className="toast-banner-place">{connection.location_name ?? 'your Toast restaurant'}</span>
             </span>}
@@ -181,14 +184,14 @@ export function ToastSettings({ user }: { user: AuthUser }) {
             onClick={() => setConfirmDisconnect(true)}>Disconnect Toast</button>}
         </div>}
         {loaded && connected && !needsReconnect && (
-          <Link className="toast-next" to="/" state={SALES_IMPORT_LINK}>
+          <TransitionLink className="toast-next" to="/" state={SALES_IMPORT_LINK}>
             <span className="toast-next-icon" aria-hidden="true"><ArrowsClockwise size={22} /></span>
             <span>
               <strong>Next: import your sales history</strong>
               <span>POWR reads past orders to learn what your kitchen uses</span>
             </span>
             <ArrowRight size={20} aria-hidden="true" />
-          </Link>
+          </TransitionLink>
         )}
       </>}
     </AuthLayout>

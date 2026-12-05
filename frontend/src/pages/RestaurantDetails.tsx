@@ -18,6 +18,7 @@ import {
   type Address,
   type Country,
 } from '../api/restaurant'
+import { LoadingRegion, SkeletonText } from '../components/Skeleton'
 
 type Field = keyof Address
 type FieldErrors = Partial<Record<Field, string>>
@@ -147,7 +148,9 @@ export function RestaurantDetails({ onBack }: { onBack: () => void }) {
           </div>
         </div>
         {loading ? (
-          <p className="label">Loading…</p>
+          <LoadingRegion label="Loading…">
+            <SkeletonText lines={4} width="min(420px, 100%)" />
+          </LoadingRegion>
         ) : loadError ? (
           <div className="address-load-error" role="alert">
             <p className="field-error">Couldn't load your address. {loadError}</p>

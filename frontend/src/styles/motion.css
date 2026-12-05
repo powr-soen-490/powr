@@ -1,0 +1,158 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Motion for the whole app (#193). Rules from the Brand Identity page: short (0.15–0.6 s),
+   soft, played once, and only a fade for people who turned on "reduce motion". */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---- Login, sign-up and Toast setup ------------------------------------------------------
+   The brand panel and the form are named, so when the page changes (React Router links with
+   `viewTransition`) the browser slides the panel to its new side instead of jumping. */
+.auth-split .auth-aside { view-transition-name: auth-aside; }
+.auth-split .auth-main { view-transition-name: auth-main; }
+
+::view-transition-group(auth-aside),
+::view-transition-group(auth-main) {
+  animation-duration: 0.6s;
+  animation-timing-function: var(--ease-in-out);
+}
+/* The panel passes over the form while they swap sides. */
+::view-transition-group(auth-aside) { z-index: 2; }
+/* The panel's text changes between pages: cross-fade it while the panel moves. */
+::view-transition-old(auth-aside),
+::view-transition-new(auth-aside),
+::view-transition-old(auth-main),
+::view-transition-new(auth-main) {
+  animation-duration: 0.35s;
+}
+
+.auth-card { animation: rise 0.45s var(--ease-out) both; }
+.auth-aside-logo { animation: fade-in 0.6s ease both; }
+.auth-aside-body > * { animation: rise 0.5s var(--ease-out) 0.1s both; }
+.auth-alert { animation: slide-in-right 0.3s var(--ease-out) both; }
+
+/* ---- Dashboard pages ---------------------------------------------------------------------
+   Switching pages fades the content only; the menu keeps its place. */
+.sidebar { view-transition-name: sidebar; }
+.app > .content { view-transition-name: page; }
+
+::view-transition-old(page) { animation: fade-out 0.12s ease both; }
+::view-transition-new(page) { animation: fade-in 0.2s ease 0.05s both; }
+
+/* Each block of a page rises in, one after the other. */
+.content > * { animation: rise 0.45s var(--ease-out) both; }
+.content > :nth-child(2) { animation-delay: 0.05s; }
+.content > :nth-child(3) { animation-delay: 0.1s; }
+.content > :nth-child(4) { animation-delay: 0.15s; }
+.content > :nth-child(5) { animation-delay: 0.2s; }
+.content > :nth-child(n + 6) { animation-delay: 0.25s; }
+
+/* Charts and bars grow once. */
+.home-chart rect {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 0.6s var(--ease-out) 0.2s both;
+}
+.home-hero-bar { transform-origin: bottom; animation: grow-y 0.6s var(--ease-out) 0.15s both; }
+.home-over-track > span { display: block; transform-origin: left; animation: grow-x 0.6s var(--ease-out) 0.25s both; }
+
+/* Menu, buttons and cards respond to the pointer. */
+.nav-item { transition: background-color 0.15s ease, color 0.15s ease; }
+.btn,
+.auth-button { transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease; }
+.btn:active:not(:disabled),
+.auth-button:active:not(:disabled) { transform: scale(0.97); }
+button.card,
+a.card { transition: box-shadow 0.2s ease, transform 0.2s var(--ease-out); }
+button.card:hover,
+a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(20 35 58 / 0.08); }
+
+/* Dialogs, toasts, tabs, the menu highlight and buttons animate with Motion, in their own
+   components (Dialog, Toast, Segmented, Sidebar, Button). */
+
+/* ---- Branded loading screen (PowrLoader) ------------------------------------------------- */
+.powr-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--color-bg);
+}
+.powr-loader-logo { width: 240px; height: auto; }
+.powr-loader-track { position: relative; width: 180px; height: 3px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-neutral-bg); }
+.powr-loader-sweep { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: var(--color-honey); }
+.powr-loader-bars { display: flex; align-items: flex-end; gap: 6px; height: 36px; }
+.powr-loader-bars span { width: 10px; border-radius: 3px; background: var(--color-primary); transform-origin: bottom; }
+.powr-loader-bars span:nth-child(even) { background: var(--color-honey); }
+.powr-loader-text { margin: 0; color: var(--color-text-muted); font-weight: 500; }
+
+/* ---- Skeletons (Skeleton.tsx) --------------------------------------------------------------- */
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.skeleton {
+  display: block;
+  border-radius: var(--radius-6);
+  background: linear-gradient(90deg, var(--color-neutral-bg) 30%, var(--color-surface) 50%, var(--color-neutral-bg) 70%);
+  background-size: 250% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-text { display: flex; flex-direction: column; gap: 8px; }
+.skeleton-card { display: flex; flex-direction: column; gap: 12px; }
+.skeleton-rows { display: flex; flex-direction: column; }
+.skeleton-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.skeleton-row + .skeleton-row { border-top: 1px solid var(--color-divider); }
+.skeleton-row > .skeleton:nth-child(2) { flex: 1 1 auto; }
+.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-16); }
+
+/* ---- Sliding highlights (Segmented tabs, menu) -------------------------------------------- */
+.segmented button { position: relative; }
+.segmented button.on { background: none; }
+.segmented-pill { position: absolute; inset: 0; border-radius: var(--radius-6); background: var(--color-primary); }
+.segmented-label { position: relative; }
+.nav-item.active { background: none; }
+.nav-active-bg { position: absolute; inset: 0; border-radius: var(--radius-8); background: var(--color-sidebar-active); }
+.nav-item > svg,
+.nav-label { position: relative; }
+.nav-item.active::before { z-index: 1; }
+
+/* ---- Reduce motion: keep only short fades ------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .content > *,
+  .auth-card,
+  .auth-aside-body > *,
+  .auth-alert { animation: fade-in 0.15s ease both; animation-delay: 0s; }
+
+  .home-chart rect,
+  .home-hero-bar,
+  .home-over-track > span { animation: none; }
+
+  .skeleton { animation: none; }
+
+  .btn:active:not(:disabled),
+  .auth-button:active:not(:disabled),
+  button.card:hover,
+  a.card:hover { transform: none; }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 0.01s; }
+}
+
+.skeleton-region { display: flex; flex-direction: column; gap: var(--space-16); }
+.skeleton-split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--space-24); }
+@media (max-width: 900px) { .skeleton-split { grid-template-columns: minmax(0, 1fr); } }

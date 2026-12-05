@@ -15,6 +15,7 @@ import {
   type SalesImportJob,
 } from '../api/pos'
 import './SalesImport.css'
+import { LoadingRegion, SkeletonCard } from '../components/Skeleton'
 
 // Mykonos Grill's Toast history starts in 2024 (story #52); the server uses the same default.
 const HISTORY_START = '2024-01-01'
@@ -123,6 +124,12 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
         >
           {job.error} {number.format(job.orders_imported)} orders are already saved; retrying continues from there.
         </Alert>
+      )}
+
+      {loading && (
+        <LoadingRegion label="Loading the latest import…">
+          <SkeletonCard lines={2} />
+        </LoadingRegion>
       )}
 
       <section className="card si-card import-card" aria-label="Import range">

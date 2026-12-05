@@ -12,6 +12,7 @@ import { RestaurantDetails } from './RestaurantDetails'
 import { AccountCard } from './settings/AccountCard'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
+import { Skeleton } from '../components/Skeleton'
 
 function Row({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
@@ -108,7 +109,7 @@ function AddressCard({ canEdit, onEdit }: { canEdit: boolean; onEdit: () => void
   }, [])
 
   let text: ReactNode
-  if (address === undefined) text = 'Loading…'
+  if (address === undefined) text = <><span className="visually-hidden">Loading…</span><Skeleton width={220} /></>
   else if (address === 'error') text = <span className="st-empty">Couldn't load the address. Refresh the page to try again.</span>
   else if (address === null) text = <span className="st-empty">Not added</span>
   else text = formatAddress(address)

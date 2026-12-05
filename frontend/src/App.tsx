@@ -6,9 +6,11 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useFlags, useFlagsmithLoading } from '@flagsmith/flagsmith/react'
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/motion.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
 import { useAppliedTheme } from './lib/theme'
+import { withViewTransition } from './lib/motion'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -18,6 +20,7 @@ import {
   type SettingsView,
 } from './layout/navigation'
 import { ToastProvider } from './components/Toast'
+import { PowrLoader } from './components/PowrLoader'
 import { MockDataProvider } from './mocks/MockDataProvider'
 import { Home } from './pages/Home'
 import { RecommendedOrders } from './pages/RecommendedOrders'
@@ -46,9 +49,12 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     : navigation[0]?.id ?? null
 
   // Moving to a page always shows its main view, even after a link opened Import directly.
+  // The page change runs in a view transition, so the content fades instead of jumping.
   const goTo = (nextPage: PageId) => {
-    setSettingsView('main')
-    setPage(nextPage)
+    withViewTransition(() => {
+      setSettingsView('main')
+      setPage(nextPage)
+    })
   }
 
   const pages: Record<PageId, ReactNode> = {
@@ -78,7 +84,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   }
 
   if (loading?.isLoading) {
-    return <main className="content"><p role="status">Loading feature flags…</p></main>
+    return <PowrLoader message="Getting your dashboard ready…" />
   }
 
   return (
@@ -130,7 +136,7 @@ function App() {
   }, [])
 
   if (checkingSession) {
-    return null
+    return <PowrLoader />
   }
 
   return (

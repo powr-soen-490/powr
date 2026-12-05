@@ -623,3 +623,31 @@
     margin-bottom: 0;
   }
 }
+
+/* Sign-up: the brand panel on the right, the form on the left. */
+.auth-split.aside-right {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+}
+
+.auth-split.aside-right .auth-aside {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.auth-split.aside-right .auth-main {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+@media (max-width: 900px) {
+  /* One column on small screens: the panel stays on top. */
+  .auth-split.aside-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-split.aside-right .auth-aside,
+  .auth-split.aside-right .auth-main {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

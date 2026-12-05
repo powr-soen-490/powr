@@ -22,6 +22,7 @@ import { AddToMyVendorsDialog } from './AddToMyVendorsDialog'
 import { MarketplaceVendorCards } from './MarketplaceVendorCards'
 import { PriceComparisonTable } from './PriceComparisonTable'
 import { COMPARISON_SORTS, sortComparisons, type ComparisonSort } from './format'
+import { LoadingRegion, SkeletonCard } from '../../components/Skeleton'
 
 // Waits this long after the last key press before searching, so typing "feta" sends one
 // request instead of four.
@@ -177,7 +178,13 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
               Vendors that deliver to your restaurant. Search an ingredient to compare their prices.
             </p>
             {vendors === null ? (
-              !error && <p className="list-empty" role="status">Loading vendors…</p>
+              !error && (
+                <LoadingRegion label="Loading vendors…" className="skeleton-grid">
+                  <SkeletonCard lines={3} />
+                  <SkeletonCard lines={3} />
+                  <SkeletonCard lines={3} />
+                </LoadingRegion>
+              )
             ) : (
               <MarketplaceVendorCards vendors={vendors} action={(vendor) => addButton(vendor)} />
             )}

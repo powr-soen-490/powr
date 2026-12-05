@@ -21,6 +21,7 @@ import { initials } from '../lib/initials'
 import { restaurantPictureKey, usePicture } from '../lib/pictures'
 import type { NavigationItem, PageId } from './navigation'
 import { PosStatus } from './PosStatus'
+import { motion } from 'motion/react'
 
 const NAV_ICONS: Record<PageId, PhosphorIcon> = {
   home: House,
@@ -88,8 +89,16 @@ export function Sidebar({
             aria-current={active ? 'page' : undefined}
             onClick={() => onNavigate(item.id)}
           >
+            {active && (
+              <motion.span
+                layoutId="nav-active"
+                className="nav-active-bg"
+                aria-hidden="true"
+                transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+              />
+            )}
             <NavIcon size={20} weight={active ? 'duotone' : 'regular'} aria-hidden="true" />
-            {item.label}
+            <span className="nav-label">{item.label}</span>
           </button>
         )
       })}

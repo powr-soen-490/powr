@@ -94,7 +94,7 @@ describe('Sidebar', () => {
     await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
   })
 
-  it('asks before logging out and does nothing on Cancel', () => {
+  it('asks before logging out and does nothing on Cancel', async () => {
     const onLoggedOut = vi.fn()
     render(
       <Sidebar
@@ -110,7 +110,8 @@ describe('Sidebar', () => {
     expect(screen.getByRole('dialog', { name: 'Log out of POWR?' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.queryByRole('dialog')).toBeNull()
+    // The dialog plays its closing animation before it leaves the page.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(fetch).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything())
     expect(onLoggedOut).not.toHaveBeenCalled()
   })

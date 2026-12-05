@@ -25,6 +25,7 @@ import {
   type Draft, type IngredientRef, type ItemFilter,
 } from './menu-mapping/recipeDraft'
 import './MenuMapping.css'
+import { LoadingRegion, SkeletonCard, SkeletonRows } from '../components/Skeleton'
 
 // The mockup's plain words for each status: unmapped is still to do, needs review is to check.
 const STATUS_FILTERS: { value: ItemFilter; label: string }[] = [
@@ -101,7 +102,17 @@ export function MenuMapping() {
       </>
     )
   }
-  if (overview === null) return <p role="status">Loading the menu…</p>
+  if (overview === null) {
+    return (
+      <LoadingRegion label="Loading the menu…" className="mm-loading">
+        <SkeletonCard lines={1} />
+        <div className="skeleton-split">
+          <div className="card"><SkeletonRows rows={7} /></div>
+          <SkeletonCard lines={5} />
+        </div>
+      </LoadingRegion>
+    )
+  }
 
   const item = overview.items.find((i) => i.id === selectedId) ?? null
   const loaded = detail !== null && detail.itemId === selectedId ? detail : null
@@ -193,7 +204,9 @@ export function MenuMapping() {
           ) : detailError ? (
             <p className="field-error" role="alert">{detailError}</p>
           ) : loaded === null ? (
-            <p role="status">Loading {readableDishName(item.name)}…</p>
+            <LoadingRegion label={`Loading ${readableDishName(item.name)}…`}>
+              <SkeletonCard lines={4} media />
+            </LoadingRegion>
           ) : (
             <>
               {readOnly && (

@@ -3,6 +3,7 @@
 
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
+import { TransitionLink } from '../components/TransitionLink'
 import { ChartLineUp, ClipboardText, Plug } from '@phosphor-icons/react'
 import { AuthError, login, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
@@ -67,7 +68,7 @@ export function Login({ onLoggedIn }: LoginProps) {
       error={formError ? { title: 'Could not sign in', message: formError } : null}
       footer={
         <>
-          New to POWR? <Link to="/signup" className="auth-link">Create an account</Link>
+          New to POWR? <TransitionLink to="/signup" className="auth-link">Create an account</TransitionLink>
         </>
       }
     >
