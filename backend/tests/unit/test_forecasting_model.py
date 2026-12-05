@@ -2,15 +2,21 @@
 # AI contribution: 50% or more AI-generated
 """Per-dish XGBoost quantile model training and forecasting."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import cast
 
+import numpy as np
+import numpy.typing as npt
 import pytest
+import xgboost as xgb
 
 from app.modules.forecasting.features import build_training_features
 from app.modules.forecasting.model import (
     FORECAST_HORIZON_DAYS,
     MIN_XGBOOST_HISTORY_DAYS,
+    DishQuantileModel,
     forecast_dishes,
     train_dish_models,
 )
@@ -116,3 +122,90 @@ def test_forecasting_requires_history_for_every_trained_dish() -> None:
 
     with pytest.raises(ValueError, match="No sales history"):
         forecast_dishes(models, sales[:70])
+
+
+class StubBooster:
+    """Predicts from the named feature values, so a test controls the model's output."""
+
+    def __init__(
+        self, feature_names: tuple[str, ...], predict: Callable[[dict[str, float]], float]
+    ) -> None:
+        self.feature_names = feature_names
+        self.predict = predict
+
+    def inplace_predict(self, data: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        values = dict(zip(self.feature_names, (float(value) for value in data[0]), strict=True))
+        return np.array([self.predict(values)])
+
+
+def stub_model(
+    p10: Callable[[dict[str, float]], float],
+    p50: Callable[[dict[str, float]], float],
+    p90: Callable[[dict[str, float]], float],
+) -> DishQuantileModel:
+    names = tuple(build_training_features(histories())[0].features)
+    return DishQuantileModel(
+        item_id="first",
+        item_name="Dish first",
+        feature_names=names,
+        p10=cast(xgb.Booster, StubBooster(names, p10)),
+        p50=cast(xgb.Booster, StubBooster(names, p50)),
+        p90=cast(xgb.Booster, StubBooster(names, p90)),
+        low_confidence=False,
+    )
+
+
+def test_negative_predictions_become_zero_and_crossed_quantiles_are_sorted() -> None:
+    model = stub_model(lambda _: 5.0, lambda _: -2.0, lambda _: 1.0)
+
+    forecasts = forecast_dishes({"first": model}, histories())
+
+    assert len(forecasts) == FORECAST_HORIZON_DAYS
+    assert all(
+        (row.p10, row.p50, row.p90) == (Decimal(0), Decimal(1), Decimal(5)) for row in forecasts
+    )
+
+
+def test_each_days_p50_is_fed_back_as_the_next_days_history() -> None:
+    def next_day(values: dict[str, float]) -> float:
+        return values["lag_1"] + 1
+
+    model = stub_model(next_day, next_day, next_day)
+    sales = [row for row in histories() if row.item_id == "first"]
+
+    forecasts = forecast_dishes({"first": model}, sales)
+
+    last_quantity = sales[-1].quantity
+    assert [row.p50 for row in forecasts] == [
+        last_quantity + day for day in range(1, FORECAST_HORIZON_DAYS + 1)
+    ]
+
+
+def test_every_dish_gets_14_consecutive_days_after_its_own_last_sale() -> None:
+    sales = histories()
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+    second_ends_early = [
+        row for row in sales if row.item_id == "first" or row.business_date <= date(2026, 3, 5)
+    ]
+
+    forecasts = forecast_dishes(models, second_ends_early)
+
+    for item_id in ("first", "second"):
+        last_sale = max(row.business_date for row in second_ends_early if row.item_id == item_id)
+        days = [row.business_date for row in forecasts if row.item_id == item_id]
+        assert days == [last_sale + timedelta(days=offset) for offset in range(1, 15)]
+
+
+def test_fallback_and_xgboost_dishes_are_flagged_separately_in_one_forecast() -> None:
+    sales = [
+        row
+        for row in histories()
+        if row.item_id == "first" or row.business_date >= date(2026, 2, 10)
+    ]
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+
+    forecasts = forecast_dishes(models, sales)
+
+    flags = {(row.item_id, row.low_confidence) for row in forecasts}
+    assert flags == {("first", False), ("second", True)}
+    assert all(Decimal(0) <= row.p10 <= row.p50 <= row.p90 for row in forecasts)
