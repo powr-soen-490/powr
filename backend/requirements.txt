@@ -12,3 +12,4 @@ cryptography==50.0.2
 flagsmith==6.3.0
 httpx2==2.13.1
 xgboost==2.1.4
+numpy==2.5.5

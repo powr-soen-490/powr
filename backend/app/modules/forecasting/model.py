@@ -4,17 +4,19 @@
 
 from collections import defaultdict
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from math import nan
 
+import numpy as np
 import xgboost as xgb
 
 from app.modules.forecasting.features import (
     FeatureValue,
     TrainingFeatureRow,
-    build_training_features,
+    features_for_day,
 )
 from app.modules.forecasting.repository import DailyDishSales
 
@@ -60,8 +62,13 @@ def train_dish_models(
     *,
     parameters: Mapping[str, int | float | str] | None = None,
     num_boost_round: int = DEFAULT_NUM_BOOST_ROUND,
+    max_workers: int | None = None,
 ) -> dict[str, DishQuantileModel]:
-    """Train quantile boosters per dish, or mark short-history dishes for fallback."""
+    """Train quantile boosters per dish, or mark short-history dishes for fallback.
+
+    Dishes train in parallel threads (XGBoost releases the GIL while training); each booster
+    uses one thread and a fixed seed, so results do not depend on max_workers.
+    """
     if num_boost_round < 1:
         raise ValueError("num_boost_round must be at least one.")
     if not rows:
@@ -71,10 +78,14 @@ def train_dish_models(
     for row in rows:
         grouped[row.item_id].append(row)
 
-    return {
-        item_id: _train_dish(item_rows, parameters=parameters, num_boost_round=num_boost_round)
-        for item_id, item_rows in grouped.items()
-    }
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        trained = pool.map(
+            lambda item_rows: _train_dish(
+                item_rows, parameters=parameters, num_boost_round=num_boost_round
+            ),
+            grouped.values(),
+        )
+        return {model.item_id: model for model in trained}
 
 
 def forecast_dishes(
@@ -123,8 +134,8 @@ def _train_dish(
         )
 
     matrix = xgb.DMatrix(
-        [_feature_vector(row.features, feature_names) for row in ordered],
-        label=[float(row.target) for row in ordered],
+        np.array([_feature_vector(row.features, feature_names) for row in ordered]),
+        label=np.array([float(row.target) for row in ordered]),
         feature_names=list(feature_names),
     )
     models: dict[str, xgb.Booster] = {}
@@ -155,27 +166,26 @@ def _forecast_dish(
     if model.p10 is None or model.p50 is None or model.p90 is None:
         raise ValueError(f"Quantile models are incomplete for item {model.item_id!r}.")
 
-    item_history = list(history)
+    quantities = {row.business_date: row.quantity for row in history}
+    if len(quantities) != len(history):
+        raise ValueError(f"Duplicate history date for item {model.item_id!r}.")
     forecasts: list[DailyQuantileForecast] = []
-    latest = item_history[-1]
+    latest = history[-1]
     for offset in range(1, FORECAST_HORIZON_DAYS + 1):
         forecast_date = latest.business_date + timedelta(days=offset)
-        feature_row = build_training_features(
-            [
-                *item_history,
-                DailyDishSales(
-                    item_id=model.item_id,
-                    item_name=model.item_name,
-                    business_date=forecast_date,
-                    quantity=Decimal(0),
-                    price=latest.price,
-                ),
-            ]
-        )[-1]
-        vector = _feature_vector(feature_row.features, model.feature_names)
-        matrix = xgb.DMatrix([vector], feature_names=list(model.feature_names))
+        features = features_for_day(
+            DailyDishSales(
+                item_id=model.item_id,
+                item_name=model.item_name,
+                business_date=forecast_date,
+                quantity=Decimal(0),
+                price=latest.price,
+            ),
+            quantities,
+        )
+        vector = np.array([_feature_vector(features, model.feature_names)])
         predictions = sorted(
-            max(0.0, float(booster.predict(matrix)[0]))
+            max(0.0, float(booster.inplace_predict(vector)[0]))
             for booster in (model.p10, model.p50, model.p90)
         )
         p10, p50, p90 = (Decimal(str(value)) for value in predictions)
@@ -190,15 +200,7 @@ def _forecast_dish(
                 low_confidence=False,
             )
         )
-        item_history.append(
-            DailyDishSales(
-                item_id=model.item_id,
-                item_name=model.item_name,
-                business_date=forecast_date,
-                quantity=p50,
-                price=latest.price,
-            )
-        )
+        quantities[forecast_date] = p50
     return forecasts
 
 

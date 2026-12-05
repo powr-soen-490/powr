@@ -3,6 +3,7 @@
 """Calendar, price, and leakage-safe time-series features for daily dish demand."""
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -48,7 +49,7 @@ def build_training_features(rows: list[DailyDishSales]) -> list[TrainingFeatureR
                     item_name=row.item_name,
                     business_date=row.business_date,
                     target=row.quantity,
-                    features=_features_for(row, history),
+                    features=features_for_day(row, history),
                 )
             )
             history[row.business_date] = row.quantity
@@ -56,7 +57,10 @@ def build_training_features(rows: list[DailyDishSales]) -> list[TrainingFeatureR
     return sorted(features, key=lambda row: (row.item_id, row.business_date))
 
 
-def _features_for(row: DailyDishSales, history: dict[date, Decimal]) -> dict[str, FeatureValue]:
+def features_for_day(
+    row: DailyDishSales, history: Mapping[date, Decimal]
+) -> dict[str, FeatureValue]:
+    """Features for one day, from the quantities sold on earlier days (row's own excluded)."""
     day = row.business_date
     values: dict[str, FeatureValue] = {
         f"day_of_week_{weekday}": int(day.weekday() == weekday) for weekday in range(7)
