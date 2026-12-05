@@ -5,10 +5,10 @@
 from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.modules.forecasting.service import (
@@ -16,9 +16,14 @@ from app.modules.forecasting.service import (
     get_training_data,
     get_training_features,
 )
-from tests.integration.helpers import add_restaurant
+from tests.integration.helpers import (
+    TOAST,
+    add_import_coverage,
+    add_item,
+    add_restaurant,
+    add_sale,
+)
 
-TOAST = "TOAST"
 NOV_1 = date(2026, 11, 1)
 NOV_2 = date(2026, 11, 2)
 NOV_3 = date(2026, 11, 3)
@@ -29,103 +34,6 @@ OCT_1 = date(2026, 10, 1)
 def db(migrated_engine: Engine) -> Iterator[Session]:
     with Session(migrated_engine) as session:
         yield session
-
-
-def add_item(
-    db: Session,
-    restaurant_id: UUID,
-    item_id: str,
-    *,
-    active: bool = True,
-    mock: bool = False,
-    price: Decimal | None = None,
-) -> None:
-    db.execute(
-        text("""
-            INSERT INTO menu_items (
-                restaurant_id, provider, pos_item_id, name, price, currency, is_active, is_mock
-            ) VALUES (
-                :restaurant_id, :provider, :item_id, :item_id, :price, 'USD', :active, :mock
-            )
-        """),
-        {
-            "restaurant_id": restaurant_id,
-            "provider": TOAST,
-            "item_id": item_id,
-            "active": active,
-            "mock": mock,
-            "price": price,
-        },
-    )
-
-
-def add_import_coverage(
-    db: Session, restaurant_id: UUID, start_date: date, last_completed_date: date
-) -> None:
-    db.execute(
-        text("""
-            INSERT INTO sync_jobs (
-                restaurant_id, provider, status, start_date, end_date, last_completed_date
-            ) VALUES (:restaurant_id, :provider, 'failed', :start_date, :end_date, :last_day)
-        """),
-        {
-            "restaurant_id": restaurant_id,
-            "provider": TOAST,
-            "start_date": start_date,
-            "end_date": last_completed_date,
-            "last_day": last_completed_date,
-        },
-    )
-
-
-def add_sale(
-    db: Session,
-    restaurant_id: UUID,
-    item_id: str,
-    business_date: date,
-    quantity: Decimal,
-    *,
-    voided: bool = False,
-    mock: bool = False,
-) -> None:
-    order_id = uuid4()
-    db.execute(
-        text("""
-            INSERT INTO sales_orders (
-                id, restaurant_id, provider, pos_order_id, business_date, opened_at, is_mock
-            ) VALUES (
-                :id, :restaurant_id, :provider, :pos_order_id, :business_date, now(), :mock
-            )
-        """),
-        {
-            "id": order_id,
-            "restaurant_id": restaurant_id,
-            "provider": TOAST,
-            "pos_order_id": str(order_id),
-            "business_date": business_date,
-            "mock": mock,
-        },
-    )
-    db.execute(
-        text("""
-            INSERT INTO sales_order_lines (
-                restaurant_id, sales_order_id, pos_line_id, pos_item_id, item_name,
-                quantity, business_date, is_voided
-            ) VALUES (
-                :restaurant_id, :order_id, :line_id, :item_id, :item_id,
-                :quantity, :business_date, :voided
-            )
-        """),
-        {
-            "restaurant_id": restaurant_id,
-            "order_id": order_id,
-            "line_id": str(uuid4()),
-            "item_id": item_id,
-            "quantity": quantity,
-            "business_date": business_date,
-            "voided": voided,
-        },
-    )
 
 
 def test_training_data_uses_imported_sales_and_confirmed_days(db: Session) -> None:
