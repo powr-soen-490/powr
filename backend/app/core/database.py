@@ -33,6 +33,8 @@ DROP_SALES_IMPORT_TABLES = (
 DROP_RECIPE_TABLES = (
     "DROP TABLE IF EXISTS recipe_modifier_lines, recipe_lines, recipe_versions, recipes"
 )
+# Undo db/13_forecasting.sql.
+DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS dish_forecasts, forecast_runs"
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
@@ -80,9 +82,10 @@ def migrate_up(engine: Engine) -> None:
 
 
 def migrate_down(engine: Engine) -> None:
-    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql and db/07_recipes.sql: drops
-    their tables and everything in them."""
+    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql and
+    db/13_forecasting.sql: drops their tables and everything in them."""
     with engine.begin() as connection:
+        connection.execute(text(DROP_FORECAST_TABLES))
         connection.execute(text(DROP_RECIPE_TABLES))
         connection.execute(text(DROP_SALES_IMPORT_TABLES))
         connection.execute(text(DROP_AUTH_TABLES))
