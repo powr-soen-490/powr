@@ -50,7 +50,7 @@ def test_accept_refuses_missing_eula_before_touching_the_database() -> None:
             token="t",
             password="Str0ng!Password",
             eula_accepted=False,
-            eula_version="1.0",
+            eula_version="1.1",
         )
 
 
@@ -72,7 +72,7 @@ def test_accept_refuses_weak_password_before_touching_the_database() -> None:
             token="t",
             password="short",
             eula_accepted=True,
-            eula_version="1.0",
+            eula_version="1.1",
         )
 
 
@@ -94,7 +94,7 @@ def test_database_failures_become_storage_errors_and_roll_back() -> None:
         lambda db: create_invite(db, restaurant_id=uuid4(), email="marco@example.com"),
         lambda db: revoke_invite(db, restaurant_id=uuid4(), invite_id=uuid4()),
         lambda db: accept_invite(
-            db, token="t", password="Str0ng!Password", eula_accepted=True, eula_version="1.0"
+            db, token="t", password="Str0ng!Password", eula_accepted=True, eula_version="1.1"
         ),
     ]
     for call in calls:

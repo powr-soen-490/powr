@@ -6,6 +6,15 @@ From Dashboard v3 on, the whole product uses one brand: the landing page, the si
 
 ### Logo
 
+The logo is a bold, retro, lowercase **powr** wordmark with a small hand-drawn chef's hat on the "p", in forest green. The source files, made with the landing page:
+
+| File | What it is |
+|---|---|
+| [`powr-logo.svg`](powr-logo.svg) | Full wordmark, vector. Use it in the app and on the web. |
+| [`powr-logo.png`](powr-logo.png) | Full wordmark, 3000 x 1855 px. Use it for slides, docs, email and social. |
+| [`powr-mark-p.svg`](powr-mark-p.svg) | The "p" with the hat on its own, vector. Use it for the favicon, app icon and avatars. |
+| [`powr-mark-p.png`](powr-mark-p.png) | The "p" with the hat, 1097 x 2048 px. |
+
 [`powr-wordmark-original.png`](powr-wordmark-original.png) is the full-size logo: the lowercase **powr** with a chef hat on the P, in forest green on a transparent background. The app uses resized copies from `frontend/src/assets/brand/`:
 
 | File | Use |
