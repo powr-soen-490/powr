@@ -57,6 +57,14 @@ training date window, optional XGBoost parameters, and a boost-round count; defa
 `app.modules.forecasting.model`. Each booster is trained only on that dish's rows, and XGBoost
 handles missing lag and rolling features as missing values. The dependency is XGBoost 2.1.4.
 
+A "dish" here is one POS item ID, not one name. Restaurants often keep copies of their menu in
+Toast, such as a marked-up menu for delivery apps, so the same dish can appear as two or three
+items with the same or a similar name and different prices. Each copy is forecast on its own
+sales. Names are not merged automatically: an identical name can belong to a different dish
+(for example an entree plate filed under a pita name), and a renamed copy would not match.
+Each copy has its own recipe, so the copies' forecasts add up correctly once they are turned
+into ingredient usage. Delivery copies usually sell less, so their forecasts are noisier.
+
 `app.modules.forecasting.service.forecast_models` accepts the trained models and imported
 `DailyDishSales` history for the corresponding dishes. It returns 14 `DailyQuantileForecast`
 rows per dish, one for each day after the last supplied history date. Forecasts are recursive:
