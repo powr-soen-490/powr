@@ -8,7 +8,6 @@ Phone numbers and addresses are personal data: no log line or error message here
 """
 
 import logging
-import re
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -16,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.logging_config import describe_database_error
+from app.core.phone_numbers import is_phone_number
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     hash_password,
@@ -25,11 +25,6 @@ from app.core.security import (
 from app.modules.auth import repository
 
 logger = logging.getLogger(__name__)
-
-# Digits with the usual separators and an optional leading +, e.g. +1 (514) 555-0100.
-PHONE_NUMBER_PATTERN = re.compile(r"\+?[0-9 ().-]+")
-MIN_PHONE_DIGITS = 7
-MAX_PHONE_DIGITS = 15  # E.164
 
 
 class AuthError(Exception):
@@ -111,11 +106,7 @@ def _phone_number(value: str | None) -> str | None:
     phone_number = _optional_text(value)
     if phone_number is None:
         return None
-    digits = sum(character.isdigit() for character in phone_number)
-    if (
-        not PHONE_NUMBER_PATTERN.fullmatch(phone_number)
-        or not MIN_PHONE_DIGITS <= digits <= MAX_PHONE_DIGITS
-    ):
+    if not is_phone_number(phone_number):
         raise SignupPolicyError("Enter a valid phone number.")
     return phone_number
 
