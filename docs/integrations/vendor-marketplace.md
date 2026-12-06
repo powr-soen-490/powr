@@ -63,7 +63,7 @@ Code:
 
 | Where | What |
 |---|---|
-| `app/modules/restaurants/` | The restaurant's address (`GET /api/restaurant`, `PUT /api/restaurant/address`), postal code rules, the list of countries and regions |
+| `app/modules/restaurants/` | The restaurant's address (`GET /api/restaurant`, `PUT /api/restaurant/address`), postal code rules, the list of countries and regions. The module also creates, updates and archives restaurants and manages their members |
 | `app/modules/marketplace/service.py` | Area matching, price per unit, stale prices, the comparison |
 | `app/modules/marketplace/add_service.py` | Checks an "Add to my vendors" request |
 | `app/modules/marketplace/price_service.py` | Which copied items changed price; Update and Dismiss |

@@ -37,7 +37,8 @@ backend/
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
       pos/             POS credentials, connection, Toast token reuse, sales import
-      restaurants/     the restaurant's own details: its address (router, service, repository)
+      restaurants/     create and list the user's restaurants; the current restaurant's
+                       details, address, members and archiving (router, service, repository)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
                        (docs/integrations/vendor-marketplace.md)
       forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still
@@ -67,6 +68,8 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
 - Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
   refuse a session with no current restaurant (403); endpoints on the account itself take
   `SignedInUserDep`. Memberships and roles are read from the database on every request.
+- Archiving a restaurant sets `archived_at` and never deletes. An archived restaurant is never
+  a current restaurant, and queries that pick, list or join restaurants leave it out.
 - Phone numbers and addresses never appear in logs or error messages. Log database errors
   with `describe_database_error` (`app/core/logging_config.py`), not their full message.
 - Toast: never log in per request; reuse the saved token. The rules are in
