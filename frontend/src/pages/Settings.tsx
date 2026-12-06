@@ -7,6 +7,7 @@ import type { AuthUser } from '../api/auth'
 import { getRestaurant, type Address } from '../api/restaurant'
 import type { SettingsView } from '../layout/navigation'
 import { describeImport, usePosStatus } from '../layout/usePosStatus'
+import { POS_SETTINGS_PATH } from '../lib/routes'
 import { saveTheme, useTheme } from '../lib/theme'
 import { RestaurantDetails } from './RestaurantDetails'
 import { AccountCard } from './settings/AccountCard'
@@ -63,7 +64,7 @@ function ToastCard({ onImport }: { onImport: () => void }) {
           <div className="st-toast-title"><strong>Toast POS</strong><span className="st-pill off">Not connected</span></div>
           <span>Connect Toast so POWR can read your sales and forecast what you'll use.</span>
         </div>
-        <a className="btn st-toast-primary" href="/settings/pos">Connect Toast</a>
+        <a className="btn st-toast-primary" href={POS_SETTINGS_PATH}>Connect Toast</a>
       </section>
     )
   }
@@ -82,7 +83,7 @@ function ToastCard({ onImport }: { onImport: () => void }) {
       </div>
       <div className="st-toast-actions">
         <button type="button" className="btn st-toast-secondary" onClick={onImport}>Import sales</button>
-        <a className="btn st-toast-primary" href="/settings/pos">Manage connection</a>
+        <a className="btn st-toast-primary" href={POS_SETTINGS_PATH}>Manage connection</a>
       </div>
     </section>
   )

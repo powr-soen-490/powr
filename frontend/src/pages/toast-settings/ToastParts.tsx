@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { ArrowRight, ArrowsClockwise, Plug } from '@phosphor-icons/react'
 import type { PosError } from '../../api/pos'
 import { SALES_IMPORT_LINK } from '../../layout/navigation'
+import { APP_PATH } from '../../lib/routes'
 
 function statusText(connected: boolean, needsReconnect: boolean): string {
   if (!connected) return 'Not connected'
@@ -136,7 +137,7 @@ export function DisconnectControl({ busy, disabled, onConfirm }: {
 // The next onboarding step once Toast is connected.
 export function ImportNextStep() {
   return (
-    <Link className="toast-next" to="/" state={SALES_IMPORT_LINK}>
+    <Link className="toast-next" to={APP_PATH} state={SALES_IMPORT_LINK}>
       <span className="toast-next-icon" aria-hidden="true"><ArrowsClockwise size={22} /></span>
       <span>
         <strong>Next: import your sales history</strong>

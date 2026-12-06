@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
+import { APP_PATH, POS_SETTINGS_PATH, toAppPath } from './lib/routes'
 import { useAppliedTheme } from './lib/theme'
 import {
   getVisibleNavigation,
@@ -110,6 +111,12 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   )
 }
 
+// Bookmarks and links from before the move keep working, including any page they asked to open.
+function RedirectToApp() {
+  const { pathname, search, hash, state } = useLocation()
+  return <Navigate to={{ pathname: toAppPath(pathname), search, hash }} state={state} replace />
+}
+
 function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
@@ -137,14 +144,14 @@ function App() {
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login onLoggedIn={setUser} />}
+        element={user ? <Navigate to={APP_PATH} replace /> : <Login onLoggedIn={setUser} />}
       />
       <Route
         path="/signup"
-        element={user ? <Navigate to="/" replace /> : <Signup onSignedUp={setUser} />}
+        element={user ? <Navigate to={APP_PATH} replace /> : <Signup onSignedUp={setUser} />}
       />
       <Route
-        path="/"
+        path={APP_PATH}
         element={
           user ? (
             <Dashboard user={user} onLoggedOut={() => setUser(null)} />
@@ -154,7 +161,7 @@ function App() {
         }
       />
       <Route
-        path="/settings/pos"
+        path={POS_SETTINGS_PATH}
         element={
           user ? (
             <ToastSettings key={user.restaurant_id} user={user} />
@@ -163,7 +170,10 @@ function App() {
           )
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* / stays here until the landing page takes it over. */}
+      <Route path="/" element={<RedirectToApp />} />
+      <Route path="/settings/pos" element={<RedirectToApp />} />
+      <Route path="*" element={<Navigate to={APP_PATH} replace />} />
     </Routes>
   )
 }

@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { describeImport, usePosStatus } from '../../layout/usePosStatus'
+import { POS_SETTINGS_PATH } from '../../lib/routes'
 
 // "Toast POS · synced 2 h ago" next to the greeting, so the owner sees at a glance whether the
 // sales data is fresh. "Sync now" opens Import sales history, where a sync is started.
@@ -14,7 +15,7 @@ export function SyncPill({ onSync }: { onSync?: () => void }) {
       <div className="home-sync off">
         <span className="pos-dot" aria-hidden="true" />
         <span>Toast POS · not connected</span>
-        <a className="home-sync-action" href="/settings/pos">Connect</a>
+        <a className="home-sync-action" href={POS_SETTINGS_PATH}>Connect</a>
       </div>
     )
   }

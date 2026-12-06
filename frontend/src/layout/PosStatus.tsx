@@ -1,6 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { POS_SETTINGS_PATH } from '../lib/routes'
 import { describeImport, usePosStatus } from './usePosStatus'
 
 // Whether the sales data is flowing, at the bottom of the sidebar: every forecast depends on it.
@@ -16,7 +17,7 @@ export function PosStatus() {
         <span className="pos-dot" aria-hidden="true" />
         <div>
           <strong>Toast POS not connected</strong>
-          <a href="/settings/pos">Connect Toast</a>
+          <a href={POS_SETTINGS_PATH}>Connect Toast</a>
         </div>
       </output>
     )

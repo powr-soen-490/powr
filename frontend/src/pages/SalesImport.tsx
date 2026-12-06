@@ -4,6 +4,7 @@
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { retrySalesImport, startSalesImport } from '../api/pos'
+import { POS_SETTINGS_PATH } from '../lib/routes'
 import { ImportRange } from './sales-import/ImportRange'
 import { ImportProgress, ImportSummary } from './sales-import/ImportResult'
 import { number } from './sales-import/salesDates'
@@ -22,7 +23,7 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
           <h1>Import sales history</h1>
           <p className="subtitle">Bring your Toast orders into POWR so the forecast learns from what you actually sold.</p>
         </div>
-        <a className="btn btn-primary" href="/settings/pos">Manage Toast connection</a>
+        <a className="btn btn-primary" href={POS_SETTINGS_PATH}>Manage Toast connection</a>
       </header>
 
       {requestError && <Alert title="Something went wrong.">{requestError}</Alert>}
