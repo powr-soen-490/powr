@@ -83,6 +83,16 @@ describe('Settings page', () => {
     expect(within(account).queryByText(/restaurant photo/i)).toBeNull()
   })
 
+  it('shows the delivery address only when there is a current restaurant', () => {
+    backend(true)
+    const { unmount } = render(<Settings user={OWNER} />)
+    expect(screen.getByRole('region', { name: 'Delivery address' })).toBeTruthy()
+    unmount()
+
+    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    expect(screen.queryByRole('region', { name: 'Delivery address' })).toBeNull()
+  })
+
   it('switches units and theme', () => {
     backend(true)
     render(<Settings user={OWNER} />)
