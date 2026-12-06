@@ -221,6 +221,7 @@ def test_owner_can_log_back_in(make_client: ClientFactory, sign_up_owner: SignUp
     response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
 
     assert response.status_code == 200
+    assert response.json()["first_name"] == "John"
     assert client.get("/api/auth/me").json()["restaurant_id"] == restaurant_id
 
 

@@ -182,6 +182,7 @@ def login(
         restaurant_id=account.restaurant_id,
         email=account.email,
         role=account.role,
+        first_name=account.first_name,
     )
 
 

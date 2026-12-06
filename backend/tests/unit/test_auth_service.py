@@ -114,7 +114,7 @@ def test_phone_number_and_address_are_left_out_of_reprs() -> None:
     profile = service.Profile("John", "Doe", phone_number=PHONE, address=ADDRESS)
     row = repository.ProfileRow("John", "Doe", phone_number=PHONE, address=ADDRESS)
     request = SignupRequest(**VALID)
-    login = repository.LoginRow(uuid4(), "john@example.com", "$argon2id$hash", None, None)
+    login = repository.LoginRow(uuid4(), "john@example.com", "$argon2id$hash", None, None, "John")
 
     for text in (repr(profile), repr(row), repr(request)):
         assert "John" in text

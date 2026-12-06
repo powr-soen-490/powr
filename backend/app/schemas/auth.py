@@ -49,6 +49,7 @@ class LoginRequest(BaseModel):
 
 
 class LoginResponse(SessionUser):
+    first_name: str | None = None
     message: str = "Logged in successfully."
 
 

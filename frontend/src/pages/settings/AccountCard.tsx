@@ -107,7 +107,7 @@ export function AccountCard({ user }: { user: AuthUser }) {
   const [editing, setEditing] = useState(false)
   const pictureKey = user.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined
   const photo = usePicture(pictureKey)
-  const firstName = useFirstName(user.user_id)
+  const firstName = useFirstName(user.user_id) || user.first_name || ''
   const restaurant = user.restaurant_name ?? user.email
 
   return (

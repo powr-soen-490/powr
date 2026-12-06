@@ -64,6 +64,7 @@ class Account:
     restaurant_id: UUID | None = None
     role: str | None = None
     restaurant_name: str | None = None
+    first_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,11 @@ def authenticate(db: Session, *, email: str, password: str) -> Account:
     if not verify_password(password, row.password_hash):
         raise InvalidCredentialsError(row.user_id)
     return Account(
-        user_id=row.user_id, restaurant_id=row.restaurant_id, email=row.email, role=row.role
+        user_id=row.user_id,
+        restaurant_id=row.restaurant_id,
+        email=row.email,
+        role=row.role,
+        first_name=row.first_name,
     )
 
 

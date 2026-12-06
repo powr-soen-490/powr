@@ -142,4 +142,13 @@ describe('Settings page', () => {
     expect(within(account).getByText('Marco')).toBeTruthy()
     localStorage.clear()
   })
+
+  it('shows the first name from sign-up when none was edited', () => {
+    backend(true)
+    render(<Settings user={{ ...OWNER, first_name: 'John' }} />)
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
+
+    expect(within(account).getByText('John')).toBeTruthy()
+    expect(within(account).queryByText('Not added')).toBeNull()
+  })
 })
