@@ -79,6 +79,27 @@ For each forecast weekday, the fallback averages that weekday's available sales 
 available sales in that trailing window. P10, P50, and P90 are all set to the resulting average.
 Each returned forecast row has `low_confidence=True` for this fallback and `False` for XGBoost.
 
+## Holiday effects
+
+A dish model sees each holiday at most once a year, and its two holiday flags mix days when the
+restaurant is busier with days when it is quieter, so on its own it barely reacts to holidays.
+`app.modules.forecasting.holiday_effects` learns them for the whole restaurant instead.
+`features.holiday_event` names each event on its actual date: the federal and Florida holidays
+plus Valentine's Day, Mother's and Father's Day, Halloween, Christmas Eve, New Year's Eve and
+the days between Christmas and New Year's Eve (one event). On every earlier occurrence, all
+dishes' sales that day are compared with the same weekday in the 4 weeks before (leaving out
+closed and event days). The average ratio is shrunk toward 1 by the number of years known: one
+year moves it halfway, two years two thirds. A dish's P10, P50 and P90 on an event day are
+multiplied by that effect, after the recursive forecast, so the next days' lags are not
+affected.
+
+Effects use only sales before the forecast's first day, including sales older than the
+training window: the service loads up to 3 years before it (`HOLIDAY_HISTORY_DAYS`). A day with
+no sales at all is taken as closed and teaches nothing, so a holiday the restaurant was closed
+on last year (Christmas, at Mykonos Grill) gets no effect. Effects cannot predict a holiday that
+behaves differently from earlier years, and a run's `metrics.training.holiday_effects` lists
+the effects it applied.
+
 ## Backtest
 
 `app.modules.forecasting.service.backtest_models` (or `backtest.run_backtest` on rows already

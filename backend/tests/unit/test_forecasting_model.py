@@ -18,6 +18,7 @@ from app.modules.forecasting.model import (
     MIN_XGBOOST_HISTORY_DAYS,
     DishQuantileModel,
     forecast_dishes,
+    train_and_forecast,
     train_dish_models,
 )
 from app.modules.forecasting.repository import DailyDishSales
@@ -209,3 +210,35 @@ def test_fallback_and_xgboost_dishes_are_flagged_separately_in_one_forecast() ->
     flags = {(row.item_id, row.low_confidence) for row in forecasts}
     assert flags == {("first", False), ("second", True)}
     assert all(Decimal(0) <= row.p10 <= row.p50 <= row.p90 for row in forecasts)
+
+
+def test_holiday_forecasts_are_scaled_by_effects_learned_before_the_training_window() -> None:
+    """Thanksgiving 2024 sold 4 of a usual 10. Training starts after it, so only the holiday
+    effect, learned from all earlier history, can lower Thanksgiving 2025."""
+    first, origin = date(2024, 10, 1), date(2025, 11, 24)
+    thanksgiving_2024, thanksgiving_2025 = date(2024, 11, 28), date(2025, 11, 27)
+    sales = [
+        DailyDishSales(
+            item_id="gyro",
+            item_name="Gyro",
+            business_date=first + timedelta(days=offset),
+            quantity=Decimal(4 if first + timedelta(days=offset) == thanksgiving_2024 else 10),
+            price=Decimal("9.95"),
+        )
+        for offset in range((origin - first).days)
+    ]
+
+    trained = train_and_forecast(
+        sales,
+        build_training_features(sales),
+        training_start=date(2025, 1, 1),
+        origin=origin,
+        num_boost_round=2,
+    )
+
+    by_day = {row.business_date: row for row in trained.forecasts}
+    ordinary = by_day[date(2025, 12, 2)]
+    assert trained.holiday_effects["thanksgiving"] == Decimal("0.7")
+    assert by_day[thanksgiving_2025].p50 == ordinary.p50 * Decimal("0.7")
+    assert by_day[thanksgiving_2025].p90 == ordinary.p90 * Decimal("0.7")
+    assert by_day[date(2025, 11, 25)].p50 == ordinary.p50  # not an event: unchanged

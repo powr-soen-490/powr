@@ -5,7 +5,7 @@
 from collections import defaultdict
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from math import nan
@@ -18,11 +18,13 @@ from app.modules.forecasting.features import (
     FeatureValue,
     TrainingFeatureRow,
     features_for_day,
+    holiday_event,
 )
+from app.modules.forecasting.holiday_effects import estimate_holiday_effects
 from app.modules.forecasting.repository import DailyDishSales
 
 # Saved with each run; change it whenever features, targets or the fallback change meaning.
-MODEL_VERSION = f"dish-quantile-xgboost-1/xgboost-{xgb.__version__}"
+MODEL_VERSION = f"dish-quantile-xgboost-2/xgboost-{xgb.__version__}"
 QUANTILES = (("p10", 0.1), ("p50", 0.5), ("p90", 0.9))
 FORECAST_HORIZON_DAYS = 14
 MIN_XGBOOST_HISTORY_DAYS = 56
@@ -64,6 +66,8 @@ class DailyQuantileForecast:
 class TrainedForecast:
     models: dict[str, DishQuantileModel]
     forecasts: list[DailyQuantileForecast]
+    # the effect of each holiday event in the forecast days, by event name
+    holiday_effects: dict[str, Decimal]
 
     @property
     def low_confidence_items(self) -> int:
@@ -82,7 +86,9 @@ def train_and_forecast(
     """Train on feature rows in [training_start, origin) and forecast 14 days from origin.
 
     Only dishes with sales history in the FEATURE_HISTORY_DAYS before the origin are kept, as
-    their forecasts need it; older history is not passed to the recursive forecast.
+    their forecasts need it. Forecasts on holiday events are then scaled by the restaurant's
+    holiday effects, learned from all history before the origin (older than training_start
+    too), so pass as much history as is imported.
     """
     training_rows = [row for row in features if training_start <= row.business_date < origin]
     if not training_rows:
@@ -98,7 +104,24 @@ def train_and_forecast(
     ]
     recent_items = {row.item_id for row in recent}
     forecastable = {item: model for item, model in models.items() if item in recent_items}
-    return TrainedForecast(models=forecastable, forecasts=forecast_dishes(forecastable, recent))
+    forecasts = forecast_dishes(forecastable, recent)
+
+    effects = estimate_holiday_effects(history, before=origin)
+    applied: dict[str, Decimal] = {}
+    adjusted: list[DailyQuantileForecast] = []
+    for forecast in forecasts:
+        event = holiday_event(forecast.business_date)
+        effect = effects.get(event) if event else None
+        if event and effect is not None:
+            applied[event] = effect
+            forecast = replace(
+                forecast,
+                p10=forecast.p10 * effect,
+                p50=forecast.p50 * effect,
+                p90=forecast.p90 * effect,
+            )
+        adjusted.append(forecast)
+    return TrainedForecast(models=forecastable, forecasts=adjusted, holiday_effects=applied)
 
 
 def train_dish_models(

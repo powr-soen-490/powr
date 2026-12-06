@@ -172,3 +172,41 @@ def _is_holiday(day: date, *, florida: bool) -> bool:
 def is_holiday(day: date) -> bool:
     """A US federal or Florida holiday, including the weekday observed for a weekend one."""
     return _is_holiday(day, florida=False) or _is_holiday(day, florida=True)
+
+
+def holiday_event(day: date) -> str | None:
+    """The named event a restaurant's demand may react to on this day, or None.
+
+    Events are on their actual dates, not the observed weekday: diners celebrate on the day.
+    Dec 26-30 share one event, the week between Christmas and New Year's Eve.
+    """
+    return _events_for_year(day.year).get(day)
+
+
+@cache
+def _events_for_year(year: int) -> dict[date, str]:
+    thanksgiving = _nth_weekday(year, 11, 3, 4)
+    events = {
+        date(year, 1, 1): "new_years_day",
+        _nth_weekday(year, 1, 0, 3): "martin_luther_king_day",
+        date(year, 2, 14): "valentines_day",
+        _nth_weekday(year, 2, 0, 3): "presidents_day",
+        _nth_weekday(year, 5, 6, 2): "mothers_day",
+        _last_weekday(year, 5, 0): "memorial_day",
+        _nth_weekday(year, 6, 6, 3): "fathers_day",
+        date(year, 7, 4): "independence_day",
+        _nth_weekday(year, 9, 0, 1): "labor_day",
+        _nth_weekday(year, 10, 0, 2): "columbus_day",
+        date(year, 10, 31): "halloween",
+        date(year, 11, 11): "veterans_day",
+        thanksgiving: "thanksgiving",
+        thanksgiving + timedelta(days=1): "day_after_thanksgiving",
+        date(year, 12, 24): "christmas_eve",
+        date(year, 12, 25): "christmas",
+        date(year, 12, 31): "new_years_eve",
+    }
+    if year >= 2021:
+        events.setdefault(date(year, 6, 19), "juneteenth")
+    for day in range(26, 31):
+        events[date(year, 12, day)] = "christmas_to_new_year"
+    return events

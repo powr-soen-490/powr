@@ -37,8 +37,8 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.database import create_session_factory  # noqa: E402
 from app.modules.forecasting.backtest import BacktestResult, seasonal_naive  # noqa: E402
 from app.modules.forecasting.features import (  # noqa: E402
-    FEATURE_HISTORY_DAYS,
     build_training_features,
+    holiday_event,
     is_holiday,
 )
 from app.modules.forecasting.model import (  # noqa: E402
@@ -49,6 +49,7 @@ from app.modules.forecasting.model import (  # noqa: E402
 )
 from app.modules.forecasting.repository import DailyDishSales  # noqa: E402
 from app.modules.forecasting.service import (  # noqa: E402
+    HISTORY_BEFORE_TRAINING_DAYS,
     backtest_models,
     get_training_data,
     run_forecast,
@@ -89,7 +90,7 @@ def show_comparison(db: Session, args: argparse.Namespace) -> None:
         db,
         restaurant_id=args.restaurant,
         provider=args.provider,
-        start_date=training_start - timedelta(days=FEATURE_HISTORY_DAYS),
+        start_date=training_start - timedelta(days=HISTORY_BEFORE_TRAINING_DAYS),
         end_date=last_day,
     )
     print(f"Training on {training_start} to {origin - timedelta(days=1)}...")
@@ -102,8 +103,11 @@ def show_comparison(db: Session, args: argparse.Namespace) -> None:
     )
     print(
         f"{len(trained.models)} dishes, {trained.low_confidence_items} on the low-confidence "
-        "fallback. Quantities are totals over all dishes; P10-P90 sums each dish's range.\n"
+        "fallback. Quantities are totals over all dishes; P10-P90 sums each dish's range."
     )
+    for event, effect in sorted(trained.holiday_effects.items()):
+        print(f"Holiday effect {event}: forecasts x {effect:.2f}, learned from earlier years")
+    print()
     _print_days(trained.forecasts, history, origin)
     _print_top_dishes(trained.forecasts, history, origin, args.top)
 
@@ -149,13 +153,13 @@ def _print_days(
     p50 = _totals((row.business_date, row.p50) for row in forecasts)
     p90 = _totals((row.business_date, row.p90) for row in forecasts)
 
-    print(f"{'Date':12}{'Day':5}{'Holiday':9}{'Actual':>8}{'P50':>8}{'P10-P90':>16}{'Naive':>8}")
+    print(f"{'Date':12}{'Day':5}{'Event':24}{'Actual':>8}{'P50':>8}{'P10-P90':>16}{'Naive':>8}")
     model_error = naive_error = sold = Decimal(0)
     for offset in range(FORECAST_HORIZON_DAYS):
         day = origin + timedelta(days=offset)
         band = f"{_number(p10.get(day), 0)}-{_number(p90.get(day), 0)}"
         print(
-            f"{day!s:12}{day:%a}  {'yes' if is_holiday(day) else '':9}"
+            f"{day!s:12}{day:%a}  {_event_label(day):24}"
             f"{_number(actual.get(day), 0):>8}{_number(p50.get(day), 1):>8}{band:>16}"
             f"{_number(naive.get(day), 0):>8}"
         )
@@ -183,6 +187,8 @@ def _print_top_dishes(
         if origin <= row.business_date < end:
             sold[row.item_id] += row.quantity
             names[row.item_id] = f"{row.item_name} (${row.price})" if row.price else row.item_name
+    if top < 1:
+        return
     forecast = _totals((row.item_id, row.p50) for row in forecasts)
 
     print(f"\nTop {top} dishes over the 14 days:")
@@ -191,6 +197,13 @@ def _print_top_dishes(
         print(
             f"{names[item_id][:44]:45}{sold[item_id]:>8.0f}{_number(forecast.get(item_id), 1):>8}"
         )
+
+
+def _event_label(day: date) -> str:
+    event = holiday_event(day)
+    if event:
+        return event.replace("_", " ")[:23]
+    return "public holiday" if is_holiday(day) else ""
 
 
 def _naive_totals(

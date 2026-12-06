@@ -17,6 +17,7 @@ from app.modules.forecasting.features import (
     TrainingFeatureRow,
     build_training_features,
 )
+from app.modules.forecasting.holiday_effects import HOLIDAY_HISTORY_DAYS
 from app.modules.forecasting.model import (
     DEFAULT_NUM_BOOST_ROUND,
     DEFAULT_XGBOOST_PARAMETERS,
@@ -29,6 +30,9 @@ from app.modules.forecasting.model import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Sales loaded before a training window: lag features and past holidays' effects need them.
+HISTORY_BEFORE_TRAINING_DAYS = max(FEATURE_HISTORY_DAYS, HOLIDAY_HISTORY_DAYS)
 
 type Parameters = Mapping[str, int | float | str]
 
@@ -137,7 +141,7 @@ def backtest_models(
         db,
         restaurant_id=restaurant_id,
         provider=provider,
-        start_date=start_date - timedelta(days=FEATURE_HISTORY_DAYS),
+        start_date=start_date - timedelta(days=HISTORY_BEFORE_TRAINING_DAYS),
         end_date=end_date,
     )
     return run_backtest(
@@ -230,7 +234,7 @@ def _train_and_save(
         db,
         restaurant_id=restaurant_id,
         provider=provider,
-        start_date=training_start - timedelta(days=FEATURE_HISTORY_DAYS),
+        start_date=training_start - timedelta(days=HISTORY_BEFORE_TRAINING_DAYS),
         end_date=training_end,
     )
     if not history:
@@ -266,6 +270,9 @@ def _train_and_save(
             "items": len(trained.models),
             "low_confidence_items": trained.low_confidence_items,
             "forecast_rows": saved,
+            "holiday_effects": {
+                event: str(effect) for event, effect in sorted(trained.holiday_effects.items())
+            },
         },
     }
     repository.finish_run(db, restaurant_id=restaurant_id, run_id=run_id, metrics=metrics)

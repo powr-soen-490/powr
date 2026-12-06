@@ -71,6 +71,10 @@ imported from the POS (never a hand-made file):
 - **Model:** one XGBoost model per menu item, made of three quantile models that give a low
   (P10), likely (P50) and high (P90) quantity. Days 2 to 14 are forecast one at a time, each
   using the previous days' P50 as their recent sales.
+- **Holidays:** a dish sees each holiday too rarely to learn it, so the effect of each named
+  event (Thanksgiving, Christmas Eve, the week after Christmas, ...) is learned for the whole
+  restaurant from earlier years: total sales that day against the usual same weekday. Dish
+  forecasts on that day are multiplied by it.
 - **New dishes:** with under 8 weeks of sales, a dish gets the average of the same weekday over
   the last 4 weeks instead, flagged low-confidence.
 - **Backtest:** at each of 12 weekly points in the past, the models are trained only on earlier

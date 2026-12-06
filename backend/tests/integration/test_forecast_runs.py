@@ -84,6 +84,7 @@ def test_a_run_saves_its_settings_metrics_and_forecasts(db: Session) -> None:
         "items": 2,
         "low_confidence_items": 1,
         "forecast_rows": 2 * FORECAST_HORIZON_DAYS,
+        "holiday_effects": {},  # no event in the forecast days has an earlier year
     }
     assert run["finished_at"] is not None
     assert run["error"] is None
