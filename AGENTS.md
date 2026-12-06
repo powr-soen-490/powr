@@ -32,8 +32,10 @@ backend/
       pos/             PosAdapter interface and internal POS models; <provider>/ per POS
     modules/           one package per business area: service.py, repository.py and,
                        for newer modules, their own router.py
-      auth/            owner sign-up and login
-      invites/         kitchen-manager invites (router, service, repository)
+      auth/            sign-up (the user only, no restaurant), login, the session's current
+                       restaurant (none, or one of the user's memberships)
+      invites/         kitchen-manager invites for new and existing accounts (router,
+                       service, repository)
       pos/             POS credentials, connection, Toast token reuse, sales import
       restaurants/     the restaurant's own details: its address (router, service, repository)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
@@ -62,6 +64,11 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
   services never import FastAPI.
 - Modules call each other only through services, never another module's repository.
 - Every restaurant-owned table has a `restaurant_id`, and every query filters by it.
+- Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
+  refuse a session with no current restaurant (403); endpoints on the account itself take
+  `SignedInUserDep`. Memberships and roles are read from the database on every request.
+- Phone numbers and addresses never appear in logs or error messages. Log database errors
+  with `describe_database_error` (`app/core/logging_config.py`), not their full message.
 - Toast: never log in per request; reuse the saved token. The rules are in
   `docs/integrations/toast.md`, section "Toast Logins and the Saved Token".
 - Raw POS payloads never leave `integrations/pos/<provider>/`; adapters return the internal
