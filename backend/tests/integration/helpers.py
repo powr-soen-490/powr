@@ -38,3 +38,19 @@ def add_membership(
             "VALUES (:restaurant_id, :user_id, :role)"
         )
     db.execute(statement, {"restaurant_id": restaurant_id, "user_id": user_id, "role": role})
+
+
+def add_toast_connection(
+    db: Connection | Session, restaurant_id: uuid.UUID | str, client_id: str = "client"
+) -> None:
+    """Connect the restaurant to Toast location "guid". The secret is a placeholder, so only
+    tests that never decrypt it (their Toast adapter is a fake) can use this. The caller
+    commits."""
+    db.execute(
+        text(
+            "INSERT INTO pos_connections "
+            "(restaurant_id, provider, location_id, client_id, client_secret) "
+            "VALUES (:restaurant_id, 'TOAST', 'guid', :client_id, 'not-decrypted-in-tests')"
+        ),
+        {"restaurant_id": restaurant_id, "client_id": client_id},
+    )

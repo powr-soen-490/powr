@@ -23,6 +23,7 @@ from app.main import fail_interrupted_imports as fail_interrupted_imports_at_sta
 from app.modules.pos import import_service
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_service import (
+    ARCHIVED_ERROR,
     DEFAULT_START_DATE,
     RESTARTED_ERROR,
     ImportAlreadyRunningError,
@@ -30,8 +31,10 @@ from app.modules.pos.import_service import (
     ImportNotRetryableError,
     InvalidImportRangeError,
     PosNotConnectedError,
+    RestaurantArchivedError,
 )
 from app.modules.pos.sync_job_repository import SyncJob
+from tests.integration.helpers import add_toast_connection
 from tests.unit.toast_fakes import RECORDED_WEEK_DIR, FakeToast
 
 NOV_9 = date(2026, 11, 9)
@@ -64,15 +67,19 @@ def add_restaurant(db: Session, *, connected: bool = True) -> uuid.UUID:
         text("INSERT INTO restaurants (name) VALUES ('Mykonos Grill') RETURNING id")
     ).scalar_one()
     if connected:
-        db.execute(
-            text(
-                "INSERT INTO pos_connections (restaurant_id, provider, location_id) "
-                "VALUES (:restaurant_id, 'TOAST', 'guid')"
-            ),
-            {"restaurant_id": restaurant_id},
-        )
+        add_toast_connection(db, restaurant_id)
     db.commit()
     return restaurant_id
+
+
+def archive(sessions: sessionmaker[Session], restaurant_id: uuid.UUID) -> None:
+    """Archive the restaurant in its own transaction, as DELETE /api/restaurant does."""
+    with sessions() as other:
+        other.execute(
+            text("UPDATE restaurants SET archived_at = NOW() WHERE id = :id"),
+            {"id": restaurant_id},
+        )
+        other.commit()
 
 
 def recorded_day(day: date) -> httpx2.Response:
@@ -203,6 +210,71 @@ def test_disconnecting_toast_stops_the_import_and_keeps_saved_sales(
     assert job.error is not None and "disconnected" in job.error
     with pytest.raises(PosNotConnectedError):
         import_service.retry_import(db, restaurant_id=restaurant_id, job_id=job.id)
+
+
+def test_an_archived_restaurant_cannot_start_or_retry_an_import(
+    db: Session, sessions: sessionmaker[Session], restaurant_id: uuid.UUID
+) -> None:
+    failed = run(sessions, start(db, restaurant_id), fake_toast(httpx2.Response(503)))
+    assert failed.status == "failed"
+
+    archive(sessions, restaurant_id)
+
+    with pytest.raises(RestaurantArchivedError):
+        start(db, restaurant_id)
+    with pytest.raises(RestaurantArchivedError):
+        import_service.retry_import(db, restaurant_id=restaurant_id, job_id=failed.id)
+    after = jobs.get_job(db, job_id=failed.id, restaurant_id=restaurant_id)
+    assert after is not None and after.status == "failed"
+
+
+def test_a_job_resumed_after_archiving_stops_without_calling_toast(
+    db: Session, sessions: sessionmaker[Session], restaurant_id: uuid.UUID
+) -> None:
+    job = start(db, restaurant_id)
+    archive(sessions, restaurant_id)
+    toast = fake_toast(*(recorded_day(day) for day in ORDERS))
+
+    stopped = run(sessions, job, toast)
+
+    assert (stopped.status, stopped.error) == ("failed", ARCHIVED_ERROR)
+    assert toast.requests == []
+    assert saved_orders(db, restaurant_id) == 0
+
+
+def test_archiving_during_an_import_stops_it_before_the_next_day(
+    db: Session, sessions: sessionmaker[Session], restaurant_id: uuid.UUID
+) -> None:
+    # Toast asks to wait while the first day is fetched; the owner archives meanwhile.
+    toast = fake_toast(
+        httpx2.Response(429, headers={"Retry-After": "120"}),
+        *(recorded_day(day) for day in ORDERS),
+    )
+
+    def archive_while_waiting(seconds: float) -> None:
+        toast.sleep(seconds)
+        archive(sessions, restaurant_id)
+
+    job = start(db, restaurant_id)
+    import_service.run_import(
+        sessions,
+        job_id=job.id,
+        restaurant_id=restaurant_id,
+        make_adapter=lambda _db, restaurant: toast.adapter(
+            connection=PosConnection(
+                id=uuid.uuid4(), restaurant_id=restaurant, provider="TOAST", location_id="guid"
+            )
+        ),
+        sleep=archive_while_waiting,
+    )
+
+    stopped = jobs.get_job(db, job_id=job.id, restaurant_id=restaurant_id)
+    assert stopped is not None
+    assert (stopped.status, stopped.error) == ("failed", ARCHIVED_ERROR)
+    assert stopped.last_completed_date == NOV_9  # the day being fetched is kept
+    assert saved_orders(db, restaurant_id) == ORDERS[NOV_9]
+    asked = [request.url.params["businessDate"] for request in toast.requests_to(ORDERS_PATH)]
+    assert "20261110" not in asked
 
 
 def test_a_rejected_toast_login_fails_the_import(
