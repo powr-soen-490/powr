@@ -36,7 +36,8 @@ backend/
                        restaurant (none, or one of the user's memberships)
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
-      pos/             POS credentials, connection, Toast token reuse, sales import
+      pos/             each restaurant's POS connections (one per provider, with their
+                       encrypted login), Toast token reuse, sales import
       restaurants/     create and list the user's restaurants; the current restaurant's
                        details, address, members and archiving (router, service, repository)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
