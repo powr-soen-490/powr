@@ -33,15 +33,26 @@ DROP_SALES_IMPORT_TABLES = (
 DROP_RECIPE_TABLES = (
     "DROP TABLE IF EXISTS recipe_modifier_lines, recipe_lines, recipe_versions, recipes"
 )
+# Undo db/13_user_profile.sql. Runs before DROP_AUTH_TABLES, so IF EXISTS keeps a second
+# down from failing once those tables are gone.
+UNDO_USER_PROFILE = (
+    "ALTER TABLE IF EXISTS users DROP COLUMN IF EXISTS first_name,"
+    " DROP COLUMN IF EXISTS last_name, DROP COLUMN IF EXISTS phone_number,"
+    " DROP COLUMN IF EXISTS address",
+    "ALTER TABLE IF EXISTS restaurant_memberships ALTER COLUMN role DROP DEFAULT",
+)
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
     # pool_pre_ping replaces connections dropped while the free-tier database was suspended.
+    # hide_parameters keeps bound values (phone numbers, addresses, password hashes) out of
+    # database error messages, which are logged with their tracebacks.
     engine = create_engine(
         database_url,
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
+        hide_parameters=True,
         connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
     )
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -80,9 +91,11 @@ def migrate_up(engine: Engine) -> None:
 
 
 def migrate_down(engine: Engine) -> None:
-    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql and db/07_recipes.sql: drops
-    their tables and everything in them."""
+    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql and
+    db/13_user_profile.sql: drops their tables and columns and everything in them."""
     with engine.begin() as connection:
+        for statement in UNDO_USER_PROFILE:
+            connection.execute(text(statement))
         connection.execute(text(DROP_RECIPE_TABLES))
         connection.execute(text(DROP_SALES_IMPORT_TABLES))
         connection.execute(text(DROP_AUTH_TABLES))
