@@ -21,6 +21,7 @@ from app.integrations.pos.models import PosConnection
 from app.integrations.pos.toast.menus import MENUS_PATH
 from app.integrations.pos.toast.orders import ORDERS_PATH
 from app.modules.pos import import_service
+from tests.integration.helpers import add_toast_connection
 from tests.unit.toast_fakes import RECORDED_WEEK_DIR, FakeToast
 
 IMPORTS = "/api/pos/toast/imports"
@@ -56,13 +57,7 @@ def connected_owner(
     owner = make_client()
     restaurant_id = sign_up_owner(owner, email)["restaurant_id"]
     with engine.begin() as connection:
-        connection.execute(
-            text(
-                "INSERT INTO pos_connections (restaurant_id, provider, location_id) "
-                "VALUES (:restaurant_id, 'TOAST', 'guid')"
-            ),
-            {"restaurant_id": restaurant_id},
-        )
+        add_toast_connection(connection, restaurant_id)
     return owner
 
 

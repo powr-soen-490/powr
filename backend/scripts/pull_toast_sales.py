@@ -3,8 +3,9 @@
 # AI contribution: 50% or more AI-generated
 """Pull about 30 days of Mykonos Grill sales through the ToastAdapter and print a summary.
 
-Logs in with TOAST_CLIENT_ID and TOAST_CLIENT_SECRET from .env. When the app is connected to
-Toast with the same client ID, it reuses the app's saved token instead, so it needs no login.
+Logs in with TOAST_CLIENT_ID and TOAST_CLIENT_SECRET from .env. When TOAST_SCRIPT_RESTAURANT_ID
+names a restaurant in the local app connected to Toast with the same client ID, it reuses that
+restaurant's saved token instead, so it needs no login.
 """
 
 import sys
@@ -62,11 +63,13 @@ def main() -> None:
         client_secret=client_secret,
     )
 
-    with script_token_store(credentials.client_id) as token_store:
+    with script_token_store(
+        credentials.client_id, settings.toast_script_restaurant_id
+    ) as token_store:
         if isinstance(token_store, MemoryTokenStore):
-            print("The app has no saved Toast login for this client ID; logging in once.")
+            print("No restaurant in the app has a saved Toast login to reuse; logging in once.")
         else:
-            print("Reusing the app's saved Toast login.")
+            print("Reusing the restaurant's saved Toast login.")
         adapter = ToastAdapter(
             connection,
             credentials,

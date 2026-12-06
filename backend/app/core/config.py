@@ -6,6 +6,7 @@ import base64
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from uuid import UUID
 
 from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,6 +53,9 @@ class Settings(BaseSettings):
     toast_client_id: str | None = None
     toast_client_secret: str | None = None
     toast_restaurant_guid: str | None = None
+    # The restaurant (its id in the local database) the Toast scripts act for: when it is
+    # connected with TOAST_CLIENT_ID, they reuse its saved token instead of logging in.
+    toast_script_restaurant_id: UUID | None = None
     # Local development without Toast: answer every Toast request from the recorded week in
     # backend/dev_data/toast_week instead of calling Toast. Refused when deployed.
     toast_use_recorded_data: bool = False
