@@ -87,7 +87,7 @@ This script pulls the last 30 days of sales and prints a summary.
 
 Both endpoints require **owner authentication** and use the session's current restaurant. Each restaurant's Toast login is stored encrypted in its own `pos_connections` row, not in `.env`, together with its Toast restaurant GUID.
 
-The owner connects Toast on the Toast connection page (`/settings/pos`, linked from **Settings → POS Settings**), which fills that row; see [Connecting a Restaurant](#connecting-a-restaurant).
+The owner connects Toast on the Toast connection page (`/app/settings/pos`, linked from **Settings → POS Settings**), which fills that row; see [Connecting a Restaurant](#connecting-a-restaurant).
 
 **Test with curl:**
 
@@ -522,7 +522,7 @@ Grill data, scrubbed: the menu and the orders of **Nov 9–15, 2026**, in
    (`docker compose up -d backend`; `restart` does not read `.env` again). If your database
    existed before #53, add the new tables first; see
    [Run the backend](../development/setup.md#option-a-with-docker) in the setup guide.
-2. Connect Toast on `/settings/pos` with **any** client ID and secret. The page shows
+2. Connect Toast on `/app/settings/pos` with **any** client ID and secret. The page shows
    "Connected to: Recorded Toast week (Nov 9-15, 2026)".
 3. On **Import sales history**, import **2026-11-09 to 2026-11-15**: 367 orders, 743 items.
 
