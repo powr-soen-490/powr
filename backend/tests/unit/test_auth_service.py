@@ -2,10 +2,13 @@
 # AI contribution: 50% or more AI-generated
 """Unit tests for the sign-up rules and their database failures (modules/auth/service.py)."""
 
+from collections.abc import Callable
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.orm import Session
 
 from app.modules.auth import service
 
@@ -94,3 +97,52 @@ def test_a_database_failure_becomes_a_logged_storage_error_and_rolls_back(
 
 def test_email_is_normalized() -> None:
     assert service.normalize_email("  John@Example.COM ") == "john@example.com"
+
+
+@pytest.mark.parametrize(
+    ("operation", "kwargs", "message"),
+    [
+        (
+            service.login_is_rate_limited,
+            {
+                "client_ip": "127.0.0.1",
+                "email": "john@example.com",
+                "max_attempts": 5,
+                "window_seconds": 60,
+            },
+            "checking login rate limit",
+        ),
+        (
+            service.record_failed_login,
+            {"client_ip": "127.0.0.1", "email": "john@example.com", "window_seconds": 60},
+            "recording failed login",
+        ),
+        (
+            service.clear_failed_logins,
+            {"client_ip": "127.0.0.1", "email": "john@example.com"},
+            "clearing failed logins",
+        ),
+        (
+            service.revoke_session,
+            {"token": "token", "max_age_seconds": 60},
+            "revoking session",
+        ),
+    ],
+)
+def test_auth_state_database_failure_rolls_back(
+    operation: Callable[..., object],
+    kwargs: dict[str, object],
+    message: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    db = MagicMock(spec=Session)
+    error = OperationalError("SELECT", {}, Exception("database is down"))
+    db.execute.side_effect = error
+
+    with pytest.raises(service.AuthStorageError) as raised:
+        operation(db, **kwargs)
+
+    assert raised.value.__cause__ is error
+    db.rollback.assert_called_once()
+    db.commit.assert_not_called()
+    assert message in caplog.text
