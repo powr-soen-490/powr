@@ -153,6 +153,11 @@ def login(
                 client_ip,
                 failures,
             )
+        if failures >= settings.login_max_failed_attempts:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=RATE_LIMIT_ERROR,
+            ) from exc
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=GENERIC_AUTH_ERROR,
