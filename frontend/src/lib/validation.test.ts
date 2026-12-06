@@ -7,6 +7,8 @@ import {
   validateEmail,
   validateEula,
   validateNewPassword,
+  validateFirstName,
+  validateLastName,
   validatePassword,
   validateRestaurantName,
 } from './validation'
@@ -32,6 +34,18 @@ describe('validatePassword', () => {
 
   it('accepts any non-empty password', () => {
     expect(validatePassword('x')).toBeNull()
+  })
+})
+
+describe('validateFirstName and validateLastName', () => {
+  it('require a non-blank name', () => {
+    expect(validateFirstName('   ')).toBe('Enter your first name.')
+    expect(validateLastName('')).toBe('Enter your last name.')
+  })
+
+  it('cap the length at 100 characters', () => {
+    expect(validateFirstName('a'.repeat(101))).toBe('Use 100 characters or fewer.')
+    expect(validateLastName(` ${'a'.repeat(100)} `)).toBeNull()
   })
 })
 
