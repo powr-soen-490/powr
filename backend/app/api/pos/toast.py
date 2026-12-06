@@ -36,27 +36,18 @@ logger = logging.getLogger(__name__)
 
 
 def _get_toast_adapter(db: Session, restaurant_id: UUID) -> ToastAdapter:
-    """A ToastAdapter that reuses the saved Toast token, or HTTPException if not configured."""
+    """A ToastAdapter for the restaurant's own Toast connection that reuses its saved token,
+    or HTTPException if it is not connected."""
     try:
         return toast_tokens.connected_toast_adapter(db, restaurant_id, currency="USD")
-    except service.CredentialsStorageError as exc:
-        logger.exception("Failed to retrieve Toast credentials")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrieve Toast credentials.",
-        ) from exc
     except service.ConnectionStorageError as exc:
-        logger.exception("Failed to retrieve Toast connection for restaurant %s", restaurant_id)
+        # The service logged a summary of the cause; the cause itself can quote saved secrets.
+        logger.warning("Failed to retrieve the Toast connection for restaurant %s", restaurant_id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve Toast connection.",
         ) from exc
-    except toast_tokens.ToastCredentialsMissingError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Toast credentials not configured.",
-        ) from exc
-    except toast_tokens.ToastConnectionMissingError as exc:
+    except toast_tokens.ToastNotConnectedError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Toast connection not configured for this restaurant.",
