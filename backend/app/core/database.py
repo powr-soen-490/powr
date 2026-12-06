@@ -41,6 +41,12 @@ UNDO_USER_PROFILE = (
     " DROP COLUMN IF EXISTS address",
     "ALTER TABLE IF EXISTS restaurant_memberships ALTER COLUMN role DROP DEFAULT",
 )
+# Undo db/14_restaurant_profile.sql. Dropping currency also drops ck_restaurants_currency.
+UNDO_RESTAURANT_PROFILE = (
+    "ALTER TABLE IF EXISTS restaurants DROP COLUMN IF EXISTS phone_number,"
+    " DROP COLUMN IF EXISTS time_zone, DROP COLUMN IF EXISTS currency,"
+    " DROP COLUMN IF EXISTS onboarding_completed_at, DROP COLUMN IF EXISTS archived_at"
+)
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
@@ -91,9 +97,11 @@ def migrate_up(engine: Engine) -> None:
 
 
 def migrate_down(engine: Engine) -> None:
-    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql and
-    db/13_user_profile.sql: drops their tables and columns and everything in them."""
+    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
+    db/13_user_profile.sql and db/14_restaurant_profile.sql: drops their tables and columns and
+    everything in them."""
     with engine.begin() as connection:
+        connection.execute(text(UNDO_RESTAURANT_PROFILE))
         for statement in UNDO_USER_PROFILE:
             connection.execute(text(statement))
         connection.execute(text(DROP_RECIPE_TABLES))
