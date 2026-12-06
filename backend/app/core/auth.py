@@ -8,6 +8,9 @@ path, so a user cannot reach another restaurant's data by changing an id in the 
 
 A user can belong to no restaurant yet (right after sign-up) or to several. Endpoints that only
 need the account (e.g. /api/auth/me) take SignedInUserDep, whose restaurant may be None.
+
+An archived restaurant is never a current restaurant: its data stays in the database, but no
+endpoint taking CurrentUserDep or OwnerDep can reach it.
 """
 
 from dataclasses import dataclass
@@ -33,7 +36,7 @@ NO_RESTAURANT_ERROR = "Choose a restaurant to continue."
 @dataclass(frozen=True)
 class SignedInUser:
     """The signed-in account. The restaurant fields are None when there is no current restaurant:
-    the session never picked one, or the user is no longer a member of it."""
+    the session never picked one, the user is no longer a member of it, or it was archived."""
 
     user_id: UUID
     email: str
@@ -76,8 +79,9 @@ def get_signed_in_user(
     """Resolves the signed-in user from the session cookie, or returns 401.
 
     The cookie only identifies the user and their current restaurant. The membership and role are
-    read from the database on every request, so a changed role or a removed membership takes
-    effect on the next request, even for a session created before the change.
+    read from the database on every request, so a changed role, a removed membership or an
+    archived restaurant takes effect on the next request, even for a session created before
+    the change.
     """
     token = request.cookies.get(settings.session_cookie_name, "")
     session_data = verify_session_token(
@@ -95,9 +99,10 @@ def get_signed_in_user(
             SELECT u.id AS user_id, u.email, r.id AS restaurant_id, r.name AS restaurant_name,
                    rm.role
             FROM users u
-            LEFT JOIN restaurant_memberships rm
-                ON rm.user_id = u.id AND rm.restaurant_id = CAST(:restaurant_id AS UUID)
-            LEFT JOIN restaurants r ON r.id = rm.restaurant_id
+            LEFT JOIN (
+                restaurant_memberships rm
+                JOIN restaurants r ON r.id = rm.restaurant_id AND r.archived_at IS NULL
+            ) ON rm.user_id = u.id AND rm.restaurant_id = CAST(:restaurant_id AS UUID)
             WHERE u.id = :user_id
             """
         ),
@@ -119,7 +124,8 @@ SignedInUserDep = Annotated[SignedInUser, Depends(get_signed_in_user)]
 
 
 def get_current_user(user: SignedInUserDep) -> CurrentUser:
-    """The signed-in user and their current restaurant; 403 when there is no current restaurant."""
+    """The signed-in user and their current restaurant; 403 when there is no current restaurant,
+    including when it was archived."""
     if user.restaurant_id is None or user.restaurant_name is None or user.role is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=NO_RESTAURANT_ERROR)
     return CurrentUser(

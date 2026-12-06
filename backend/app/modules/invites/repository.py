@@ -89,7 +89,8 @@ def claim_invite(db: Session, token_hash: str, email: str | None = None) -> dict
 
     The WHERE clause and the update run together, so if the same link is accepted twice at the
     same time, only one request gets the row back. Returns None when the link is unknown,
-    expired, revoked or already used, or, when ``email`` is given, was sent to another email.
+    expired, revoked or already used, when its restaurant was archived, or, when ``email`` is
+    given, was sent to another email.
     """
     row = db.execute(
         text("""
@@ -100,6 +101,7 @@ def claim_invite(db: Session, token_hash: str, email: str | None = None) -> dict
               AND revoked_at IS NULL
               AND expires_at > NOW()
               AND (CAST(:email AS TEXT) IS NULL OR email = :email)
+              AND restaurant_id IN (SELECT id FROM restaurants WHERE archived_at IS NULL)
             RETURNING id, restaurant_id, email, role
         """),
         {"token_hash": token_hash, "email": email},

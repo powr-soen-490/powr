@@ -1,7 +1,11 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
 """Database queries for sign-up, login and the session's restaurant. The service commits or
-rolls back."""
+rolls back.
+
+Archived restaurants are left out of every membership query: they can't be picked, listed or
+used at login.
+"""
 
 from dataclasses import dataclass, field
 from uuid import UUID
@@ -81,12 +85,15 @@ def insert_eula_acceptance(db: Session, user_id: UUID, eula_version: str) -> Non
 
 def find_login(db: Session, email: str) -> LoginRow | None:
     """The account for this email, with its oldest membership; restaurant_id and role are None
-    when the user belongs to no restaurant."""
+    when the user belongs to no restaurant that is still active."""
     row = db.execute(
         text("""
             SELECT u.id AS user_id, u.email, u.password_hash, rm.restaurant_id, rm.role
             FROM users u
-            LEFT JOIN restaurant_memberships rm ON rm.user_id = u.id
+            LEFT JOIN (
+                restaurant_memberships rm
+                JOIN restaurants r ON r.id = rm.restaurant_id AND r.archived_at IS NULL
+            ) ON rm.user_id = u.id
             WHERE LOWER(u.email) = :email
             ORDER BY rm.created_at ASC NULLS LAST
             LIMIT 1
@@ -110,7 +117,9 @@ def find_membership(db: Session, user_id: UUID, restaurant_id: UUID) -> Membersh
             SELECT r.id AS restaurant_id, r.name AS restaurant_name, rm.role
             FROM restaurant_memberships rm
             JOIN restaurants r ON r.id = rm.restaurant_id
-            WHERE rm.user_id = :user_id AND rm.restaurant_id = :restaurant_id
+            WHERE rm.user_id = :user_id
+              AND rm.restaurant_id = :restaurant_id
+              AND r.archived_at IS NULL
         """),
         {"user_id": user_id, "restaurant_id": restaurant_id},
     ).first()
@@ -122,13 +131,13 @@ def find_membership(db: Session, user_id: UUID, restaurant_id: UUID) -> Membersh
 
 
 def list_memberships(db: Session, user_id: UUID) -> list[MembershipRow]:
-    """Every restaurant the user belongs to, oldest membership first."""
+    """Every active restaurant the user belongs to, oldest membership first."""
     rows = db.execute(
         text("""
             SELECT r.id AS restaurant_id, r.name AS restaurant_name, rm.role
             FROM restaurant_memberships rm
             JOIN restaurants r ON r.id = rm.restaurant_id
-            WHERE rm.user_id = :user_id
+            WHERE rm.user_id = :user_id AND r.archived_at IS NULL
             ORDER BY rm.created_at ASC, r.name ASC
         """),
         {"user_id": user_id},
