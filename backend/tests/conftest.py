@@ -28,7 +28,6 @@ from app.core import security  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.core.database import migrate_up  # noqa: E402
 from app.main import create_app  # noqa: E402
-from tests.integration.helpers import add_membership, add_restaurant  # noqa: E402
 
 # Meets the password policy; used by sign_up_owner.
 TEST_PASSWORD = "Str0ng!Password"
@@ -167,23 +166,27 @@ def signup_payload(email: str, **overrides: Any) -> dict[str, Any]:
     }
 
 
+def restaurant_payload(name: str, **overrides: Any) -> dict[str, Any]:
+    """A valid POST /api/restaurants body for this name."""
+    return {"name": name, "time_zone": "America/Toronto", "currency": "CAD", **overrides}
+
+
 @pytest.fixture
-def sign_up_owner(migrated_engine: Engine) -> Callable[[TestClient, str], dict[str, Any]]:
+def sign_up_owner() -> Callable[[TestClient, str], dict[str, Any]]:
     """Signs up a user who owns one new restaurant, picked as the session's current restaurant.
 
     Returns the /api/auth/me body; the client keeps the session cookie. Sign-up creates only the
-    user and no endpoint creates restaurants yet, so the restaurant and the membership are
-    inserted directly (the membership with the column's default role, owner).
+    user, so the restaurant is created afterwards through POST /api/restaurants, as the
+    onboarding flow does.
     """
 
     def sign_up(client: TestClient, email: str) -> dict[str, Any]:
         response = client.post("/api/auth/signup", json=signup_payload(email))
         assert response.status_code == 201, response.text
-        with migrated_engine.begin() as connection:
-            restaurant_id = add_restaurant(connection, f"Restaurant of {email}")
-            add_membership(connection, restaurant_id, response.json()["user_id"])
+        created = client.post("/api/restaurants", json=restaurant_payload(f"Restaurant of {email}"))
+        assert created.status_code == 201, created.text
         picked = client.put(
-            "/api/auth/current-restaurant", json={"restaurant_id": str(restaurant_id)}
+            "/api/auth/current-restaurant", json={"restaurant_id": created.json()["id"]}
         )
         assert picked.status_code == 200, picked.text
         body: dict[str, Any] = picked.json()
