@@ -17,3 +17,24 @@ def add_restaurant(db: Connection | Session, name: str = "Mykonos Grill") -> uui
     statement = text("INSERT INTO restaurants (name) VALUES (:name) RETURNING id")
     restaurant_id: uuid.UUID = db.execute(statement, {"name": name}).scalar_one()
     return restaurant_id
+
+
+def add_membership(
+    db: Connection | Session,
+    restaurant_id: uuid.UUID | str,
+    user_id: uuid.UUID | str,
+    role: str | None = None,
+) -> None:
+    """Make the user a member of the restaurant; without a role, the column default (owner)
+    applies. The caller commits."""
+    if role is None:
+        statement = text(
+            "INSERT INTO restaurant_memberships (restaurant_id, user_id) "
+            "VALUES (:restaurant_id, :user_id)"
+        )
+    else:
+        statement = text(
+            "INSERT INTO restaurant_memberships (restaurant_id, user_id, role) "
+            "VALUES (:restaurant_id, :user_id, :role)"
+        )
+    db.execute(statement, {"restaurant_id": restaurant_id, "user_id": user_id, "role": role})

@@ -1,6 +1,10 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Pydantic request and response models for authentication endpoints."""
+"""Pydantic request and response models for authentication endpoints.
+
+Phone numbers and addresses are personal data: repr=False keeps them out of any logged model, and
+the 422 handler in app.main never echoes submitted values.
+"""
 
 from uuid import UUID
 
@@ -10,9 +14,12 @@ from app.core.config import get_settings
 
 
 class SignupRequest(BaseModel):
-    restaurant_name: str = Field(..., min_length=1, max_length=255)
+    first_name: str = Field(..., min_length=1, max_length=100)
+    last_name: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
-    password: str
+    password: str = Field(..., repr=False)
+    phone_number: str | None = Field(default=None, max_length=30, repr=False)
+    address: str | None = Field(default=None, max_length=255, repr=False)
     eula_accepted: bool = False
     # Left out by a client: the version the server currently asks for.
     eula_version: str = Field(
@@ -20,13 +27,20 @@ class SignupRequest(BaseModel):
     )
 
 
-class SignupResponse(BaseModel):
+class SessionUser(BaseModel):
+    """The signed-in user. The restaurant fields are null when there is no current restaurant."""
+
     user_id: UUID
-    restaurant_id: UUID
-    restaurant_name: str
     email: EmailStr
-    role: str
-    message: str = "Restaurant and owner account created."
+    restaurant_id: UUID | None
+    restaurant_name: str | None = None
+    role: str | None
+
+
+class SignupResponse(SessionUser):
+    first_name: str
+    last_name: str
+    message: str = "Account created."
 
 
 class LoginRequest(BaseModel):
@@ -34,20 +48,27 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1)
 
 
-class LoginResponse(BaseModel):
-    user_id: UUID
-    restaurant_id: UUID
-    email: EmailStr
-    role: str
+class LoginResponse(SessionUser):
     message: str = "Logged in successfully."
 
 
-class MeResponse(BaseModel):
-    user_id: UUID
+class RestaurantMembershipResponse(BaseModel):
     restaurant_id: UUID
     restaurant_name: str
-    email: EmailStr
     role: str
+
+
+class MeResponse(SessionUser):
+    first_name: str | None
+    last_name: str | None
+    phone_number: str | None = Field(repr=False)
+    address: str | None = Field(repr=False)
+    # Every restaurant the user can pick as the current one, oldest membership first.
+    restaurants: list[RestaurantMembershipResponse]
+
+
+class CurrentRestaurantRequest(BaseModel):
+    restaurant_id: UUID
 
 
 class LogoutResponse(BaseModel):

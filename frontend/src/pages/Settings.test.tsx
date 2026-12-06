@@ -71,6 +71,18 @@ describe('Settings page', () => {
     expect(within(account).getByText('Owner')).toBeTruthy()
   })
 
+  it('shows the account of a user who has no restaurant yet, without a role or photo', () => {
+    backend(false)
+    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
+
+    expect(within(account).getByText('new@example.com')).toBeTruthy()
+    expect(within(account).queryByText('Owner')).toBeNull()
+    expect(within(account).queryByText('Kitchen manager')).toBeNull()
+    fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
+    expect(within(account).queryByText(/restaurant photo/i)).toBeNull()
+  })
+
   it('switches units and theme', () => {
     backend(true)
     render(<Settings user={OWNER} />)
