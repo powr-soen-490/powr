@@ -14,6 +14,16 @@ export function validatePassword(password: string): string | null {
   return password ? null : 'Enter your password.'
 }
 
+// Mirrors the first_name and last_name limits of the backend's SignupRequest.
+function validatePersonName(name: string, which: 'first' | 'last'): string | null {
+  if (!name.trim()) return `Enter your ${which} name.`
+  if (name.trim().length > 100) return 'Use 100 characters or fewer.'
+  return null
+}
+
+export const validateFirstName = (name: string) => validatePersonName(name, 'first')
+export const validateLastName = (name: string) => validatePersonName(name, 'last')
+
 export function validateRestaurantName(name: string): string | null {
   if (!name.trim()) return 'Enter your restaurant name.'
   if (name.trim().length > 255) return 'Use 255 characters or fewer.'

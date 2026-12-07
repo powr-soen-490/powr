@@ -4,7 +4,7 @@
 -- Every script in db/ runs again on each migrate, so both statements only act when the table
 -- or column is still there.
 
--- Replaced by pos_credentials and pos_connections; no code ever read or wrote it.
+-- Replaced by pos_connections; no code ever read or wrote it.
 DROP TABLE IF EXISTS pos_integrations;
 
 -- powr doesn't track stock: the stakeholder dropped inventory.

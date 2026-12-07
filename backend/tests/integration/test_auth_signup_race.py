@@ -16,7 +16,8 @@ from app.modules.auth import repository, service
 
 EMAIL = "john@example.com"
 SIGN_UP: dict[str, Any] = {
-    "restaurant_name": "Mykonos Grill",
+    "first_name": "John",
+    "last_name": "Doe",
     "email": EMAIL,
     "password": "Str0ng!Password",
     "eula_accepted": True,
@@ -50,13 +51,14 @@ def test_a_concurrent_sign_up_with_the_same_email_is_account_exists(
     def second_sign_up() -> None:
         with Session(migrated_engine) as db:
             try:
-                service.sign_up_owner(db, **SIGN_UP)
+                service.sign_up(db, **SIGN_UP)
                 outcome.append(None)
             except BaseException as exc:  # handed back to the test thread
                 outcome.append(exc)
 
+    profile = repository.ProfileRow("John", "Doe", phone_number=None, address=None)
     with Session(migrated_engine) as first:
-        repository.insert_user(first, EMAIL, "x")  # holds the email, not yet committed
+        repository.insert_user(first, EMAIL, "x", profile)  # holds the email, not yet committed
         second = threading.Thread(target=second_sign_up)
         second.start()
         wait_for_a_blocked_query(migrated_engine)
@@ -74,6 +76,6 @@ def test_another_constraint_failure_is_a_storage_error_not_account_exists(
 ) -> None:
     # eula_acceptances.eula_version is VARCHAR(50)
     with Session(migrated_engine) as db, pytest.raises(service.AuthStorageError):
-        service.sign_up_owner(db, **{**SIGN_UP, "eula_version": "1" * 51})
+        service.sign_up(db, **{**SIGN_UP, "eula_version": "1" * 51})
 
     assert count(migrated_engine, "users") == 0

@@ -1,10 +1,16 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Pydantic request and response models for the restaurant endpoints."""
+"""Pydantic request and response models for the restaurant endpoints.
 
+Phone numbers are personal data: repr=False keeps them out of any logged model, and the 422
+handler in app.main never echoes submitted values.
+"""
+
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class AddressPayload(BaseModel):
@@ -18,6 +24,29 @@ class AddressPayload(BaseModel):
     region: str = Field(min_length=2, max_length=2)
     postal_code: str = Field(min_length=1, max_length=20)
     country: str = Field(min_length=2, max_length=2)
+
+
+class CreateRestaurantRequest(BaseModel):
+    """Shapes only; the time zone, currency and phone number rules are in the service."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=255)
+    time_zone: str = Field(min_length=1, max_length=64)  # IANA name, e.g. America/Toronto
+    currency: str = Field(min_length=1, max_length=3)  # ISO 4217 code, e.g. CAD
+    phone_number: str | None = Field(default=None, max_length=30, repr=False)
+
+
+class UpdateRestaurantRequest(BaseModel):
+    """Only the fields sent are changed. phone_number null removes it; name, time_zone and
+    currency cannot be removed."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str | None = Field(default=None, max_length=255)
+    time_zone: str | None = Field(default=None, max_length=64)
+    currency: str | None = Field(default=None, max_length=3)
+    phone_number: str | None = Field(default=None, max_length=30, repr=False)
 
 
 class AddressResponse(BaseModel):
@@ -34,6 +63,33 @@ class RestaurantResponse(BaseModel):
     name: str
     # None until the restaurant enters its address
     address: AddressResponse | None
+    phone_number: str | None = Field(default=None, repr=False)
+    # None for restaurants created before these were asked for
+    time_zone: str | None = None
+    currency: str | None = None
+    onboarding_completed_at: datetime | None = None
+
+
+class ArchiveRestaurantResponse(BaseModel):
+    message: str = "Restaurant archived."
+
+
+class MemberResponse(BaseModel):
+    user_id: UUID
+    email: EmailStr
+    first_name: str | None
+    last_name: str | None
+    role: str
+
+
+class UpdateMemberRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["owner", "kitchen_manager"]
+
+
+class RemoveMemberResponse(BaseModel):
+    message: str = "Member removed."
 
 
 class RegionResponse(BaseModel):

@@ -31,7 +31,11 @@ class InviteError(Exception):
 
 
 class AccountAlreadyExistsError(InviteError):
-    """The invited email already has a powr account."""
+    """The invited email already has a powr account, so it must log in and join instead."""
+
+
+class AlreadyMemberError(InviteError):
+    """The invited account already belongs to this restaurant."""
 
 
 class InviteNotFoundError(InviteError):
@@ -79,14 +83,15 @@ def hash_invite_token(token: str) -> str:
 def create_invite(db: Session, *, restaurant_id: UUID, email: str) -> CreatedInvite:
     """Creates a kitchen-manager invite and returns the raw token (shown to the owner once).
 
-    An older unused invite for the same email in this restaurant is revoked, so only the newest
-    link works.
+    The email may already have an account in another restaurant: that user logs in and joins
+    with the link (join_invite). An older unused invite for the same email in this restaurant is
+    revoked, so only the newest link works.
     """
     normalized_email = email.strip().lower()
     token = generate_invite_token()
     try:
-        if repository.user_exists(db, normalized_email):
-            raise AccountAlreadyExistsError
+        if repository.is_member(db, restaurant_id, normalized_email):
+            raise AlreadyMemberError
         repository.revoke_pending_for_email(db, restaurant_id, normalized_email)
         row = repository.insert_invite(
             db,
@@ -164,9 +169,42 @@ def accept_invite(
         db.rollback()
         raise
     except IntegrityError as exc:
-        # Someone created an account with this email after the invite was sent.
+        # The email has an account (created before or after the invite): it must log in and
+        # join instead. Rolling back leaves the link unused.
         db.rollback()
         raise AccountAlreadyExistsError from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise InviteStorageError from exc
+
+    return AcceptedInvite(
+        user_id=user_id,
+        restaurant_id=invite["restaurant_id"],
+        email=invite["email"],
+        role=invite["role"],
+    )
+
+
+def join_invite(db: Session, *, token: str, user_id: UUID, email: str) -> AcceptedInvite:
+    """Uses the link for an existing, signed-in account: adds its membership in the restaurant.
+
+    Only the account the invite was sent to can use it; for any other account the link counts
+    as invalid. The account already accepted the EULA when it was created. If the user already
+    belongs to the restaurant, nothing changes and the link stays unused.
+    """
+    try:
+        invite = repository.claim_invite(db, hash_invite_token(token), email=email)
+        if invite is None:
+            raise InvalidInviteError
+        repository.insert_membership(db, invite["restaurant_id"], user_id, invite["role"])
+        db.commit()
+    except InviteError:
+        db.rollback()
+        raise
+    except IntegrityError as exc:
+        # restaurant_memberships is unique per (user_id, restaurant_id).
+        db.rollback()
+        raise AlreadyMemberError from exc
     except SQLAlchemyError as exc:
         db.rollback()
         raise InviteStorageError from exc

@@ -87,14 +87,17 @@ def _get_serializer(secret_key: str | None = None) -> URLSafeTimedSerializer:
 
 def create_session_token(
     user_id: str,
-    restaurant_id: str,
-    role: str = "owner",
+    restaurant_id: str | None,
+    role: str | None = "owner",
     secret_key: str | None = None,
 ) -> str:
-    """Creates a cryptographically signed session token containing user and restaurant context."""
+    """Creates a cryptographically signed session token containing user and restaurant context.
+
+    restaurant_id is None while the user has no current restaurant (e.g. right after sign-up).
+    """
     payload = {
         "user_id": str(user_id),
-        "restaurant_id": str(restaurant_id),
+        "restaurant_id": None if restaurant_id is None else str(restaurant_id),
         "role": role,
         "jti": secrets.token_hex(16),
     }

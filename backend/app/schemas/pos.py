@@ -12,23 +12,12 @@ from pydantic import BaseModel, ConfigDict, Field
 PosProvider = Literal["TOAST", "SQUARE"]
 
 
-class PosCredentialsRequest(BaseModel):
-    """A client ID and secret. An access token only ever comes from the server's own login
-    to the provider, so a request that sends one (or any other field) is rejected."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    pos_name: PosProvider
-    client_id: str = Field(..., min_length=1)
-    client_secret: str = Field(..., min_length=1)
-
-
 class PosCredentialsResponse(BaseModel):
-    """What the browser may see of the saved login: never the secret, the access token or its
-    expiry. A token expiring on its own is routine (powr logs in again by itself), so only
-    needs_reconnect tells the owner to act."""
+    """What the browser may see of a restaurant's saved POS login: never the secret, the access
+    token or its expiry. A token expiring on its own is routine (powr logs in again by itself),
+    so only needs_reconnect tells the owner to act."""
 
-    id: UUID
+    id: UUID  # the restaurant's POS connection
     pos_name: str
     client_id: str
     # True when Toast rejected the saved client ID or secret; reconnecting clears it.

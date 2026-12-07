@@ -118,7 +118,7 @@ each booster uses one thread and a fixed seed, so results do not depend on the m
 
 `app.modules.forecasting.service.run_forecast` performs a complete run for a training window:
 it backtests, trains on the window, and saves forecasts for the 14 days after the training end.
-Each run is a `forecast_runs` row (`db/13_forecasting.sql`) holding the model version, the
+Each run is a `forecast_runs` row (`db/16_forecasting.sql`) holding the model version, the
 XGBoost parameters and boost-round count, the training window, and the backtest and training
 metrics as JSON. Its forecasts are `dish_forecasts` rows: one per dish per day with P10, P50,
 P90 and `low_confidence`. Both tables carry `restaurant_id`, and a forecast can only belong to

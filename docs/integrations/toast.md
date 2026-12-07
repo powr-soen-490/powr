@@ -26,7 +26,8 @@ Before you can use the Toast integration, ensure:
 1. **Backend is running** (Docker or local Python setup)
    - See [README.md](../../README.md) for setup instructions
 2. **Database is initialized** with migrations
-   - `pos_connections` table created by `backend/db/04_pos_connections.sql`
+   - `pos_connections` table created by `backend/db/04_pos_connections.sql`, with the Toast login
+     columns added by `backend/db/15_pos_connection_credentials.sql`
 3. **Encryption key is configured** (POS_CREDENTIALS_ENCRYPTION_KEY in .env)
 
 ### Step 1: Generate the POS Encryption Key
@@ -84,9 +85,9 @@ This script pulls the last 30 days of sales and prints a summary.
 
 ### Step 4: Use the REST Endpoints
 
-Both endpoints require **owner authentication**. Credentials are stored encrypted in the database, not in `.env`, and a `pos_connections` row links the restaurant to its Toast restaurant GUID.
+Both endpoints require **owner authentication** and use the session's current restaurant. Each restaurant's Toast login is stored encrypted in its own `pos_connections` row, not in `.env`, together with its Toast restaurant GUID.
 
-The owner connects Toast on the Toast connection page (`/settings/pos`, linked from **Settings → POS Settings**), which fills both; see [Connecting a Restaurant](#connecting-a-restaurant).
+The owner connects Toast on the Toast connection page (`/settings/pos`, linked from **Settings → POS Settings**), which fills that row; see [Connecting a Restaurant](#connecting-a-restaurant).
 
 **Test with curl:**
 
@@ -129,13 +130,14 @@ Toast Standard API requires **OAuth 2.0 Machine Client** credentials:
 
 ### Connecting a Restaurant
 
-The owner enters only the client ID and secret. When they click **Connect Toast**, `PUT /api/pos/toast/connection`:
+The owner enters only the client ID and secret. When they click **Connect Toast**, `PUT /api/pos/toast/connection` connects the session's current restaurant (an owner with several restaurants picks one with `PUT /api/auth/current-restaurant` first):
 
 1. Logs in to Toast with the credentials. This login's access token is saved with them (step 3),
    so the next import or menu request needs no login of its own.
 2. Calls `GET /partners/v1/restaurants`, which lists the restaurants the credentials can access. This is the only Toast call made without the `Toast-Restaurant-External-ID` header, since no GUID is known yet.
-3. If exactly one restaurant comes back, saves the credentials and the access token (encrypted),
-   clears [Needs reconnect](#needs-reconnect), and links the owner's restaurant to that restaurant's GUID and name in `pos_connections`, in one transaction.
+3. If exactly one restaurant comes back, saves the restaurant's `pos_connections` row in one
+   statement: that Toast restaurant's GUID and name, the credentials and the access token
+   (encrypted), with [Needs reconnect](#needs-reconnect) cleared. Reconnecting replaces the row.
 
 Nothing is saved when the check fails:
 
@@ -147,24 +149,31 @@ Nothing is saved when the check fails:
 | Login rate limit | 429 | Toast is limiting logins; wait a few minutes |
 | Unreachable or error | 502 | Couldn't reach Toast |
 
-The page then shows **Connected to: _restaurant name_**. `GET /api/pos/toast/connection` returns `{location_id, location_name}` for the owner's restaurant (404 when not connected), and `DELETE /api/pos/toast/connection` removes the restaurant's GUID. The saved Toast credentials are removed too, unless another restaurant is still connected with them.
-
-`pos_credentials` holds a single Toast login for the whole app, so connecting replaces any login saved before, even one another restaurant uses. Per-restaurant logins are part of the connection model planned in #161.
+The page then shows **Connected to: _restaurant name_**. `GET /api/pos/toast/connection` returns `{location_id, location_name}` for the current restaurant (404 when not connected), and `DELETE /api/pos/toast/connection` removes the current restaurant's connection, login and token included. Other restaurants keep theirs, even when they use the same client ID.
 
 ### Storing Credentials in powr
 
-Credentials are stored in the `pos_credentials` table and encrypted at rest. They are:
+A restaurant has at most one connection per POS provider (`pos_connections` is unique on
+`restaurant_id` and `provider`), and each connection holds its own login. Credentials are
+encrypted at rest. They are:
 
 - **Never** sent to the frontend
-- **Only** accessible to endpoints marked as owner-only
+- **Only** accessible to owners of the restaurant they belong to; kitchen managers get 403
 - **Automatically** decrypted when needed for API calls
 - **Validated** with Toast before they are saved
 
-The access token from the latest Toast login is stored next to them, encrypted the same way, with
-`expires_at` (when it stops working, UTC) and the `needs_reconnect` flag. The browser gets only
-the client ID and `needs_reconnect`: never the secret, the token or its expiry.
-`POST`/`PATCH /api/pos/credentials` take only a client ID and secret; a token can only come from
-powr's own login.
+The access token from the restaurant's latest Toast login is stored next to them, encrypted the
+same way, with `expires_at` (when it stops working, UTC) and the `needs_reconnect` flag. A token
+is only ever read, refreshed or reused by the restaurant whose connection holds it.
+
+The browser gets only the client ID and `needs_reconnect`: never the secret, the token or its
+expiry. `GET /api/pos/credentials?pos_name=TOAST` returns them for the current restaurant (404
+when it is not connected) and `GET /api/pos/credentials/all` lists them. Credentials can only be
+saved by connecting: a connection needs a Toast restaurant, and a token can only come from powr's
+own login.
+
+An archived restaurant's connection is kept but never used: no token is read or refreshed for
+it, and its sales are no longer imported (see [How an import runs](#how-an-import-runs)).
 
 ## Toast Logins and the Saved Token
 
@@ -202,7 +211,9 @@ request made with a token, and `retry.py` handles them (see [Retry Strategy](#re
   right now. Retry in a few minutes", and the menu endpoint returns 429. The saved login stays
   as it is.
 - An import started before a reconnect never overwrites the newer login: a token or flag is only
-  saved if the client ID it was made with is still the saved one.
+  saved if the client ID it was made with is still the one saved on that restaurant's connection.
+- Each restaurant has its own token. One restaurant's expired or rejected login never logs in,
+  saves a token or turns on Needs reconnect for another.
 
 Connect, then import, then the menu: **one** login in total
 (`backend/tests/integration/test_toast_login_count.py` checks this).
@@ -219,9 +230,12 @@ token by itself, and the owner has nothing to do.
 
 ### Rules for new code that calls Toast
 
-- Build the adapter with `saved_toast_adapter` (`app/modules/pos/toast_tokens.py`), or give
+- Build the adapter with `connected_toast_adapter` or `saved_toast_adapter`
+  (`app/modules/pos/toast_tokens.py`) for the restaurant you are working for, or give
   `ToastClient`/`ToastAdapter` a token store. Never create one without a store in the app: it
   would start without a token and log in on every request.
+- Never use one restaurant's login or token for another restaurant, and never loop over
+  connections without leaving archived restaurants out.
 - Call `adapter.authenticate()` or `client.ensure_token()`, never `client.login()`: they log in
   only when there is no usable token.
 - Read data powr already imported (like `sales-summary`) from the database instead of calling
@@ -313,6 +327,8 @@ login. Days that were never imported have no sales.
 
 **Error Responses**:
 - `401` / `403`: No valid session / not an owner
+- `403 Forbidden`: The session has no current restaurant (an archived restaurant is never the
+  current one)
 - `404 Not Found`: Toast is not connected
 - `409 Conflict`: An import is already running for this restaurant
 - `422 Unprocessable Entity`: Start after end, an end date that has not finished, or unknown fields
@@ -401,7 +417,7 @@ Sales Import page polls this every 2 seconds while an import runs.
 
 **Error Responses**:
 - `401 Unauthorized`: No valid powr session
-- `404 Not Found`: Toast credentials or restaurant connection not configured
+- `404 Not Found`: "Toast connection not configured for this restaurant."
 - `429 Too Many Requests`: Toast is limiting requests or logins; try again in a few minutes
 - `502 Bad Gateway`: Toast rejected the saved login ("Reconnect Toast"; see
   [Needs reconnect](#needs-reconnect)), or another Toast API error
@@ -440,6 +456,7 @@ Story #52: the owner imports the restaurant's menu and full Toast sales history 
 | Toast answers 429 or 5xx | The client retries with exponential backoff (see [Retry Strategy](#retry-strategy)) |
 | Toast asks to wait more than 30s | The job waits that long, if it is 10 minutes or less, up to 3 times per day; otherwise it fails |
 | Toast is disconnected mid-import | Checked before each day: the job fails ("Toast was disconnected"); saved sales are kept |
+| The restaurant is archived | Checked before the job's first Toast request and before each day: the job fails ("This restaurant was archived, so its sales are no longer imported."); saved sales are kept, and Retry is refused |
 | Toast rejects the saved login | The job fails and asks the owner to reconnect Toast; [Needs reconnect](#needs-reconnect) turns on, and later imports stop without asking Toast |
 | Toast is limiting logins (429 on login) | The job fails and asks to retry in a few minutes; the login is not retried |
 | The server restarts mid-import | At startup, jobs still `running` from before the restart are marked failed, so they can be retried |
@@ -514,16 +531,18 @@ underneath the real client, so the adapter, mappers and import run exactly as wi
 days have no orders. The backend refuses to start with the setting on when `ENVIRONMENT` is
 `staging` or `production`.
 
-Connecting in this mode replaces the Toast login saved in your local database (there is one for
-the whole app), so reconnect your real login after turning the setting off. This mode makes no
-real Toast logins, so use it by default while developing.
+Connecting in this mode replaces the current restaurant's Toast connection in your local
+database, so reconnect that restaurant with your real login after turning the setting off. This
+mode makes no real Toast logins, so use it by default while developing.
 
 ### Recording a new week
 
 `backend/scripts/record_toast_fixtures.py` records the menu and a week of orders using
-`TOAST_CLIENT_ID`, `TOAST_CLIENT_SECRET` and `TOAST_RESTAURANT_GUID` from `.env`. When the app
-in your local database is connected with the same client ID, it reuses the app's saved token
-(no login) and saves any new one back; otherwise it logs in once. `backend/scripts/pull_toast_sales.py`
+`TOAST_CLIENT_ID`, `TOAST_CLIENT_SECRET` and `TOAST_RESTAURANT_GUID` from `.env`. To reuse a
+restaurant's saved token, set `TOAST_SCRIPT_RESTAURANT_ID` to the id of a restaurant in your local
+database that is connected with the same client ID: the script then makes no login and saves any
+new token back to that restaurant only. Otherwise (no id, another client ID, or an archived
+restaurant) it logs in once and keeps the token to itself. `backend/scripts/pull_toast_sales.py`
 works the same way:
 
 ```bash
@@ -592,6 +611,22 @@ apart by ID. Sale lines keep the typed name.
 If Toast returns an order or menu item without a name, powr uses the constant `MISSING_NAME` ("Missing name") as a placeholder.
 
 ## Version History
+
+### Version 1.4 (December 2026)
+
+**Features** (#205):
+- Each restaurant has its own Toast login and token, in its `pos_connections` row; the shared
+  `pos_credentials` table is gone. `backend/db/15_pos_connection_credentials.sql` copies the old
+  shared login into every existing connection and removes connections that had no login
+- Connecting, importing, the menu and token reuse use the session's current restaurant only, and
+  disconnecting removes only that restaurant's login
+- Archived restaurants: their sales are no longer imported (start, retry, a resumed job or one
+  running when the restaurant is archived), and their token is never read or refreshed
+- The scripts reuse a restaurant's token only when `TOAST_SCRIPT_RESTAURANT_ID` names it
+
+**Endpoints**:
+- `POST`, `PATCH` and `DELETE /api/pos/credentials` were removed: credentials are saved by
+  connecting and removed by disconnecting. The `GET` endpoints are unchanged
 
 ### Version 1.3 (November 2026)
 
@@ -680,9 +715,9 @@ backend/app/
 │   ├── toast_connection.py   # Connect, view and disconnect Toast
 │   └── toast_import.py       # Start, follow and retry imports
 ├── modules/pos/
-│   ├── service.py            # Credentials, connection and sales summary
-│   ├── toast_tokens.py       # Adapters that reuse the saved Toast token
-│   ├── repository.py         # Credential and connection queries
+│   ├── service.py            # Connections (with their logins) and sales summary
+│   ├── toast_tokens.py       # Adapters that reuse the restaurant's saved Toast token
+│   ├── repository.py         # Connection queries, by restaurant
 │   ├── import_service.py     # Runs imports, day by day
 │   ├── import_mapper.py      # Adapter models -> rows to save (allow-list)
 │   ├── import_repository.py  # Upserts for menus, orders and lines
@@ -707,8 +742,10 @@ Toast client implements exponential backoff for:
 
 ### Encryption
 
-Toast credentials are encrypted at rest in the `pos_credentials` table:
-- **Storage**: `client_secret` and `access_token` columns, both encrypted; `expires_at` and
-  `needs_reconnect` are stored as plain values
-- **Context**: Unique encryption context per credential (`pos_credentials:<pos_name>:<field>`)
+Toast credentials are encrypted at rest in each restaurant's `pos_connections` row:
+- **Storage**: `client_secret` and `access_token` columns, both encrypted; `client_id`,
+  `expires_at` and `needs_reconnect` are stored as plain values
+- **Context**: Unique encryption context per provider and field
+  (`pos_credentials:<provider>:<field>`). It keeps the old table's name so the secrets copied from
+  it by `15_pos_connection_credentials.sql` stay readable without re-encrypting them
 - **Decryption**: Automatic on retrieval for server-side use; never sent to frontend

@@ -1,6 +1,12 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Database queries for shared POS provider credentials and each restaurant's POS connection."""
+"""Database queries for each restaurant's POS connections: the POS location it is linked to and
+the login (client ID, encrypted client secret and access token) powr reaches it with.
+
+A restaurant has at most one connection per provider. Every query is scoped to one restaurant,
+and the reads leave archived restaurants out, so nothing reaches an archived restaurant's
+connection or token, even outside a request. Nothing here commits.
+"""
 
 from datetime import datetime
 from typing import Any
@@ -11,14 +17,25 @@ from sqlalchemy.orm import Session
 
 from app.integrations.pos.models import PosConnection
 
+_ACTIVE_RESTAURANT = "restaurant_id IN (SELECT id FROM restaurants WHERE archived_at IS NULL)"
+
+
+def restaurant_is_active(db: Session, restaurant_id: UUID) -> bool:
+    """False when the restaurant was archived or does not exist."""
+    row = db.execute(
+        text("SELECT 1 FROM restaurants WHERE id = :restaurant_id AND archived_at IS NULL"),
+        {"restaurant_id": restaurant_id},
+    ).first()
+    return row is not None
+
 
 def get_connection(db: Session, restaurant_id: UUID, provider: str) -> PosConnection | None:
     row = db.execute(
-        text("""
+        text(f"""
             SELECT id, restaurant_id, provider, location_id
             FROM pos_connections
             WHERE restaurant_id = :restaurant_id AND provider = :provider
-            LIMIT 1
+              AND {_ACTIVE_RESTAURANT}
         """),
         {"restaurant_id": restaurant_id, "provider": provider},
     ).first()
@@ -37,10 +54,11 @@ def get_connection_details(
 ) -> dict[str, Any] | None:
     row = (
         db.execute(
-            text("""
+            text(f"""
                 SELECT location_id, location_name
                 FROM pos_connections
                 WHERE restaurant_id = :restaurant_id AND provider = :provider
+                  AND {_ACTIVE_RESTAURANT}
             """),
             {"restaurant_id": restaurant_id, "provider": provider},
         )
@@ -50,36 +68,109 @@ def get_connection_details(
     return dict(row) if row is not None else None
 
 
+def get_login(db: Session, restaurant_id: UUID, provider: str) -> dict[str, Any] | None:
+    """The connection with its login, secrets still encrypted."""
+    row = (
+        db.execute(
+            text(f"""
+                SELECT id, restaurant_id, provider, location_id, client_id, client_secret,
+                    access_token, expires_at, needs_reconnect
+                FROM pos_connections
+                WHERE restaurant_id = :restaurant_id AND provider = :provider
+                  AND {_ACTIVE_RESTAURANT}
+            """),
+            {"restaurant_id": restaurant_id, "provider": provider},
+        )
+        .mappings()
+        .first()
+    )
+    return dict(row) if row is not None else None
+
+
+# What the browser may see of a login: never the secret, the token or its expiry.
+_LOGIN_SUMMARY = "id, provider AS pos_name, client_id, needs_reconnect"
+
+
+def get_login_summary(db: Session, restaurant_id: UUID, provider: str) -> dict[str, Any] | None:
+    row = (
+        db.execute(
+            text(f"""
+                SELECT {_LOGIN_SUMMARY}
+                FROM pos_connections
+                WHERE restaurant_id = :restaurant_id AND provider = :provider
+                  AND {_ACTIVE_RESTAURANT}
+            """),
+            {"restaurant_id": restaurant_id, "provider": provider},
+        )
+        .mappings()
+        .first()
+    )
+    return dict(row) if row is not None else None
+
+
+def list_login_summaries(db: Session, restaurant_id: UUID) -> list[dict[str, Any]]:
+    rows = (
+        db.execute(
+            text(f"""
+                SELECT {_LOGIN_SUMMARY}
+                FROM pos_connections
+                WHERE restaurant_id = :restaurant_id AND {_ACTIVE_RESTAURANT}
+                ORDER BY provider, id
+            """),
+            {"restaurant_id": restaurant_id},
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(row) for row in rows]
+
+
 def save_connection(
-    db: Session, *, restaurant_id: UUID, provider: str, location_id: str, location_name: str
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    provider: str,
+    location_id: str,
+    location_name: str,
+    client_id: str,
+    encrypted_client_secret: str,
+    encrypted_access_token: str | None,
+    expires_at: datetime | None,
 ) -> None:
-    """Link the restaurant to a POS location, replacing the location it was linked to before."""
+    """Link the restaurant to a POS location with the login that checked it, replacing the
+    restaurant's connection to that provider, if any.
+
+    The old access token belonged to the old login, so it is always replaced, and the new login
+    starts out working (needs_reconnect is cleared).
+    """
     db.execute(
         text("""
-            INSERT INTO pos_connections (restaurant_id, provider, location_id, location_name)
-            VALUES (:restaurant_id, :provider, :location_id, :location_name)
+            INSERT INTO pos_connections
+                (restaurant_id, provider, location_id, location_name, client_id, client_secret,
+                 access_token, expires_at)
+            VALUES (:restaurant_id, :provider, :location_id, :location_name, :client_id,
+                    :client_secret, :access_token, :expires_at)
             ON CONFLICT (restaurant_id, provider) DO UPDATE
-            SET location_id = EXCLUDED.location_id, location_name = EXCLUDED.location_name
+            SET location_id = EXCLUDED.location_id, location_name = EXCLUDED.location_name,
+                client_id = EXCLUDED.client_id, client_secret = EXCLUDED.client_secret,
+                access_token = EXCLUDED.access_token, expires_at = EXCLUDED.expires_at,
+                needs_reconnect = FALSE
         """),
         {
             "restaurant_id": restaurant_id,
             "provider": provider,
             "location_id": location_id,
             "location_name": location_name,
+            "client_id": client_id,
+            "client_secret": encrypted_client_secret,
+            "access_token": encrypted_access_token,
+            "expires_at": expires_at,
         },
     )
 
 
-def any_connection(db: Session, *, provider: str) -> bool:
-    """Whether any restaurant is still connected to the provider."""
-    row = db.execute(
-        text("SELECT 1 FROM pos_connections WHERE provider = :provider LIMIT 1"),
-        {"provider": provider},
-    ).first()
-    return row is not None
-
-
 def delete_connection(db: Session, *, restaurant_id: UUID, provider: str) -> None:
+    """Remove the restaurant's connection to the provider, login included."""
     db.execute(
         text("""
             DELETE FROM pos_connections
@@ -89,61 +180,31 @@ def delete_connection(db: Session, *, restaurant_id: UUID, provider: str) -> Non
     )
 
 
-def replace_credentials(
-    db: Session,
-    *,
-    pos_name: str,
-    client_id: str,
-    encrypted_client_secret: str,
-    encrypted_access_token: str | None = None,
-    expires_at: datetime | None = None,
-) -> None:
-    """Save new credentials with the token from the login that checked them, if any.
-
-    The old access token belonged to the old credentials, so it is always replaced, and the
-    new credentials start out working (needs_reconnect is cleared).
-    """
-    db.execute(
-        text("""
-            INSERT INTO pos_credentials
-                (pos_name, client_id, client_secret, access_token, expires_at)
-            VALUES (:pos_name, :client_id, :client_secret, :access_token, :expires_at)
-            ON CONFLICT (pos_name) DO UPDATE
-            SET client_id = EXCLUDED.client_id, client_secret = EXCLUDED.client_secret,
-                access_token = EXCLUDED.access_token, expires_at = EXCLUDED.expires_at,
-                needs_reconnect = FALSE
-        """),
-        {
-            "pos_name": pos_name,
-            "client_id": client_id,
-            "client_secret": encrypted_client_secret,
-            "access_token": encrypted_access_token,
-            "expires_at": expires_at,
-        },
-    )
-
-
 def save_access_token(
     db: Session,
     *,
-    pos_name: str,
+    restaurant_id: UUID,
+    provider: str,
     client_id: str,
     encrypted_access_token: str,
     expires_at: datetime | None,
 ) -> bool:
-    """Save the token from a login with ``client_id``; False if those credentials were replaced.
+    """Save the token from a login with ``client_id``; False if the restaurant reconnected with
+    another login or disconnected meanwhile.
 
     Matching on client_id keeps a login that started before a reconnect from overwriting
-    the token of the newer credentials.
+    the token of the newer login.
     """
     result = db.execute(
         text("""
-            UPDATE pos_credentials
+            UPDATE pos_connections
             SET access_token = :access_token, expires_at = :expires_at
-            WHERE pos_name = :pos_name AND client_id = :client_id
+            WHERE restaurant_id = :restaurant_id AND provider = :provider
+              AND client_id = :client_id
         """),
         {
-            "pos_name": pos_name,
+            "restaurant_id": restaurant_id,
+            "provider": provider,
             "client_id": client_id,
             "access_token": encrypted_access_token,
             "expires_at": expires_at,
@@ -152,15 +213,19 @@ def save_access_token(
     return _changed_one_row(result)
 
 
-def mark_needs_reconnect(db: Session, *, pos_name: str, client_id: str) -> bool:
-    """Flag that Toast rejected ``client_id``'s secret and drop its token; False if replaced."""
+def mark_needs_reconnect(
+    db: Session, *, restaurant_id: UUID, provider: str, client_id: str
+) -> bool:
+    """Flag that the POS rejected ``client_id``'s secret and drop its token; False if the
+    restaurant reconnected with another login or disconnected meanwhile."""
     result = db.execute(
         text("""
-            UPDATE pos_credentials
+            UPDATE pos_connections
             SET needs_reconnect = TRUE, access_token = NULL, expires_at = NULL
-            WHERE pos_name = :pos_name AND client_id = :client_id
+            WHERE restaurant_id = :restaurant_id AND provider = :provider
+              AND client_id = :client_id
         """),
-        {"pos_name": pos_name, "client_id": client_id},
+        {"restaurant_id": restaurant_id, "provider": provider, "client_id": client_id},
     )
     return _changed_one_row(result)
 
@@ -168,77 +233,3 @@ def mark_needs_reconnect(db: Session, *, pos_name: str, client_id: str) -> bool:
 def _changed_one_row(result: Result[Any]) -> bool:
     # A plain UPDATE always returns a CursorResult, which knows how many rows it changed.
     return isinstance(result, CursorResult) and result.rowcount == 1
-
-
-def credentials_exist(db: Session, pos_name: str) -> bool:
-    row = db.execute(
-        text("SELECT id FROM pos_credentials WHERE pos_name = :pos_name"),
-        {"pos_name": pos_name},
-    ).fetchone()
-    return row is not None
-
-
-def get_credentials(db: Session, pos_name: str) -> dict[str, Any] | None:
-    row = (
-        db.execute(
-            text("""
-            SELECT id, pos_name, client_id, client_secret, access_token, expires_at,
-                needs_reconnect
-            FROM pos_credentials
-            WHERE pos_name = :pos_name
-        """),
-            {"pos_name": pos_name},
-        )
-        .mappings()
-        .first()
-    )
-    return dict(row) if row is not None else None
-
-
-def list_credentials(db: Session) -> list[dict[str, Any]]:
-    rows = (
-        db.execute(
-            text("""
-            SELECT id, pos_name, client_id, expires_at, needs_reconnect
-            FROM pos_credentials
-            ORDER BY pos_name, id
-        """)
-        )
-        .mappings()
-        .all()
-    )
-    return [dict(row) for row in rows]
-
-
-def insert_credentials(
-    db: Session, *, pos_name: str, client_id: str, encrypted_client_secret: str
-) -> None:
-    db.execute(
-        text("""
-            INSERT INTO pos_credentials (pos_name, client_id, client_secret)
-            VALUES (:pos_name, :client_id, :client_secret)
-        """),
-        {"pos_name": pos_name, "client_id": client_id, "client_secret": encrypted_client_secret},
-    )
-
-
-def update_credentials(
-    db: Session, *, pos_name: str, client_id: str, encrypted_client_secret: str
-) -> None:
-    """Replace the client ID and secret; the old token belonged to the old ones."""
-    db.execute(
-        text("""
-            UPDATE pos_credentials
-            SET client_id = :client_id, client_secret = :client_secret,
-                access_token = NULL, expires_at = NULL, needs_reconnect = FALSE
-            WHERE pos_name = :pos_name
-        """),
-        {"pos_name": pos_name, "client_id": client_id, "client_secret": encrypted_client_secret},
-    )
-
-
-def delete_credentials(db: Session, pos_name: str) -> None:
-    db.execute(
-        text("DELETE FROM pos_credentials WHERE pos_name = :pos_name"),
-        {"pos_name": pos_name},
-    )

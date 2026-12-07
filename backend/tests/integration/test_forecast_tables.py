@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Integration tests for issue #183: db/13_forecasting.sql, migrated up and down.
+"""Integration tests for issue #183: db/16_forecasting.sql, migrated up and down.
 
 Each test runs in a throwaway database (see ``scratch_engine``), so nothing here touches a
 developer's own data.

@@ -71,6 +71,28 @@ describe('Settings page', () => {
     expect(within(account).getByText('Owner')).toBeTruthy()
   })
 
+  it('shows the account of a user who has no restaurant yet, without a role or photo', () => {
+    backend(false)
+    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
+
+    expect(within(account).getByText('new@example.com')).toBeTruthy()
+    expect(within(account).queryByText('Owner')).toBeNull()
+    expect(within(account).queryByText('Kitchen manager')).toBeNull()
+    fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
+    expect(within(account).queryByText(/restaurant photo/i)).toBeNull()
+  })
+
+  it('shows the delivery address only when there is a current restaurant', () => {
+    backend(true)
+    const { unmount } = render(<Settings user={OWNER} />)
+    expect(screen.getByRole('region', { name: 'Delivery address' })).toBeTruthy()
+    unmount()
+
+    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    expect(screen.queryByRole('region', { name: 'Delivery address' })).toBeNull()
+  })
+
   it('switches units and theme', () => {
     backend(true)
     render(<Settings user={OWNER} />)
@@ -129,5 +151,14 @@ describe('Settings page', () => {
     expect(localStorage.getItem('powr.firstName.user-1')).toBe('Marco')
     expect(within(account).getByText('Marco')).toBeTruthy()
     localStorage.clear()
+  })
+
+  it('shows the first name from sign-up when none was edited', () => {
+    backend(true)
+    render(<Settings user={{ ...OWNER, first_name: 'John' }} />)
+    const account = screen.getByRole('region', { name: 'Restaurant & account' })
+
+    expect(within(account).getByText('John')).toBeTruthy()
+    expect(within(account).queryByText('Not added')).toBeNull()
   })
 })

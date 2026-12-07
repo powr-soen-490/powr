@@ -3,9 +3,10 @@
 # AI contribution: 50% or more AI-generated
 """Record one week of real Toast orders plus the menu as scrubbed test data.
 
-Uses at most one Toast login, and none when the app is connected with the same client ID
-(it then reuses the app's saved token). Needs TOAST_CLIENT_ID, TOAST_CLIENT_SECRET and
-TOAST_RESTAURANT_GUID in the repository's .env. From backend/:
+Uses at most one Toast login, and none when TOAST_SCRIPT_RESTAURANT_ID names a restaurant in
+the local app connected with the same client ID (it then reuses that restaurant's saved token).
+Needs TOAST_CLIENT_ID, TOAST_CLIENT_SECRET and TOAST_RESTAURANT_GUID in the repository's .env.
+From backend/:
 
     python scripts/record_toast_fixtures.py                     # last full Monday-Sunday
     python scripts/record_toast_fixtures.py --start 2026-11-02  # 7 days from that date
@@ -132,7 +133,8 @@ def main() -> None:
     last_day = args.start + timedelta(days=args.days - 1)
     print(f"Recording Toast orders from {args.start} to {last_day}, plus the menu...")
     credentials, restaurant_guid = toast_settings()
-    with script_token_store(credentials.client_id) as token_store:
+    restaurant_id = get_settings().toast_script_restaurant_id
+    with script_token_store(credentials.client_id, restaurant_id) as token_store:
         recorded = record(credentials, restaurant_guid, token_store, args)
 
     findings = find_personal_data(recorded.files())
