@@ -48,19 +48,6 @@ need.
 | `mypy` | Checks type hints in strict mode |
 | `python ../.github/scripts/check_headers.py` | Checks the Source-File AI Declaration of every applicable file (see [`AGENTS.md`](../../AGENTS.md)) |
 
-### Updating backend dependency locks
-
-The `requirements.in` and `requirements-dev.in` files are the hand-maintained dependency inputs.
-The corresponding `.txt` files are pinned, hash-verified locks used by Docker and CI. After
-changing an input, regenerate both locks from `backend/` with `uv`, preserving the two declaration
-lines at the top of each generated lock. The universal locks include platform markers for Windows
-and Linux:
-
-```bash
-uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements.txt requirements.in
-uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements-dev.txt requirements-dev.in
-```
-
 Tests are split into `tests/unit/` (no database needed) and `tests/integration/` (real
 PostgreSQL). Each integration test creates its own empty database and deletes it afterwards,
 so your `powr_dev` data is never touched. They are **skipped** unless `DATABASE_URL` is set in
@@ -69,4 +56,16 @@ Docker, keep `docker compose up` running so the database is reachable on `localh
 
 ```bash
 DATABASE_URL=postgresql://powr_user:powr_password@localhost:5432/powr_dev pytest
+```
+
+### Updating backend dependency locks
+
+The `requirements.in` and `requirements-dev.in` files are the hand-maintained dependency inputs.
+The corresponding `.txt` files are pinned, hash-verified locks used by Docker and CI. After
+changing an input, regenerate both locks from `backend/` with `uv`. The universal locks include
+platform markers for Windows and Linux:
+
+```bash
+uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements.txt requirements.in
+uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements-dev.txt requirements-dev.in
 ```
