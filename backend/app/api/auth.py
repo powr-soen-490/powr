@@ -36,6 +36,13 @@ DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
+def _storage_error(action: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail=f"An unexpected error occurred during {action}.",
+    )
+
+
 def _start_session(response: Response, account: service.Account, settings: Settings) -> None:
     """Sign the session token for the account and set it as an HTTP-only cookie."""
     token = create_session_token(
@@ -79,10 +86,7 @@ def signup(
             detail="Unable to complete sign-up with the provided credentials.",
         ) from exc
     except service.AuthStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred during sign-up.",
-        ) from exc
+        raise _storage_error("sign-up") from exc
 
     _start_session(response, account, settings)
     return SignupResponse(
@@ -114,10 +118,7 @@ def login(
             window_seconds=settings.login_lockout_window_seconds,
         )
     except service.AuthStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred during login.",
-        ) from exc
+        raise _storage_error("login") from exc
     if rate_limited:
         logger.warning("Login rate limit exceeded (client_ip=%s)", client_ip)
         raise HTTPException(
@@ -136,10 +137,7 @@ def login(
                 window_seconds=settings.login_lockout_window_seconds,
             )
         except service.AuthStorageError as storage_error:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="An unexpected error occurred during login.",
-            ) from storage_error
+            raise _storage_error("login") from storage_error
         if exc.user_id is None:
             logger.warning(
                 "Login failed: unknown user (client_ip=%s, failed_attempts=%d)",
@@ -166,10 +164,7 @@ def login(
     try:
         service.clear_failed_logins(db, client_ip=client_ip, email=normalized_email)
     except service.AuthStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred during login.",
-        ) from exc
+        raise _storage_error("login") from exc
     _start_session(response, account, settings)
     logger.info(
         "Login succeeded (user_id=%s, restaurant_id=%s, role=%s)",
@@ -216,10 +211,7 @@ def logout(
                     db, token=token, max_age_seconds=settings.session_max_age_seconds
                 )
             except service.AuthStorageError as exc:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="An unexpected error occurred during logout.",
-                ) from exc
+                raise _storage_error("logout") from exc
             logger.info("Logout succeeded (user_id=%s)", session_data["user_id"])
         else:
             logger.info("Logout called with expired or invalid session token")
