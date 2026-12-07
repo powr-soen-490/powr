@@ -105,8 +105,9 @@ def verify_session_token(
     secret_key: str | None = None,
     max_age: int | None = None,
 ) -> dict[str, Any] | None:
-    """Deserializes and verifies a signed session token,
-    returning None if invalid, expired, or revoked.
+    """Deserializes and verifies a signed session token, returning None if invalid or expired.
+
+    Revocation is checked by get_current_user, not here.
     """
     if not token:
         return None
