@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { expect, test, type Page } from '@playwright/test'
@@ -10,11 +10,9 @@ const RUNS = 10
 const DASHBOARD_P95_LIMIT_MS = 3000
 const TOAST_IMPORT_P95_LIMIT_MS = 120_000
 const IMPORT_TIMEOUT_MS = 10 * 60 * 1000
-const RESULTS_PATH = join(process.cwd(), 'performance-results.json')
 const APP_URL = process.env.STAGING_APP_URL
 const EMAIL = process.env.STAGING_PERF_EMAIL
 const PASSWORD = process.env.STAGING_PERF_PASSWORD
-const results: ScenarioResult[] = []
 
 type ImportJob = {
   id: string
@@ -35,10 +33,6 @@ type ScenarioResult = {
   orders_imported?: number[]
   items_imported?: number[]
 }
-
-test.afterAll(() => {
-  writeFileSync(RESULTS_PATH, JSON.stringify(results, null, 2))
-})
 
 test('authenticated dashboard warm-load benchmark', async ({ page }) => {
   await login(page)
@@ -177,6 +171,8 @@ function percentile95(values: number[]): number {
 }
 
 function record(result: ScenarioResult): void {
-  results.push(result)
+  const outputDir = test.info().project.outputDir
+  mkdirSync(outputDir, { recursive: true })
+  appendFileSync(join(outputDir, 'performance-results.jsonl'), `${JSON.stringify(result)}\n`)
   console.log(JSON.stringify(result))
 }

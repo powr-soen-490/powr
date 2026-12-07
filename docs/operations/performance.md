@@ -17,7 +17,8 @@ primary data is visible.
 An opt-in Playwright benchmark is available through the
 [`staging-performance` workflow](../../.github/workflows/performance.yml). It measures ten warm dashboard loads and ten imports of the same inclusive 30-day Toast window,
 reports p95, the staging health-check warm-up time, imported order/item counts, and uploads a JSON
-artifact with the deployed commit. The tests fail if either approved p95 threshold is exceeded.
+Lines artifact with one result per scenario and the deployed commit. The tests fail if either
+approved p95 threshold is exceeded.
 
 To run it, configure the staging environment variables `STAGING_API_URL` and `STAGING_APP_URL`,
 and the environment secrets `STAGING_PERF_EMAIL` and `STAGING_PERF_PASSWORD`. The account must
