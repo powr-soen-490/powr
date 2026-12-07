@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.integrations.email.fake import FakeEmailSender
 from app.integrations.email.resend import ResendSender
 from app.integrations.email.sender import EmailMessage, EmailSendError
+from app.main import create_app
 from app.modules.email import service
 from app.modules.email.templates import EmailTemplateError, render
 
@@ -185,3 +186,29 @@ def test_log_records_carry_the_request_id_outside_a_request() -> None:
     request_id.install_request_id_log_records()
     record = logging.getLogger("test").makeRecord("test", logging.INFO, "f", 1, "m", (), None)
     assert record.__dict__["request_id"] == request_id.NO_REQUEST_ID
+
+
+def test_resend_sender_close_closes_its_connections() -> None:
+    sender = resend_sender(httpx2.MockTransport(lambda request: httpx2.Response(200)))
+    sender.close()
+    with pytest.raises(RuntimeError):
+        sender.send(message())
+
+
+@pytest.mark.parametrize(("provider", "warned"), [("fake", True), ("resend", False)])
+def test_a_deployed_app_warns_when_emails_are_not_sent(
+    settings: Settings, caplog: pytest.LogCaptureFixture, provider: str, warned: bool
+) -> None:
+    staging = settings.model_copy(
+        update={
+            "environment": "staging",
+            "email_provider": provider,
+            "resend_api_key": SecretStr(API_KEY),
+            "email_from": "powr <no-reply@mail.example.com>",
+        }
+    )
+
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        create_app(staging)
+
+    assert ("EMAIL_PROVIDER is fake" in caplog.text) is warned

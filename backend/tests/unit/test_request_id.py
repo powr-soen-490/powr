@@ -20,7 +20,17 @@ def id_client(app: FastAPI) -> TestClient:
         logger.warning("handling")
         return {"request_id": get_request_id()}
 
+    @app.get("/test/crash")
+    def crash() -> None:
+        raise RuntimeError("unhandled")
+
     return TestClient(app)
+
+
+@pytest.fixture
+def server_error_client(id_client: TestClient) -> TestClient:
+    """Answers unhandled errors with a 500, as the server does, instead of raising in the test."""
+    return TestClient(id_client.app, raise_server_exceptions=False)
 
 
 def test_a_new_request_id_is_returned_and_seen_by_the_endpoint(id_client: TestClient) -> None:
@@ -63,6 +73,27 @@ def test_error_responses_carry_the_id_too(id_client: TestClient) -> None:
     response = id_client.get("/no-such-route")
     assert response.status_code == 404
     assert REQUEST_ID_HEADER in response.headers
+
+
+def test_an_unhandled_error_500_carries_the_id(server_error_client: TestClient) -> None:
+    response = server_error_client.get("/test/crash")
+
+    assert response.status_code == 500
+    assert response.text == "Internal Server Error"
+    assert len(response.headers[REQUEST_ID_HEADER]) == 32
+
+
+def test_an_unhandled_error_500_keeps_a_safe_incoming_id(server_error_client: TestClient) -> None:
+    response = server_error_client.get("/test/crash", headers={REQUEST_ID_HEADER: "req-500"})
+
+    assert response.status_code == 500
+    assert response.headers[REQUEST_ID_HEADER] == "req-500"
+
+
+def test_an_unhandled_error_is_still_raised_to_the_server(id_client: TestClient) -> None:
+    # The error keeps propagating after the 500 is sent, so the server still logs it.
+    with pytest.raises(RuntimeError, match="unhandled"):
+        id_client.get("/test/crash")
 
 
 def test_the_id_is_cleared_after_the_request(id_client: TestClient) -> None:

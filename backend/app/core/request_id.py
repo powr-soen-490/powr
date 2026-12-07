@@ -54,17 +54,45 @@ class RequestIdMiddleware:
         request_id = _pick_request_id(scope)
         token = _request_id.set(request_id)
 
+        response_started = False
+
         async def send_with_request_id(message: Message) -> None:
+            nonlocal response_started
             if message["type"] == "http.response.start":
-                headers = list(message.get("headers", []))
-                headers.append((REQUEST_ID_HEADER.encode("latin-1"), request_id.encode("latin-1")))
-                message = {**message, "headers": headers}
+                response_started = True
+                message = {**message, "headers": [*message.get("headers", []), header]}
             await send(message)
 
+        header = (REQUEST_ID_HEADER.encode("latin-1"), request_id.encode("latin-1"))
         try:
             await self.app(scope, receive, send_with_request_id)
+        except Exception:
+            # Starlette's ServerErrorMiddleware, outside this one, would answer the unhandled
+            # error with a 500 that never passes through send_with_request_id. Answer it here,
+            # with the header; that middleware then sees the response started, sends nothing
+            # more, and re-raises so the server still logs the error.
+            if not response_started:
+                await _send_server_error(send, header)
+            raise
         finally:
             _request_id.reset(token)
+
+
+async def _send_server_error(send: Send, header: tuple[bytes, bytes]) -> None:
+    """The same plain-text 500 Starlette sends for an unhandled error, plus the request ID."""
+    body = b"Internal Server Error"
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 500,
+            "headers": [
+                (b"content-type", b"text/plain; charset=utf-8"),
+                (b"content-length", str(len(body)).encode("latin-1")),
+                header,
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
 
 
 def install_request_id_log_records() -> None:
