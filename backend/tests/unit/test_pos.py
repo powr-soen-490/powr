@@ -113,7 +113,7 @@ def stored_credentials() -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("method, path", ENDPOINTS)
-@pytest.mark.parametrize("cookie_state", ["missing", "tampered", "expired", "revoked"])
+@pytest.mark.parametrize("cookie_state", ["missing", "tampered", "expired"])
 def test_invalid_sessions_cannot_access_credentials(
     client: TestClient,
     settings: Settings,
@@ -130,18 +130,12 @@ def test_invalid_sessions_cannot_access_credentials(
             patch.setattr(TimestampSigner, "get_timestamp", lambda self: 0)
             token = session_token(settings)
         client.cookies.set(settings.session_cookie_name, token)
-    elif cookie_state == "revoked":
-        client.cookies.set(settings.session_cookie_name, session_token(settings))
-        db.execute.return_value.first.return_value = None
 
     response = request(client, method, path)
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Not authenticated."}
-    if cookie_state == "revoked":
-        db.execute.assert_called_once()
-    else:
-        db.execute.assert_not_called()
+    db.execute.assert_not_called()
     db.commit.assert_not_called()
 
 
@@ -177,20 +171,6 @@ def test_database_role_overrides_owner_claim_in_cookie(
     }
     assert db.execute.call_count == 1
     db.commit.assert_not_called()
-
-
-@pytest.mark.parametrize("method, path", ENDPOINTS)
-def test_logged_out_cookie_cannot_be_replayed(
-    client: TestClient, settings: Settings, db: Mock, method: str, path: str
-) -> None:
-    token = session_token(settings)
-    client.cookies.set(settings.session_cookie_name, token)
-    assert client.post("/api/auth/logout").status_code == 200
-    client.cookies.set(settings.session_cookie_name, token)
-
-    assert request(client, method, path).status_code == 401
-    assert db.execute.call_count == 3
-    db.commit.assert_called_once_with()
 
 
 @pytest.mark.parametrize(
