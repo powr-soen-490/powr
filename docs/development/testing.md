@@ -52,12 +52,13 @@ need.
 
 The `requirements.in` and `requirements-dev.in` files are the hand-maintained dependency inputs.
 The corresponding `.txt` files are pinned, hash-verified locks used by Docker and CI. After
-changing an input, regenerate both locks from `backend/`, preserving the two declaration lines
-at the top of each generated lock:
+changing an input, regenerate both locks from `backend/` with `uv`, preserving the two declaration
+lines at the top of each generated lock. The universal locks include platform markers for Windows
+and Linux:
 
 ```bash
-pip-compile --generate-hashes --allow-unsafe --output-file requirements.txt requirements.in
-pip-compile --generate-hashes --allow-unsafe --output-file requirements-dev.txt requirements-dev.in
+uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements.txt requirements.in
+uv pip compile --python-version 3.12 --universal --generate-hashes -o requirements-dev.txt requirements-dev.in
 ```
 
 Tests are split into `tests/unit/` (no database needed) and `tests/integration/` (real
