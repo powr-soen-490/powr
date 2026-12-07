@@ -197,6 +197,93 @@ def test_every_dish_gets_14_consecutive_days_after_its_own_last_sale() -> None:
         assert days == [last_sale + timedelta(days=offset) for offset in range(1, 15)]
 
 
+def test_a_coverage_gap_before_start_does_not_shift_the_forecast_days() -> None:
+    """History ends June 12 but the forecast starts June 15: forecast June 15-28, not 13-26."""
+    model = stub_model(lambda _: 1.0, lambda _: 2.0, lambda _: 3.0)
+    start = date(2026, 3, 15)
+    sales = [
+        row
+        for row in histories()
+        if row.item_id == "first" and row.business_date <= start - timedelta(days=3)
+    ]
+
+    forecasts = forecast_dishes({"first": model}, sales, start=start)
+
+    assert [row.business_date for row in forecasts] == [
+        start + timedelta(days=offset) for offset in range(FORECAST_HORIZON_DAYS)
+    ]
+
+
+def test_gap_days_stay_missing_instead_of_being_predicted() -> None:
+    seen_lag_1: list[float] = []
+
+    def record(values: dict[str, float]) -> float:
+        seen_lag_1.append(values["lag_1"])
+        return 4.0
+
+    model = stub_model(lambda _: 4.0, record, lambda _: 4.0)
+    start = date(2026, 3, 15)
+    sales = [
+        row
+        for row in histories()
+        if row.item_id == "first" and row.business_date <= start - timedelta(days=3)
+    ]
+
+    forecast_dishes({"first": model}, sales, start=start)
+
+    assert np.isnan(seen_lag_1[0])  # the day before start has no sales and no prediction
+    assert seen_lag_1[1:] == [4.0] * (FORECAST_HORIZON_DAYS - 1)
+
+
+def test_fallback_after_a_gap_starts_at_start_and_averages_the_28_days_before_it() -> None:
+    sales = [row for row in histories() if row.item_id == "first"][:20]
+    models = train_dish_models(build_training_features(sales), num_boost_round=2)
+    start = sales[-1].business_date + timedelta(days=4)
+
+    forecasts = forecast_dishes(models, sales, start=start)
+
+    assert forecasts[0].business_date == start
+    assert len(forecasts) == FORECAST_HORIZON_DAYS
+    window = [row for row in sales if row.business_date >= start - timedelta(days=28)]
+    for forecast in forecasts:
+        weekday_values = [
+            row.quantity
+            for row in window
+            if row.business_date.weekday() == forecast.business_date.weekday()
+        ] or [row.quantity for row in window]
+        assert forecast.p50 == sum(weekday_values, Decimal(0)) / len(weekday_values)
+
+
+def test_history_on_or_after_start_is_rejected() -> None:
+    model = stub_model(lambda _: 1.0, lambda _: 1.0, lambda _: 1.0)
+    sales = [row for row in histories() if row.item_id == "first"]
+
+    with pytest.raises(ValueError, match="reaches the first forecast day"):
+        forecast_dishes({"first": model}, sales, start=sales[-1].business_date)
+
+
+def test_train_and_forecast_starts_every_dish_at_the_origin_despite_a_gap() -> None:
+    sales = histories()
+    origin = sales[69].business_date + timedelta(days=1)
+    second_has_gap = [
+        row
+        for row in sales
+        if row.item_id == "first" or row.business_date <= origin - timedelta(days=3)
+    ]
+
+    trained = train_and_forecast(
+        second_has_gap,
+        build_training_features(second_has_gap),
+        training_start=sales[0].business_date,
+        origin=origin,
+        num_boost_round=2,
+    )
+
+    for item_id in ("first", "second"):
+        days = [row.business_date for row in trained.forecasts if row.item_id == item_id]
+        assert days == [origin + timedelta(days=offset) for offset in range(14)]
+
+
 def test_fallback_and_xgboost_dishes_are_flagged_separately_in_one_forecast() -> None:
     sales = [
         row

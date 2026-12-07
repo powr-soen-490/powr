@@ -104,7 +104,7 @@ def train_and_forecast(
     ]
     recent_items = {row.item_id for row in recent}
     forecastable = {item: model for item, model in models.items() if item in recent_items}
-    forecasts = forecast_dishes(forecastable, recent)
+    forecasts = forecast_dishes(forecastable, recent, start=origin)
 
     effects = estimate_holiday_effects(history, before=origin)
     applied: dict[str, Decimal] = {}
@@ -158,8 +158,15 @@ def train_dish_models(
 def forecast_dishes(
     models: Mapping[str, DishQuantileModel],
     history: list[DailyDishSales],
+    *,
+    start: date | None = None,
 ) -> list[DailyQuantileForecast]:
-    """Forecast 14 days recursively, feeding each day's P50 back as demand history."""
+    """Forecast 14 days recursively, feeding each day's P50 back as demand history.
+
+    The 14 days begin at start, or, without it, the day after each dish's own last history
+    row. Days between a dish's last row and start (a gap in import coverage) stay missing,
+    so lag and rolling features that would need them are missing, as in training.
+    """
     grouped: dict[str, list[DailyDishSales]] = defaultdict(list)
     for row in history:
         if row.item_id in models:
@@ -170,7 +177,13 @@ def forecast_dishes(
         item_history = sorted(grouped[item_id], key=lambda row: row.business_date)
         if not item_history:
             raise ValueError(f"No sales history was supplied for item {item_id!r}.")
-        forecasts.extend(_forecast_dish(model, item_history))
+        first_day = start or item_history[-1].business_date + timedelta(days=1)
+        if item_history[-1].business_date >= first_day:
+            raise ValueError(
+                f"History for item {item_id!r} reaches the first forecast day "
+                f"{first_day.isoformat()}."
+            )
+        forecasts.extend(_forecast_dish(model, item_history, first_day))
     return forecasts
 
 
@@ -226,10 +239,10 @@ def _train_dish(
 
 
 def _forecast_dish(
-    model: DishQuantileModel, history: list[DailyDishSales]
+    model: DishQuantileModel, history: list[DailyDishSales], first_day: date
 ) -> list[DailyQuantileForecast]:
     if model.low_confidence:
-        return _forecast_low_confidence(model, history)
+        return _forecast_low_confidence(model, history, first_day)
     if model.p10 is None or model.p50 is None or model.p90 is None:
         raise ValueError(f"Quantile models are incomplete for item {model.item_id!r}.")
 
@@ -238,8 +251,8 @@ def _forecast_dish(
         raise ValueError(f"Duplicate history date for item {model.item_id!r}.")
     forecasts: list[DailyQuantileForecast] = []
     latest = history[-1]
-    for offset in range(1, FORECAST_HORIZON_DAYS + 1):
-        forecast_date = latest.business_date + timedelta(days=offset)
+    for offset in range(FORECAST_HORIZON_DAYS):
+        forecast_date = first_day + timedelta(days=offset)
         features = features_for_day(
             DailyDishSales(
                 item_id=model.item_id,
@@ -272,17 +285,19 @@ def _forecast_dish(
 
 
 def _forecast_low_confidence(
-    model: DishQuantileModel, history: list[DailyDishSales]
+    model: DishQuantileModel, history: list[DailyDishSales], first_day: date
 ) -> list[DailyQuantileForecast]:
-    latest = history[-1]
+    """Average each weekday over the 28 days before first_day."""
     trailing = [
-        row
-        for row in history
-        if latest.business_date - timedelta(days=27) <= row.business_date <= latest.business_date
+        row for row in history if first_day - timedelta(days=28) <= row.business_date < first_day
     ]
+    if not trailing:
+        raise ValueError(
+            f"No sales for item {model.item_id!r} in the 28 days before {first_day.isoformat()}."
+        )
     forecasts: list[DailyQuantileForecast] = []
-    for offset in range(1, FORECAST_HORIZON_DAYS + 1):
-        forecast_date = latest.business_date + timedelta(days=offset)
+    for offset in range(FORECAST_HORIZON_DAYS):
+        forecast_date = first_day + timedelta(days=offset)
         weekday_sales = [
             row.quantity
             for row in trailing
