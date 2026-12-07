@@ -22,7 +22,7 @@ services:
         sync: false
       - key: SESSION_SECRET_KEY
         generateValue: true
-      - key: TRUSTED_PROXY_IPS
-        sync: false
+      - key: FORWARDED_ALLOW_IPS
+        value: "10.0.0.0/8,127.0.0.1,::1"
       - key: FLAGSMITH_SERVER_SIDE_KEY
         sync: false
