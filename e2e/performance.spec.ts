@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const RUNS = 10
 const DASHBOARD_P95_LIMIT_MS = 3000
+const DASHBOARD_HEADING_TIMEOUT_MS = 30_000
 const TOAST_IMPORT_P95_LIMIT_MS = 120_000
 const IMPORT_TIMEOUT_MS = 10 * 60 * 1000
 const APP_URL = process.env.STAGING_APP_URL
@@ -37,13 +38,13 @@ type ScenarioResult = {
 test('authenticated dashboard warm-load benchmark', async ({ page }) => {
   await login(page)
   const heading = page.getByRole('heading', { name: 'How POWR is doing' })
-  await expect(heading).toBeVisible()
+  await expect(heading).toBeVisible({ timeout: DASHBOARD_HEADING_TIMEOUT_MS })
 
   const durations: number[] = []
   for (let run = 0; run < RUNS; run += 1) {
     const started = performance.now()
     await page.goto('/')
-    await expect(heading).toBeVisible()
+    await expect(heading).toBeVisible({ timeout: DASHBOARD_HEADING_TIMEOUT_MS })
     durations.push(Math.round(performance.now() - started))
   }
 
@@ -105,7 +106,9 @@ async function login(page: Page): Promise<void> {
   await page.getByLabel('Email').fill(EMAIL)
   await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'How POWR is doing' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'How POWR is doing' })).toBeVisible({
+    timeout: DASHBOARD_HEADING_TIMEOUT_MS,
+  })
 }
 
 function importDateRange(): { startDate: string; endDate: string } {

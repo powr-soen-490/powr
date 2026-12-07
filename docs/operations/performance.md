@@ -12,13 +12,18 @@ For each import run, record the date range, Toast order and item counts, app ver
 the app or database was cold. Exclude platform wake-up time from the proposed import target, but
 measure it separately. For dashboard runs, use the same staging restaurant and browser, wait for
 the app and database to be warm, and record the time from navigation start until the dashboard's
-primary data is visible.
+primary data is visible once real dashboard data is available.
 
 An opt-in Playwright benchmark is available through the
 [`staging-performance` workflow](../../.github/workflows/performance.yml). It measures ten warm dashboard loads and ten imports of the same inclusive 30-day Toast window,
 reports p95, the staging health-check warm-up time, imported order/item counts, and uploads a JSON
 Lines artifact with one result per scenario and the deployed commit. The tests fail if either
 approved p95 threshold is exceeded.
+
+The dashboard benchmark currently waits for the static "How POWR is doing" heading, so it measures
+the app shell and session check rather than real dashboard data. Its results cannot yet establish
+the dashboard data-load baseline. The heading has a 30-second visibility timeout; slower loads
+may fail before a result is recorded.
 
 To run it, configure the staging environment variables `STAGING_API_URL` and `STAGING_APP_URL`,
 and the environment secrets `STAGING_PERF_EMAIL` and `STAGING_PERF_PASSWORD`. The account must
