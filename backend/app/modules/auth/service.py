@@ -157,7 +157,7 @@ def login_is_rate_limited(
 def record_failed_login(db: Session, *, client_ip: str, email: str, window_seconds: int) -> int:
     """Persists a failed login within the active attempt-lock transaction."""
     try:
-        repository.insert_failed_login(db, client_ip, normalize_email(email))
+        repository.insert_failed_login(db, client_ip, normalize_email(email), window_seconds)
         count = repository.count_recent_failed_logins(
             db, client_ip, normalize_email(email), window_seconds
         )

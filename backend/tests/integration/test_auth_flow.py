@@ -289,6 +289,49 @@ def test_persisted_login_limit_is_scoped_by_ip_and_normalized_email(
     assert not different_email_limited
 
 
+def test_login_check_does_not_lock_expired_attempts_and_failure_purges_them(
+    migrated_engine: Engine,
+) -> None:
+    with migrated_engine.begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO failed_login_attempts (client_ip, email, occurred_at)
+                VALUES
+                    ('old-ip', 'old@example.com', CURRENT_TIMESTAMP - INTERVAL '120 seconds'),
+                    ('other-ip', 'other@example.com', CURRENT_TIMESTAMP)
+            """)
+        )
+
+    with Session(migrated_engine) as db:
+        assert not service.login_is_rate_limited(
+            db, client_ip="new-ip", email="new@example.com", max_attempts=5, window_seconds=60
+        )
+        with migrated_engine.begin() as connection:
+            emails = (
+                connection.execute(
+                    text("SELECT email FROM failed_login_attempts ORDER BY email FOR UPDATE NOWAIT")
+                )
+                .scalars()
+                .all()
+            )
+            assert emails == ["old@example.com", "other@example.com"]
+
+        assert (
+            service.record_failed_login(
+                db, client_ip="new-ip", email="new@example.com", window_seconds=60
+            )
+            == 1
+        )
+
+    with migrated_engine.connect() as connection:
+        emails = (
+            connection.execute(text("SELECT email FROM failed_login_attempts ORDER BY email"))
+            .scalars()
+            .all()
+        )
+    assert emails == ["new@example.com", "other@example.com"]
+
+
 # --- Logout ----------------------------------------------------------------------------------
 
 

@@ -101,13 +101,6 @@ def acquire_login_attempt_lock(db: Session, client_ip: str, email: str) -> None:
 
 
 def count_recent_failed_logins(db: Session, client_ip: str, email: str, window_seconds: int) -> int:
-    db.execute(
-        text("""
-            DELETE FROM failed_login_attempts
-            WHERE occurred_at <= CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
-        """),
-        {"window_seconds": window_seconds},
-    )
     count = db.execute(
         text("""
             SELECT count(*)
@@ -120,7 +113,14 @@ def count_recent_failed_logins(db: Session, client_ip: str, email: str, window_s
     return int(count)
 
 
-def insert_failed_login(db: Session, client_ip: str, email: str) -> None:
+def insert_failed_login(db: Session, client_ip: str, email: str, window_seconds: int) -> None:
+    db.execute(
+        text("""
+            DELETE FROM failed_login_attempts
+            WHERE occurred_at <= CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
+        """),
+        {"window_seconds": window_seconds},
+    )
     db.execute(
         text("""
             INSERT INTO failed_login_attempts (client_ip, email)
