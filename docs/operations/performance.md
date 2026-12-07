@@ -32,6 +32,8 @@ Choose a completed 30-day business-date range and confirm the test restaurant in
 input. The import is repeated ten times over the same dates, so do not run it against a real
 restaurant or production data. The workflow first checks that the staging API and database are
 healthy, excluding service wake-up time from the import measurements.
+Direct Playwright runs also require `PERF_IMPORT_ENABLED=yes` to confirm the dedicated test
+restaurant before running imports.
 
 After a run, review the artifact and update the Baseline column with the measured values, date
 range, deployed commit, and order/item counts.

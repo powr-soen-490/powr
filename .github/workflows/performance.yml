@@ -47,19 +47,9 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 
-      - name: Validate staging configuration
-        env:
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
-        run: |
-          test -n "$STAGING_API_URL" || { echo "Missing staging environment variable STAGING_API_URL." >&2; exit 1; }
-          test -n "$STAGING_APP_URL" || { echo "Missing staging environment variable STAGING_APP_URL." >&2; exit 1; }
-          test -n "$STAGING_PERF_EMAIL" || { echo "Add the STAGING_PERF_EMAIL environment secret." >&2; exit 1; }
-          test -n "$STAGING_PERF_PASSWORD" || { echo "Add the STAGING_PERF_PASSWORD environment secret." >&2; exit 1; }
-          node -e 'const [start, end] = process.argv.slice(1); const valid = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value; if (!valid(start) || !valid(end) || (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000 + 1 !== 30) process.exit(1)' "$START_DATE" "$END_DATE"
-
       - name: Wake staging and capture deployed commit
         run: |
+          test -n "$STAGING_API_URL" || { echo "Missing staging environment variable STAGING_API_URL." >&2; exit 1; }
           started_ms=$(date +%s%3N)
           body=$(curl --fail --silent --show-error --retry 20 --retry-delay 10 --retry-all-errors "$STAGING_API_URL/health")
           finished_ms=$(date +%s%3N)
