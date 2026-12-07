@@ -13,7 +13,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.main import create_app
+from app.core.security import hash_session_token
 from app.modules.auth import service
 
 ClientFactory = Callable[[], TestClient]
@@ -191,22 +191,21 @@ def test_repeated_failed_logins_are_rate_limited(
     assert response.status_code == 429
 
 
-def test_failed_login_count_survives_a_new_app_instance(
+def test_failed_login_count_is_persisted(
     make_client: ClientFactory,
     sign_up_owner: SignUp,
     migrated_engine: Engine,
 ) -> None:
     sign_up_owner(make_client(), EMAIL)
-    original = make_client()
+    client = make_client()
     for _ in range(get_settings().login_max_failed_attempts):
-        original.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
+        client.post("/api/auth/login", json={"email": EMAIL, "password": "Wr0ng!pw"})
 
-    url = migrated_engine.url.render_as_string(hide_password=False)
-    restarted_app = create_app(Settings(_env_file=None, database_url=url))
-    with TestClient(restarted_app) as restarted:
-        response = restarted.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
-    restarted_app.state.session_factory.kw["bind"].dispose()
+    with migrated_engine.connect() as connection:
+        stored = connection.execute(text("SELECT count(*) FROM failed_login_attempts")).scalar_one()
 
+    assert stored == get_settings().login_max_failed_attempts
+    response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
     assert response.status_code == 429
 
 
@@ -346,9 +345,13 @@ def test_logout_ends_the_session_even_if_the_cookie_is_replayed(
     assert client.post("/api/auth/logout").status_code == 200
     assert client.get("/api/auth/me").status_code == 401
 
-    url = migrated_engine.url.render_as_string(hide_password=False)
-    restarted_app = create_app(Settings(_env_file=None, database_url=url))
-    with TestClient(restarted_app) as replay:
-        replay.cookies.set(cookie_name, stolen_token)
-        assert replay.get("/api/auth/me").status_code == 401
-    restarted_app.state.session_factory.kw["bind"].dispose()
+    with migrated_engine.connect() as connection:
+        token_hash, active = connection.execute(
+            text("SELECT token_hash, expires_at > CURRENT_TIMESTAMP FROM revoked_sessions")
+        ).one()
+    assert token_hash == hash_session_token(stolen_token)
+    assert token_hash != stolen_token
+    assert active
+
+    client.cookies.set(cookie_name, stolen_token)
+    assert client.get("/api/auth/me").status_code == 401
