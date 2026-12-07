@@ -48,7 +48,7 @@ export function Sidebar({
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState(false)
   // The photo uploaded in Settings, or the restaurant's initials until there is one.
-  const photo = usePicture(user ? restaurantPictureKey(user.restaurant_id) : undefined)
+  const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
 
   async function handleLogout() {
     setLoggingOut(true)

@@ -41,12 +41,16 @@ instance sharing a database. Replacing it makes existing ciphertext unreadable; 
 key securely with your database backups. Never commit a real key.
 
 
-POST and PATCH credential requests take only `pos_name`, `client_id` and `client_secret`; a
-request that sends an `access_token` or `expires_at` is rejected (422). The access token only
-comes from the backend's own Toast login, which saves it encrypted and reuses it. A PATCH
-replaces the credentials like a reconnect: it forgets the old token and clears
-`needs_reconnect`. Secrets are decrypted only for server-side integrations; GET responses
-exclude secrets, tokens and the token's expiry.
+Each restaurant's POS login is saved, encrypted, on its own `pos_connections` row when the owner
+connects (`PUT /api/pos/toast/connection`); there is no other way to save one. The access token
+only comes from the backend's own Toast login, which saves it encrypted on that restaurant's
+connection and reuses it. Reconnecting replaces the login like a fresh connect: it forgets the
+old token and clears `needs_reconnect`. Secrets are decrypted only for server-side integrations;
+the `GET /api/pos/credentials` responses exclude secrets, tokens and the token's expiry.
+
+`TOAST_SCRIPT_RESTAURANT_ID` (optional) lets the local Toast scripts reuse the saved token of
+that restaurant's Toast connection; see
+[Recording a new week](../integrations/toast.md#recording-a-new-week).
 
 ## Logging
 

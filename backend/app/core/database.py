@@ -36,15 +36,66 @@ DROP_SALES_IMPORT_TABLES = (
 DROP_RECIPE_TABLES = (
     "DROP TABLE IF EXISTS recipe_modifier_lines, recipe_lines, recipe_versions, recipes"
 )
+# Undo db/13_user_profile.sql. Runs before DROP_AUTH_TABLES, so IF EXISTS keeps a second
+# down from failing once those tables are gone.
+UNDO_USER_PROFILE = (
+    "ALTER TABLE IF EXISTS users DROP COLUMN IF EXISTS first_name,"
+    " DROP COLUMN IF EXISTS last_name, DROP COLUMN IF EXISTS phone_number,"
+    " DROP COLUMN IF EXISTS address",
+    "ALTER TABLE IF EXISTS restaurant_memberships ALTER COLUMN role DROP DEFAULT",
+)
+# Undo db/14_restaurant_profile.sql. Dropping currency also drops ck_restaurants_currency.
+UNDO_RESTAURANT_PROFILE = (
+    "ALTER TABLE IF EXISTS restaurants DROP COLUMN IF EXISTS phone_number,"
+    " DROP COLUMN IF EXISTS time_zone, DROP COLUMN IF EXISTS currency,"
+    " DROP COLUMN IF EXISTS onboarding_completed_at, DROP COLUMN IF EXISTS archived_at"
+)
+# Undo db/15_pos_connection_credentials.sql: put the logins back in pos_credentials, then drop
+# them from pos_connections. pos_credentials holds one login per provider, so when restaurants
+# have different logins only the newest connection's is kept. Does nothing once undone.
+UNDO_POS_CONNECTION_CREDENTIALS = """
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'pos_connections'
+          AND column_name = 'client_secret'
+    ) THEN
+        CREATE TABLE IF NOT EXISTS pos_credentials (
+            id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+            pos_name VARCHAR(50) NOT NULL UNIQUE,
+            client_id TEXT NOT NULL,
+            client_secret TEXT NOT NULL,
+            access_token TEXT,
+            expires_at TIMESTAMPTZ,
+            needs_reconnect BOOLEAN NOT NULL DEFAULT FALSE
+        );
+        INSERT INTO pos_credentials
+            (pos_name, client_id, client_secret, access_token, expires_at, needs_reconnect)
+        SELECT DISTINCT ON (provider)
+            provider, client_id, client_secret, access_token, expires_at, needs_reconnect
+        FROM pos_connections
+        ORDER BY provider, created_at DESC, id
+        ON CONFLICT (pos_name) DO NOTHING;
+        ALTER TABLE pos_connections
+            DROP COLUMN client_id, DROP COLUMN client_secret, DROP COLUMN access_token,
+            DROP COLUMN expires_at, DROP COLUMN needs_reconnect;
+    END IF;
+END $$
+"""
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
     # pool_pre_ping replaces connections dropped while the free-tier database was suspended.
+    # hide_parameters keeps bound values (phone numbers, addresses, password hashes) out of
+    # database error messages, which are logged with their tracebacks.
     engine = create_engine(
         database_url,
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
+        hide_parameters=True,
         connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
     )
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -83,8 +134,15 @@ def migrate_up(engine: Engine) -> None:
 
 
 def migrate_down(engine: Engine) -> None:
-    """Undoes the auth, sales import and recipe schemas by dropping their tables."""
+    """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
+    db/13_auth_security_state.sql, db/13_user_profile.sql, db/14_restaurant_profile.sql and
+    db/15_pos_connection_credentials.sql: drops their tables and columns and everything in them,
+    except the POS logins, which go back to pos_credentials."""
     with engine.begin() as connection:
+        connection.execute(text(UNDO_POS_CONNECTION_CREDENTIALS))
+        connection.execute(text(UNDO_RESTAURANT_PROFILE))
+        for statement in UNDO_USER_PROFILE:
+            connection.execute(text(statement))
         connection.execute(text(DROP_RECIPE_TABLES))
         connection.execute(text(DROP_SALES_IMPORT_TABLES))
         connection.execute(text(DROP_AUTH_TABLES))

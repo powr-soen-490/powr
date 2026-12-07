@@ -81,7 +81,8 @@ def get_toast_connection(user: OwnerDep, db: DbSession) -> ToastConnectionRespon
 def connect_toast(
     payload: ToastConnectRequest, user: OwnerDep, db: DbSession
 ) -> ToastConnectionResponse:
-    """Check the credentials with Toast, then save them with the restaurant they can access."""
+    """Check the credentials with Toast, then save them as the current restaurant's Toast
+    connection, with the Toast restaurant they can access."""
     try:
         location = service.connect_toast(
             db,
@@ -100,8 +101,8 @@ def connect_toast(
 
 @router.delete("/connection", response_model=SetPosResponse)
 def disconnect_toast(user: OwnerDep, db: DbSession) -> SetPosResponse:
-    """Remove the restaurant's Toast GUID, and the saved Toast credentials if no other
-    restaurant still uses them."""
+    """Remove the restaurant's Toast connection: its Toast GUID, credentials and saved token.
+    Other restaurants' connections are not touched."""
     try:
         service.disconnect_toast(db, restaurant_id=user.restaurant_id)
     except service.ConnectionStorageError as exc:

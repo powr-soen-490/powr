@@ -3,8 +3,10 @@
 """Authenticated encryption and POS persistence tests without external services."""
 
 import base64
+import sqlite3
 from collections.abc import Iterator
 from datetime import datetime
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import PostgresDsn, SecretStr, ValidationError
@@ -14,11 +16,17 @@ from sqlalchemy.orm import Session
 
 from app.core import encryption
 from app.core.config import Settings
+from app.integrations.pos.models import PosLocation
+from app.integrations.pos.toast.client import ToastCredentials
+from app.integrations.pos.toast.token_store import ToastToken, ToastTokenStore
 from app.modules.pos import service
 from app.schemas.pos import PosCredentialsResponse
 
 CONTEXT = "pos_credentials:TOAST:client_secret"
 TEST_KEY = base64.urlsafe_b64encode(bytes(range(32))).decode()
+
+# SQLite stores the restaurant ids the service is given as text.
+sqlite3.register_adapter(UUID, str)
 
 
 class EncryptionTestSettings(Settings):
@@ -41,16 +49,21 @@ def encryption_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
 def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE restaurants (id TEXT PRIMARY KEY, archived_at TEXT)"))
         connection.execute(
             text("""
-            CREATE TABLE pos_credentials (
+            CREATE TABLE pos_connections (
                 id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
-                pos_name TEXT UNIQUE NOT NULL,
+                restaurant_id TEXT NOT NULL REFERENCES restaurants (id),
+                provider TEXT NOT NULL,
+                location_id TEXT NOT NULL,
+                location_name TEXT,
                 client_id TEXT NOT NULL,
                 client_secret TEXT NOT NULL,
                 access_token TEXT,
                 expires_at TEXT,
-                needs_reconnect BOOLEAN NOT NULL DEFAULT 0
+                needs_reconnect BOOLEAN NOT NULL DEFAULT 0,
+                UNIQUE (restaurant_id, provider)
             )
         """)
         )
@@ -59,6 +72,58 @@ def db() -> Iterator[Session]:
             yield session
     finally:
         engine.dispose()
+
+
+def add_restaurant(db: Session) -> UUID:
+    restaurant_id = uuid4()
+    db.execute(text("INSERT INTO restaurants (id) VALUES (:id)"), {"id": restaurant_id})
+    db.commit()
+    return restaurant_id
+
+
+@pytest.fixture
+def restaurant(db: Session) -> UUID:
+    return add_restaurant(db)
+
+
+def connect(
+    db: Session,
+    restaurant_id: UUID,
+    client_id: str = "client",
+    secret: str = "secret",
+    token: str | None = None,
+) -> None:
+    """Connect the restaurant to Toast as if Toast accepted the login (and gave ``token``)."""
+
+    def find_locations(credentials: ToastCredentials, store: ToastTokenStore) -> list[PosLocation]:
+        if token is not None:
+            store.save(ToastToken(access_token=token, expires_at=None))
+        return [PosLocation(location_id="guid", name="Mykonos Grill")]
+
+    service.connect_toast(
+        db,
+        restaurant_id=restaurant_id,
+        client_id=client_id,
+        client_secret=secret,
+        find_locations=find_locations,
+    )
+
+
+def save_token(db: Session, restaurant_id: UUID, client_id: str, token: str) -> bool:
+    return service.save_access_token(
+        db,
+        restaurant_id=restaurant_id,
+        provider="TOAST",
+        client_id=client_id,
+        access_token=token,
+        expires_at=None,
+    )
+
+
+def saved(db: Session, restaurant_id: UUID) -> service.SavedLogin:
+    login = service.get_saved_login(db, restaurant_id, "TOAST")
+    assert login is not None
+    return login
 
 
 @pytest.mark.parametrize("value", ["client-secret", "", "sëcret 🔑"])
@@ -121,130 +186,147 @@ def test_invalid_keys_are_rejected_without_exposing_the_key(value: str) -> None:
     assert "input_value" not in str(raised.value)
 
 
-def test_insert_and_get_encrypt_storage_and_keep_http_responses_secret_free(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    service.save_access_token(
-        db, pos_name="TOAST", client_id="client", access_token="token", expires_at=None
-    )
-    stored = db.execute(text("SELECT * FROM pos_credentials")).mappings().one()
+def test_connecting_encrypts_the_login_and_summaries_keep_it_secret(
+    db: Session, restaurant: UUID
+) -> None:
+    connect(db, restaurant, token="token")
+
+    stored = db.execute(text("SELECT * FROM pos_connections")).mappings().one()
     assert stored["client_secret"] != "secret"
     assert stored["access_token"] != "token"
-
-    decrypted = service.get_credentials(db, "TOAST")
-    assert decrypted is not None
-    assert decrypted["client_secret"] == "secret"
-    assert decrypted["access_token"] == "token"
-    response = PosCredentialsResponse.model_validate(decrypted).model_dump()
+    login = saved(db, restaurant)
+    assert (login.client_secret, login.access_token) == ("secret", "token")
+    assert login.connection.restaurant_id == restaurant
+    assert "secret" not in repr(login) and "token" not in repr(login)
+    summary = service.get_login_summary(db, restaurant, "TOAST")
+    response = PosCredentialsResponse.model_validate(summary).model_dump()
     assert set(response) == {"id", "pos_name", "client_id", "needs_reconnect"}
+    assert [row["client_id"] for row in service.list_login_summaries(db, restaurant)] == ["client"]
 
 
-def test_edit_encrypts_the_new_secret_and_forgets_the_old_login(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    service.save_access_token(
-        db, pos_name="TOAST", client_id="client", access_token="token", expires_at=None
-    )
-    service.mark_needs_reconnect(db, pos_name="TOAST", client_id="client")
+def test_reconnecting_encrypts_the_new_secret_and_forgets_the_old_login(
+    db: Session, restaurant: UUID
+) -> None:
+    connect(db, restaurant, token="token")
+    service.mark_needs_reconnect(db, restaurant_id=restaurant, provider="TOAST", client_id="client")
 
-    service.update_credentials(db, pos_name="TOAST", client_id="updated", client_secret="latest")
+    connect(db, restaurant, client_id="updated", secret="latest")
 
-    stored = db.execute(text("SELECT * FROM pos_credentials")).mappings().one()
+    stored = db.execute(text("SELECT * FROM pos_connections")).mappings().one()
     assert stored["client_secret"].startswith(encryption.ENVELOPE_PREFIX)
-    decrypted = service.get_credentials(db, "TOAST")
-    assert decrypted is not None
-    assert decrypted["client_secret"] == "latest"
-    assert decrypted["access_token"] is None
-    assert not decrypted["needs_reconnect"]
+    login = saved(db, restaurant)
+    assert (login.client_id, login.client_secret) == ("updated", "latest")
+    assert login.access_token is None
+    assert not login.needs_reconnect
 
 
-def test_null_access_token_is_supported(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    decrypted = service.get_credentials(db, "TOAST")
-    assert decrypted is not None
-    assert decrypted["access_token"] is None
+def test_null_access_token_is_supported(db: Session, restaurant: UUID) -> None:
+    connect(db, restaurant)
+    assert saved(db, restaurant).access_token is None
 
 
-def test_missing_key_prevents_writes_but_allows_metadata_reads(
-    db: Session, encryption_settings: Settings
+def test_missing_key_prevents_connecting_but_allows_summaries(
+    db: Session, restaurant: UUID, encryption_settings: Settings
 ) -> None:
     encryption_settings.pos_credentials_encryption_key = None
-    with pytest.raises(service.CredentialsStorageError):
-        service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    assert db.execute(text("SELECT count(*) FROM pos_credentials")).scalar_one() == 0
-    assert service.list_credentials(db) == []
+    with pytest.raises(service.ConnectionStorageError):
+        connect(db, restaurant)
+    assert db.execute(text("SELECT count(*) FROM pos_connections")).scalar_one() == 0
+    assert service.list_login_summaries(db, restaurant) == []
 
 
-def test_tampered_database_values_fail_closed(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    db.execute(text("UPDATE pos_credentials SET client_secret = 'plaintext-secret'"))
+def test_tampered_database_values_fail_closed(db: Session, restaurant: UUID) -> None:
+    connect(db, restaurant)
+    db.execute(text("UPDATE pos_connections SET client_secret = 'plaintext-secret'"))
     db.commit()
-    with pytest.raises(service.CredentialsStorageError):
-        service.get_credentials(db, "TOAST")
+    with pytest.raises(service.ConnectionStorageError):
+        service.get_saved_login(db, restaurant, "TOAST")
 
 
-def test_a_login_token_is_saved_encrypted(db: Session) -> None:
+def test_a_login_token_is_saved_encrypted(db: Session, restaurant: UUID) -> None:
     # The expiry's time zone needs PostgreSQL; see tests/integration/test_toast_token_storage.py.
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
+    connect(db, restaurant)
 
-    saved = service.save_access_token(
-        db, pos_name="TOAST", client_id="client", access_token="token", expires_at=None
-    )
+    assert save_token(db, restaurant, "client", "token") is True
 
-    assert saved is True
-    stored = db.execute(text("SELECT access_token FROM pos_credentials")).scalar_one()
+    stored = db.execute(text("SELECT access_token FROM pos_connections")).scalar_one()
     assert stored.startswith(encryption.ENVELOPE_PREFIX)
-    decrypted = service.get_credentials(db, "TOAST")
-    assert decrypted is not None
-    assert decrypted["access_token"] == "token"
+    assert saved(db, restaurant).access_token == "token"
 
 
-def test_a_token_from_replaced_credentials_is_not_saved(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="new-client", client_secret="secret")
-    service.save_access_token(
-        db, pos_name="TOAST", client_id="new-client", access_token="new", expires_at=None
-    )
+def test_a_token_from_replaced_credentials_is_not_saved(db: Session, restaurant: UUID) -> None:
+    connect(db, restaurant, client_id="new-client", token="new")
 
-    saved = service.save_access_token(
-        db, pos_name="TOAST", client_id="old-client", access_token="old", expires_at=None
-    )
+    assert save_token(db, restaurant, "old-client", "old") is False
 
-    assert saved is False
-    decrypted = service.get_credentials(db, "TOAST")
-    assert decrypted is not None
-    assert decrypted["access_token"] == "new"
+    assert saved(db, restaurant).access_token == "new"
 
 
-def test_an_expiry_without_a_time_zone_is_refused(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
+def test_an_expiry_without_a_time_zone_is_refused(db: Session, restaurant: UUID) -> None:
+    connect(db, restaurant)
 
     with pytest.raises(ValueError, match="timezone-aware"):
         service.save_access_token(
             db,
-            pos_name="TOAST",
+            restaurant_id=restaurant,
+            provider="TOAST",
             client_id="client",
             access_token="token",
             expires_at=datetime(2026, 11, 17, 20, 0),
         )
 
 
-def test_rejected_credentials_need_a_reconnect_and_lose_their_token(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="client", client_secret="secret")
-    service.save_access_token(
-        db, pos_name="TOAST", client_id="client", access_token="token", expires_at=None
+def test_rejected_credentials_need_a_reconnect_and_lose_their_token(
+    db: Session, restaurant: UUID
+) -> None:
+    connect(db, restaurant, token="token")
+
+    assert service.mark_needs_reconnect(
+        db, restaurant_id=restaurant, provider="TOAST", client_id="client"
     )
 
-    assert service.mark_needs_reconnect(db, pos_name="TOAST", client_id="client") is True
-
-    stored = service.get_credentials(db, "TOAST")
-    assert stored is not None
-    assert stored["needs_reconnect"]
-    assert stored["access_token"] is None
+    login = saved(db, restaurant)
+    assert login.needs_reconnect
+    assert login.access_token is None
 
 
-def test_replaced_credentials_are_not_flagged_by_an_old_login(db: Session) -> None:
-    service.save_credentials(db, pos_name="TOAST", client_id="new-client", client_secret="secret")
+def test_replaced_credentials_are_not_flagged_by_an_old_login(
+    db: Session, restaurant: UUID
+) -> None:
+    connect(db, restaurant, client_id="new-client")
 
-    assert service.mark_needs_reconnect(db, pos_name="TOAST", client_id="old-client") is False
+    assert not service.mark_needs_reconnect(
+        db, restaurant_id=restaurant, provider="TOAST", client_id="old-client"
+    )
 
-    stored = service.get_credentials(db, "TOAST")
-    assert stored is not None
-    assert not stored["needs_reconnect"]
+    assert not saved(db, restaurant).needs_reconnect
+
+
+def test_each_restaurant_only_reads_and_changes_its_own_login(
+    db: Session, restaurant: UUID
+) -> None:
+    other = add_restaurant(db)
+    connect(db, restaurant, client_id="shared", secret="mine", token="my-token")
+    connect(db, other, client_id="shared", secret="theirs", token="their-token")
+
+    save_token(db, restaurant, "shared", "my-new-token")
+    service.mark_needs_reconnect(db, restaurant_id=restaurant, provider="TOAST", client_id="shared")
+    service.disconnect_toast(db, restaurant_id=restaurant)
+
+    assert service.get_saved_login(db, restaurant, "TOAST") is None
+    theirs = saved(db, other)
+    assert (theirs.client_secret, theirs.access_token) == ("theirs", "their-token")
+    assert not theirs.needs_reconnect
+
+
+def test_an_archived_restaurants_login_is_never_read(db: Session, restaurant: UUID) -> None:
+    connect(db, restaurant, token="token")
+    db.execute(
+        text("UPDATE restaurants SET archived_at = '2026-12-01' WHERE id = :id"), {"id": restaurant}
+    )
+    db.commit()
+
+    assert service.get_saved_login(db, restaurant, "TOAST") is None
+    assert service.get_login_summary(db, restaurant, "TOAST") is None
+    assert service.list_login_summaries(db, restaurant) == []
+    assert service.get_toast_connection(db, restaurant) is None

@@ -37,7 +37,9 @@ def fail_storage(*_args: object, **_kwargs: object) -> None:
 def test_login_fails_closed_on_storage_error(
     auth_client: TestClient, monkeypatch: pytest.MonkeyPatch, failing_operation: str
 ) -> None:
-    account = service.Account(uuid4(), uuid4(), "john@example.com", "owner")
+    account = service.Account(
+        user_id=uuid4(), email="john@example.com", restaurant_id=uuid4(), role="owner"
+    )
     monkeypatch.setattr(service, "login_is_rate_limited", lambda *_a, **_kw: False)
     if failing_operation == "record_failed_login":
 

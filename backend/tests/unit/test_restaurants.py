@@ -124,6 +124,10 @@ def test_get_without_an_address(client: TestClient, monkeypatch: pytest.MonkeyPa
         "id": str(OWNER.restaurant_id),
         "name": "Mykonos Grill",
         "address": None,
+        "phone_number": None,
+        "time_zone": None,
+        "currency": None,
+        "onboarding_completed_at": None,
     }
 
 

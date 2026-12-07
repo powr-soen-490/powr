@@ -154,22 +154,42 @@ def make_client(api_app: FastAPI) -> Iterator[Callable[[], TestClient]]:
         client.close()
 
 
+def signup_payload(email: str, **overrides: Any) -> dict[str, Any]:
+    """A valid /api/auth/signup body for this email."""
+    return {
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": email,
+        "password": TEST_PASSWORD,
+        "eula_accepted": True,
+        **overrides,
+    }
+
+
+def restaurant_payload(name: str, **overrides: Any) -> dict[str, Any]:
+    """A valid POST /api/restaurants body for this name."""
+    return {"name": name, "time_zone": "America/Toronto", "currency": "CAD", **overrides}
+
+
 @pytest.fixture
 def sign_up_owner() -> Callable[[TestClient, str], dict[str, Any]]:
-    """Signs up a new restaurant owner through the API; the client keeps the session cookie."""
+    """Signs up a user who owns one new restaurant, picked as the session's current restaurant.
+
+    Returns the /api/auth/me body; the client keeps the session cookie. Sign-up creates only the
+    user, so the restaurant is created afterwards through POST /api/restaurants, as the
+    onboarding flow does.
+    """
 
     def sign_up(client: TestClient, email: str) -> dict[str, Any]:
-        response = client.post(
-            "/api/auth/signup",
-            json={
-                "restaurant_name": f"Restaurant of {email}",
-                "email": email,
-                "password": TEST_PASSWORD,
-                "eula_accepted": True,
-            },
-        )
+        response = client.post("/api/auth/signup", json=signup_payload(email))
         assert response.status_code == 201, response.text
-        body: dict[str, Any] = response.json()
+        created = client.post("/api/restaurants", json=restaurant_payload(f"Restaurant of {email}"))
+        assert created.status_code == 201, created.text
+        picked = client.put(
+            "/api/auth/current-restaurant", json={"restaurant_id": created.json()["id"]}
+        )
+        assert picked.status_code == 200, picked.text
+        body: dict[str, Any] = picked.json()
         return body
 
     return sign_up

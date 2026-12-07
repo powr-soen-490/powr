@@ -3,17 +3,21 @@
 
 import { readDetail, send, SERVER_ERROR } from './client'
 
-// The signed-in user, as returned by login and sign-up.
+// The signed-in user, as returned by login and sign-up. The restaurant fields are null while the
+// user has no current restaurant: a new account has none until a restaurant is added.
 export interface AuthUser {
   user_id: string
-  restaurant_id: string
-  restaurant_name?: string
+  restaurant_id: string | null
+  restaurant_name?: string | null
   email: string
-  role: string
+  role: string | null
+  first_name?: string | null
+  last_name?: string | null
 }
 
 export interface SignupRequest {
-  restaurantName: string
+  firstName: string
+  lastName: string
   email: string
   password: string
   eulaAccepted: boolean
@@ -58,10 +62,11 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-// Create a restaurant and its owner account, then the backend signs the new user in.
+// Create the user's account (no restaurant yet), then the backend signs the new user in.
 export async function signup(request: SignupRequest): Promise<AuthUser> {
   const response = await postJson('/api/auth/signup', {
-    restaurant_name: request.restaurantName,
+    first_name: request.firstName,
+    last_name: request.lastName,
     email: request.email,
     password: request.password,
     eula_accepted: request.eulaAccepted,

@@ -1,17 +1,21 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Sign-up and login rules, independent of HTTP handling.
+"""Sign-up, login and current-restaurant rules, independent of HTTP handling.
 
 The router handles cookies and token encoding; this service persists login-limit state.
+
+Phone numbers and addresses are personal data: no log line or error message here includes them.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.logging_config import describe_database_error
+from app.core.phone_numbers import is_phone_number
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     hash_password,
@@ -22,15 +26,13 @@ from app.modules.auth import repository
 
 logger = logging.getLogger(__name__)
 
-OWNER = "owner"
-
 
 class AuthError(Exception):
-    """Base class for sign-up and login errors."""
+    """Base class for sign-up, login and current-restaurant errors."""
 
 
 class SignupPolicyError(AuthError):
-    """The sign-up request breaks a rule (no EULA, blank restaurant name, weak password)."""
+    """The sign-up request breaks a rule (no EULA, blank name, weak password, bad phone)."""
 
 
 class AccountExistsError(AuthError):
@@ -49,34 +51,97 @@ class InvalidCredentialsError(AuthError):
         self.user_id = user_id
 
 
+class NotAMemberError(AuthError):
+    """The user is not a member of this restaurant (or it does not exist)."""
+
+
 @dataclass(frozen=True)
 class Account:
+    """A signed-in account; the restaurant fields are None when it has no current restaurant."""
+
     user_id: UUID
-    restaurant_id: UUID
     email: str
-    role: str
+    restaurant_id: UUID | None = None
+    role: str | None = None
     restaurant_name: str | None = None
+    first_name: str | None = None
+
+
+@dataclass(frozen=True)
+class Membership:
+    restaurant_id: UUID
+    restaurant_name: str
+    role: str
+
+
+@dataclass(frozen=True)
+class Profile:
+    first_name: str | None
+    last_name: str | None
+    # Personal data: kept out of repr so logging a profile never prints them.
+    phone_number: str | None = field(repr=False)
+    address: str | None = field(repr=False)
 
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-def sign_up_owner(
+def _required_name(value: str, label: str) -> str:
+    name = value.strip()
+    if not name:
+        raise SignupPolicyError(f"{label} cannot be blank.")
+    return name
+
+
+def _optional_text(value: str | None) -> str | None:
+    stripped = (value or "").strip()
+    return stripped or None
+
+
+def _phone_number(value: str | None) -> str | None:
+    """The trimmed phone number, None when left blank, or SignupPolicyError when it is not one.
+
+    The message never repeats the number.
+    """
+    phone_number = _optional_text(value)
+    if phone_number is None:
+        return None
+    if not is_phone_number(phone_number):
+        raise SignupPolicyError("Enter a valid phone number.")
+    return phone_number
+
+
+def _signup_profile(
+    first_name: str, last_name: str, phone_number: str | None, address: str | None
+) -> repository.ProfileRow:
+    return repository.ProfileRow(
+        first_name=_required_name(first_name, "First name"),
+        last_name=_required_name(last_name, "Last name"),
+        phone_number=_phone_number(phone_number),
+        address=_optional_text(address),
+    )
+
+
+def sign_up(
     db: Session,
     *,
-    restaurant_name: str,
     email: str,
     password: str,
+    first_name: str,
+    last_name: str,
+    phone_number: str | None = None,
+    address: str | None = None,
     eula_accepted: bool,
     eula_version: str,
 ) -> Account:
-    """Create the restaurant, its owner account and the EULA acceptance in one transaction."""
+    """Create the user and their EULA acceptance in one transaction.
+
+    No restaurant is created: the account starts with no restaurant and no current restaurant.
+    """
     if not eula_accepted:
         raise SignupPolicyError("EULA acceptance is required to create an account.")
-    name = restaurant_name.strip()
-    if not name:
-        raise SignupPolicyError("Restaurant name cannot be blank.")
+    profile = _signup_profile(first_name, last_name, phone_number, address)
     try:
         validate_password_policy(password)
     except ValueError as exc:
@@ -85,44 +150,33 @@ def sign_up_owner(
     normalized_email = normalize_email(email)
     password_hash = hash_password(password)
     try:
-        # The user goes in first: a taken email then stops sign-up before anything else is
-        # written, including when another sign-up with this email commits at the same time.
-        created = repository.insert_user(db, normalized_email, password_hash)
+        # A taken email stops sign-up before anything else is written, including when another
+        # sign-up with this email commits at the same time.
+        created = repository.insert_user(db, normalized_email, password_hash, profile)
         if created is None:
             logger.warning("Sign-up rejected: account already exists")
             raise AccountExistsError
         user_id, saved_email = created
-        restaurant_id, saved_name = repository.insert_restaurant(db, name)
-        repository.insert_membership(db, restaurant_id, user_id, OWNER)
         repository.insert_eula_acceptance(db, user_id, eula_version)
         db.commit()
     except AccountExistsError:
         db.rollback()
         raise
     except SQLAlchemyError as exc:
-        # Any other constraint failure lands here too; the traceback names the constraint.
+        # Any other constraint failure lands here too. Only a summary naming the constraint is
+        # logged: the full error can quote the row, phone number and address included.
         db.rollback()
-        logger.exception("Database error during sign-up transaction")
+        logger.error("Database error during sign-up transaction (%s)", describe_database_error(exc))
         raise AuthStorageError from exc
 
-    logger.info(
-        "Sign-up succeeded (user_id=%s, restaurant_id=%s, role=%s)",
-        user_id,
-        restaurant_id,
-        OWNER,
-    )
-    return Account(
-        user_id=user_id,
-        restaurant_id=restaurant_id,
-        email=saved_email,
-        role=OWNER,
-        restaurant_name=saved_name,
-    )
+    logger.info("Sign-up succeeded (user_id=%s)", user_id)
+    return Account(user_id=user_id, email=saved_email)
 
 
 def authenticate(db: Session, *, email: str, password: str) -> Account:
     """The account for this email and password, or InvalidCredentialsError.
 
+    The session starts in the user's oldest restaurant, or in none if they have no restaurant.
     An unknown email still checks a dummy hash, so the response time does not reveal
     which emails have accounts.
     """
@@ -133,7 +187,43 @@ def authenticate(db: Session, *, email: str, password: str) -> Account:
     if not verify_password(password, row.password_hash):
         raise InvalidCredentialsError(row.user_id)
     return Account(
-        user_id=row.user_id, restaurant_id=row.restaurant_id, email=row.email, role=row.role
+        user_id=row.user_id,
+        restaurant_id=row.restaurant_id,
+        email=row.email,
+        role=row.role,
+        first_name=row.first_name,
+    )
+
+
+def find_membership(db: Session, *, user_id: UUID, restaurant_id: UUID) -> Membership:
+    """The user's membership in this restaurant, or NotAMemberError."""
+    row = repository.find_membership(db, user_id, restaurant_id)
+    if row is None:
+        raise NotAMemberError
+    return Membership(
+        restaurant_id=row.restaurant_id, restaurant_name=row.restaurant_name, role=row.role
+    )
+
+
+def list_memberships(db: Session, *, user_id: UUID) -> list[Membership]:
+    return [
+        Membership(
+            restaurant_id=row.restaurant_id, restaurant_name=row.restaurant_name, role=row.role
+        )
+        for row in repository.list_memberships(db, user_id)
+    ]
+
+
+def get_profile(db: Session, *, user_id: UUID) -> Profile:
+    """The user's own details; every field is None for an account that never entered them."""
+    row = repository.find_profile(db, user_id)
+    if row is None:
+        return Profile(first_name=None, last_name=None, phone_number=None, address=None)
+    return Profile(
+        first_name=row.first_name,
+        last_name=row.last_name,
+        phone_number=row.phone_number,
+        address=row.address,
     )
 
 
