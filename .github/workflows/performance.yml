@@ -33,8 +33,6 @@ jobs:
     env:
       STAGING_API_URL: ${{ vars.STAGING_API_URL }}
       STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
-      STAGING_PERF_EMAIL: ${{ secrets.STAGING_PERF_EMAIL }}
-      STAGING_PERF_PASSWORD: ${{ secrets.STAGING_PERF_PASSWORD }}
       PERF_IMPORT_ENABLED: "yes"
       PERF_IMPORT_START_DATE: ${{ inputs.start_date }}
       PERF_IMPORT_END_DATE: ${{ inputs.end_date }}
@@ -65,6 +63,9 @@ jobs:
 
       - name: Measure staging performance
         working-directory: e2e
+        env:
+          STAGING_PERF_EMAIL: ${{ secrets.STAGING_PERF_EMAIL }}
+          STAGING_PERF_PASSWORD: ${{ secrets.STAGING_PERF_PASSWORD }}
         run: npx playwright test --config=playwright.performance.config.ts
 
       - uses: actions/upload-artifact@v4
