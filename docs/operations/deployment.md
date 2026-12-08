@@ -31,6 +31,9 @@ flowchart LR
 | Database (PostgreSQL) | Neon, AWS US East 2 (Ohio) | private connection string, set only in Render |
 
 The free tiers sleep when idle, so the first request after a pause can take about a minute.
+The forecast scheduler runs as a separate Render background worker; unlike the free web
+service, a worker requires a paid plan. It uses the backend's `DATABASE_URL` and session-secret
+settings through Blueprint service references. Confirm the plan and worker logs after deployment.
 
 ## How a merge reaches staging
 

@@ -32,3 +32,26 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+
+  - type: worker
+    name: powr-forecast-staging
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./ml/Dockerfile
+    branch: master
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ENVIRONMENT
+        value: staging
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        fromService:
+          name: powr-backend-staging
+          type: web
+          envVarKey: DATABASE_URL
+      - key: SESSION_SECRET_KEY
+        fromService:
+          name: powr-backend-staging
+          type: web
+          envVarKey: SESSION_SECRET_KEY
