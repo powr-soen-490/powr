@@ -260,7 +260,16 @@ def test_an_archived_restaurants_imports_are_refused_and_its_token_never_read(
     assert owner.client.delete("/api/restaurant").status_code == 200
 
     assert owner.client.post(IMPORTS, json=A_DAY).status_code == 403
-    assert owner.client.get(CONNECTION).status_code == 403
+    # Every POS credential and connection route refuses the archived restaurant.
+    for response in (
+        owner.client.get(CONNECTION),
+        owner.client.put(CONNECTION, json={"client_id": "new-client", "client_secret": "new"}),
+        owner.client.delete(CONNECTION),
+        owner.client.get(CREDENTIALS, params={"pos_name": "TOAST"}),
+        owner.client.get(f"{CREDENTIALS}/all"),
+    ):
+        assert response.status_code == 403
+        assert "second-client" not in response.text
 
     import_service.run_import(
         api_app.state.session_factory, job_id=running.id, restaurant_id=second
