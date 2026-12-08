@@ -32,13 +32,13 @@ from app.integrations.pos.toast.client import LOGIN_PATH, ToastCredentials
 from app.integrations.pos.toast.menus import MENUS_PATH
 from app.integrations.pos.toast.orders import ORDERS_PATH
 from app.integrations.pos.toast.token_store import MemoryTokenStore, ToastTokenStore
-from app.modules.pos import repository, service, toast_tokens
+from app.modules.pos import credential_service, repository, sales_service, toast_tokens
 from app.modules.pos.sales_repository import DailySales
 from tests.unit.toast_fakes import BASE_URL, FakeToast, load_fixture
 
 SALES = "/api/pos/toast/sales-summary"
 MENU = "/api/pos/toast/menu"
-REAL_GET_SAVED_LOGIN = service.get_saved_login
+REAL_GET_SAVED_LOGIN = credential_service.get_saved_login
 
 
 class FrozenDateTime(datetime):
@@ -56,7 +56,7 @@ def toast() -> FakeToast:
 
 @pytest.fixture
 def saved_login() -> dict[str, Any]:
-    """The decrypted login of the restaurant's Toast connection (see service.SavedLogin)."""
+    """The decrypted login of the restaurant's Toast connection (credential_service.SavedLogin)."""
     return {
         "client_id": "test-client",
         "client_secret": "test-secret",
@@ -105,13 +105,15 @@ def owner_client(
 
     def get_saved_login(
         db: Session, restaurant_id: UUID, provider: str
-    ) -> service.SavedLogin | None:
+    ) -> credential_service.SavedLogin | None:
         assert (restaurant_id, provider) == (user.restaurant_id, "TOAST")
-        return service.SavedLogin(connection=connection, **saved_login)
+        return credential_service.SavedLogin(connection=connection, **saved_login)
 
-    monkeypatch.setattr(service, "get_saved_login", get_saved_login)
+    monkeypatch.setattr(credential_service, "get_saved_login", get_saved_login)
 
-    def adapter(db: Session, login: service.SavedLogin, *, currency: str) -> ToastAdapter:
+    def adapter(
+        db: Session, login: credential_service.SavedLogin, *, currency: str
+    ) -> ToastAdapter:
         return ToastAdapter(
             login.connection,
             ToastCredentials(client_id=login.client_id, client_secret=login.client_secret),
@@ -130,8 +132,8 @@ def owner_client(
 
 def no_sales(
     db: Session, *, restaurant_id: UUID, start_date: date, end_date: date
-) -> service.SalesSummary:
-    return service.SalesSummary(
+) -> sales_service.SalesSummary:
+    return sales_service.SalesSummary(
         daily=[], total_orders=0, total_items=Decimal("0"), total_revenue=Decimal("0")
     )
 
@@ -143,14 +145,14 @@ def test_sales_summary_reads_imported_sales_without_calling_toast(
 
     def imported_sales(
         db: Session, *, restaurant_id: UUID, start_date: date, end_date: date
-    ) -> service.SalesSummary:
+    ) -> sales_service.SalesSummary:
         asked.append((start_date, end_date))
         day = DailySales(date(2026, 10, 10), 2, Decimal("1.55"), Decimal("9.00"))
-        return service.SalesSummary(
+        return sales_service.SalesSummary(
             daily=[day], total_orders=2, total_items=Decimal("1.55"), total_revenue=Decimal("9")
         )
 
-    monkeypatch.setattr(service, "get_sales_summary", imported_sales)
+    monkeypatch.setattr(sales_service, "get_sales_summary", imported_sales)
     response = owner_client.get(f"{SALES}?days=1")
 
     assert response.status_code == 200
@@ -170,10 +172,10 @@ def test_sales_summary_reads_imported_sales_without_calling_toast(
 def test_sales_summary_database_error_returns_safe_500(
     owner_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def fail(db: Session, **_: object) -> service.SalesSummary:
+    def fail(db: Session, **_: object) -> sales_service.SalesSummary:
         raise SQLAlchemyError("private database detail")
 
-    monkeypatch.setattr(service, "get_sales_summary", fail)
+    monkeypatch.setattr(sales_service, "get_sales_summary", fail)
     response = owner_client.get(SALES)
 
     assert response.status_code == 500
@@ -189,7 +191,7 @@ def test_invalid_days_are_rejected_for_owner(owner_client: TestClient, days: int
 def test_valid_days_for_owner(
     owner_client: TestClient, monkeypatch: pytest.MonkeyPatch, query: str, days: int
 ) -> None:
-    monkeypatch.setattr(service, "get_sales_summary", no_sales)
+    monkeypatch.setattr(sales_service, "get_sales_summary", no_sales)
     response = owner_client.get(f"{SALES}{query}")
     assert response.status_code == 200
     assert response.json()["days"] == days
@@ -198,7 +200,9 @@ def test_valid_days_for_owner(
 def test_menu_without_a_connection_returns_404(
     owner_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(service, "get_saved_login", lambda db, restaurant_id, provider: None)
+    monkeypatch.setattr(
+        credential_service, "get_saved_login", lambda db, restaurant_id, provider: None
+    )
     response = owner_client.get(MENU)
     assert response.status_code == 404
     assert response.json()["detail"] == "Toast connection not configured for this restaurant."
@@ -210,7 +214,7 @@ def test_connection_database_error_returns_safe_500(
     def fail(db: Session, restaurant_id: UUID, provider: str) -> None:
         raise SQLAlchemyError("private database detail")
 
-    monkeypatch.setattr(service, "get_saved_login", REAL_GET_SAVED_LOGIN)
+    monkeypatch.setattr(credential_service, "get_saved_login", REAL_GET_SAVED_LOGIN)
     monkeypatch.setattr(repository, "get_login", fail)
     response = owner_client.get(MENU)
     assert response.status_code == 500

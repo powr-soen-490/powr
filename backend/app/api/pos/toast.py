@@ -21,7 +21,7 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import service, toast_tokens
+from app.modules.pos import credential_service, sales_service, toast_tokens
 from app.schemas.pos import (
     DailySalesStats,
     MenuItemResponse,
@@ -42,7 +42,7 @@ def _get_toast_adapter(db: Session, restaurant_id: UUID) -> ToastAdapter:
     or HTTPException if it is not connected."""
     try:
         return toast_tokens.connected_toast_adapter(db, restaurant_id, currency="USD")
-    except service.ConnectionStorageError as exc:
+    except credential_service.ConnectionStorageError as exc:
         # The service logged a summary of the cause; the cause itself can quote saved secrets.
         logger.warning("Failed to retrieve the Toast connection for restaurant %s", restaurant_id)
         raise HTTPException(
@@ -72,7 +72,7 @@ def get_sales_summary(
     end_date = datetime.now(UTC).date()
     start_date = end_date - timedelta(days=days)
     try:
-        summary = service.get_sales_summary(
+        summary = sales_service.get_sales_summary(
             db, restaurant_id=user.restaurant_id, start_date=start_date, end_date=end_date
         )
     except SQLAlchemyError as exc:

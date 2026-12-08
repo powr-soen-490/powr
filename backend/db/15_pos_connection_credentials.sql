@@ -7,7 +7,7 @@
 -- is in 04_pos_connections.sql). Restaurants connected before this all used the shared login,
 -- so each of their connections gets its own copy of it.
 -- The secrets are copied as they are and stay encrypted: their encryption context names the
--- provider and field, not the table (see app/modules/pos/service.py).
+-- provider and field, not the table (see app/modules/pos/credential_service.py).
 -- A connection with no login to copy can't reach the POS, so it is removed; the owner connects
 -- again. Sales and import jobs don't reference connections, so they all stay.
 -- Safe to run again: pos_credentials is only read while it still exists.

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import OwnerDep
 from app.core.database import get_db
-from app.modules.pos import service
+from app.modules.pos import credential_service
 from app.schemas.pos import PosCredentialsResponse, PosProvider
 
 router = APIRouter(prefix="/api/pos", tags=["pos"])
@@ -25,8 +25,8 @@ DbSession = Annotated[Session, Depends(get_db)]
 def list_pos_credentials(user: OwnerDep, db: DbSession) -> list[PosCredentialsResponse]:
     """The logins of every POS the current restaurant is connected to."""
     try:
-        logins = service.list_login_summaries(db, user.restaurant_id)
-    except service.ConnectionStorageError as exc:
+        logins = credential_service.list_login_summaries(db, user.restaurant_id)
+    except credential_service.ConnectionStorageError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to list POS credentials due to a database error.",
@@ -42,8 +42,8 @@ def get_pos_credentials(
 ) -> PosCredentialsResponse:
     """The current restaurant's login to the given POS, or 404 when it is not connected."""
     try:
-        login = service.get_login_summary(db, user.restaurant_id, pos_name)
-    except service.ConnectionStorageError as exc:
+        login = credential_service.get_login_summary(db, user.restaurant_id, pos_name)
+    except credential_service.ConnectionStorageError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to get POS credentials due to a database error.",

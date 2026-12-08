@@ -38,7 +38,10 @@ backend/
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
       pos/             each restaurant's POS connections (one per provider, with their
-                       encrypted login), Toast token reuse, sales import
+                       encrypted login), Toast token reuse, sales import; one service per
+                       area instead of service.py: credential_service (stored logins),
+                       connection_service (connect Toast), sales_service, import_service,
+                       transport (how requests reach Toast)
       restaurants/     create and list the user's restaurants; the current restaurant's
                        details, address, members and archiving (router, service, repository)
       email/           send_email(to, template, data) and the email templates (templates/<name>/)

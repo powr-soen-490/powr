@@ -29,14 +29,14 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import import_repository, repository, service, toast_tokens
+from app.modules.pos import credential_service, import_repository, repository, toast_tokens
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_mapper import menu_rows, order_rows
 from app.modules.pos.sync_job_repository import SyncJob
 
 logger = logging.getLogger(__name__)
 
-TOAST = service.TOAST
+TOAST = credential_service.TOAST
 # Story #52: Mykonos Grill has sales in Toast since 2024.
 DEFAULT_START_DATE = date(2024, 1, 1)
 # A business day ends after closing, often around 4am the next morning. Waiting 36 hours

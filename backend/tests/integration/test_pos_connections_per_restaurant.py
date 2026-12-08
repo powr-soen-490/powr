@@ -28,7 +28,7 @@ from app.core import encryption
 from app.core.config import Settings
 from app.integrations.pos.toast.client import LOGIN_PATH
 from app.integrations.pos.toast.recorded import recorded_toast_transport
-from app.modules.pos import import_service, service, toast_tokens
+from app.modules.pos import import_service, toast_tokens, transport
 from app.modules.pos import sync_job_repository as jobs
 from tests.conftest import restaurant_payload
 
@@ -71,7 +71,7 @@ def toast(monkeypatch: pytest.MonkeyPatch) -> TokenPerLoginToast:
     settings = Settings(_env_file=None, pos_credentials_encryption_key=key)
     monkeypatch.setattr(encryption, "get_settings", lambda: settings)
     fake = TokenPerLoginToast()
-    monkeypatch.setattr(service, "toast_transport", fake.transport)
+    monkeypatch.setattr(transport, "toast_transport", fake.transport)
     return fake
 
 

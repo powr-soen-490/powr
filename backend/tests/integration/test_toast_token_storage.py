@@ -18,7 +18,7 @@ from app.core import encryption
 from app.core.config import Settings
 from app.core.database import migrate_up
 from app.integrations.pos.toast.token_store import MemoryTokenStore, ToastToken
-from app.modules.pos import repository, service, toast_tokens
+from app.modules.pos import credential_service, repository, toast_tokens
 from app.modules.pos.toast_tokens import SavedToastTokenStore, script_token_store
 from tests.integration.helpers import add_restaurant
 
@@ -78,7 +78,7 @@ def connect(
 
 
 def save_token(db: Session, restaurant_id: uuid.UUID, client_id: str, token: str) -> bool:
-    return service.save_access_token(
+    return credential_service.save_access_token(
         db,
         restaurant_id=restaurant_id,
         provider="TOAST",
@@ -88,8 +88,8 @@ def save_token(db: Session, restaurant_id: uuid.UUID, client_id: str, token: str
     )
 
 
-def saved(db: Session, restaurant_id: uuid.UUID) -> service.SavedLogin:
-    login = service.get_saved_login(db, restaurant_id, "TOAST")
+def saved(db: Session, restaurant_id: uuid.UUID) -> credential_service.SavedLogin:
+    login = credential_service.get_saved_login(db, restaurant_id, "TOAST")
     assert login is not None
     return login
 
@@ -126,7 +126,7 @@ def test_reconnecting_clears_the_flag_and_the_old_token(
 ) -> None:
     connect(db, restaurant_id, "old-client")
     save_token(db, restaurant_id, "old-client", "t")
-    service.mark_needs_reconnect(
+    credential_service.mark_needs_reconnect(
         db, restaurant_id=restaurant_id, provider="TOAST", client_id="old-client"
     )
 
@@ -177,7 +177,7 @@ def test_an_archived_restaurants_login_is_never_read(db: Session, restaurant_id:
 
     archive(db, restaurant_id)
 
-    assert service.get_saved_login(db, restaurant_id, "TOAST") is None
+    assert credential_service.get_saved_login(db, restaurant_id, "TOAST") is None
     assert store.load() is None
     with pytest.raises(toast_tokens.ToastNotConnectedError):
         toast_tokens.connected_toast_adapter(db, restaurant_id, currency="USD")
