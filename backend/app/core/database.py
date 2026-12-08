@@ -82,7 +82,7 @@ BEGIN
 END $$
 """
 # Undo db/16_forecasting.sql.
-DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS dish_forecasts, forecast_runs"
+DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS forecast_schedules, dish_forecasts, forecast_runs"
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
