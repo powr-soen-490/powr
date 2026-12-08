@@ -109,7 +109,11 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
           <div className="sidebar-session">
             <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>
             <p>Logged in as <span className="sidebar-email" title={user.email}>{user.email}</span></p>
-            <button type="button" className="sidebar-logout" onClick={() => setConfirming(true)} aria-label="Log out" title="Log out">
+            <button type="button" className="sidebar-logout" onClick={() => {
+              // Close the sheet first, so Esc in the dialog doesn't close both and lose focus.
+              setSheetOpen(false)
+              setConfirming(true)
+            }} aria-label="Log out" title="Log out">
               <SignOut size={20} aria-hidden="true" />
             </button>
           </div>

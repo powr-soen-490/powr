@@ -192,7 +192,17 @@ export function RecommendedOrders() {
         ? <BySupplier orders={orders} actions={actions} onApprove={(order) => approveOrders([order])} onApproveAll={approveAll} />
         : <ByIngredient orders={orders} actions={actions} onApproveAll={approveAll} />}
       <AnimatePresence>
-        {approving && <ApproveOrdersCard orders={approving} onApproved={actions.approve} onClose={() => setApproving(null)} />}
+        {approving && (
+          <ApproveOrdersCard
+            orders={approving}
+            onApproved={actions.approve}
+            onClose={() => {
+              // Closing early approves the orders the card hadn't ticked yet (approving twice is fine).
+              approving.forEach((order) => actions.approve(order.id))
+              setApproving(null)
+            }}
+          />
+        )}
       </AnimatePresence>
     </>
   )

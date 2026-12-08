@@ -6,6 +6,7 @@ import { motion } from 'motion/react'
 import { CircleNotch, ClipboardText } from '@phosphor-icons/react'
 import { DrawnCheck } from '../../components/DrawnCheck'
 import { prefersReducedMotion } from '../../lib/motion'
+import { useCountTo } from '../../lib/useCountTo'
 import { money, plural } from './orders'
 
 // After the card is open: how long each order is "checking", the pause before the result,
@@ -24,34 +25,13 @@ interface ApproveOrdersCardProps {
   onClose: () => void
 }
 
-// Counts from the last shown value to the new one, so the total climbs as orders are ticked off.
-function useCountTo(target: number): number {
-  const reduce = prefersReducedMotion()
-  const [shown, setShown] = useState(0)
-  const from = useRef(0)
-  useEffect(() => {
-    if (reduce) return
-    const start = performance.now()
-    const begin = from.current
-    let frame = 0
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / 450)
-      const value = begin + (target - begin) * (1 - (1 - progress) ** 3)
-      from.current = value
-      setShown(value)
-      if (progress < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [target, reduce])
-  return reduce ? target : shown
-}
-
 // Played on "Approve all orders": a receipt-like card pops up over the page and ticks off each
 // supplier's order one after the other, while the total counts up; the table behind updates as
-// each one is approved. With "reduce motion" the card only fades and the ticks appear in place.
-// Render it inside <AnimatePresence> so it fades out when closed.
+// each one is approved. It never holds the user up: Done and Esc close it at any time, and the
+// page then approves the orders not ticked yet. With "reduce motion" the card only fades and every
+// order is ticked at once. Render it inside <AnimatePresence> so it fades out when closed.
 export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrdersCardProps) {
+  const reduce = prefersReducedMotion()
   const [open, setOpen] = useState(false)
   const [checked, setChecked] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -67,27 +47,27 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
       const timer = setTimeout(() => {
         callbacks.current.onApproved(orders[checked].id)
         setChecked(checked + 1)
-      }, CHECK_MS)
+      }, reduce ? 0 : CHECK_MS)
       return () => clearTimeout(timer)
     }
     const timer = finished
       ? setTimeout(() => callbacks.current.onClose(), HOLD_MS)
-      : setTimeout(() => setFinished(true), SETTLE_MS)
+      : setTimeout(() => setFinished(true), reduce ? 0 : SETTLE_MS)
     return () => clearTimeout(timer)
-  }, [open, checked, finished, orders])
+  }, [open, checked, finished, orders, reduce])
 
   useEffect(() => {
     if (finished) done.current?.focus()
   }, [finished])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finished && callbacks.current.onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && callbacks.current.onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [finished])
+  }, [])
 
   const approvedTotal = orders.slice(0, checked).reduce((sum, order) => sum + order.total, 0)
-  const total = useCountTo(approvedTotal)
+  const total = useCountTo(approvedTotal, 450)
   const title = finished ? `${plural(orders.length, 'order')} approved` : 'Approving your orders…'
   return (
     <motion.div
@@ -149,7 +129,7 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
         </div>
 
         <div className="approve-card-foot">
-          <button ref={done} type="button" className="btn btn-primary" onClick={onClose} disabled={!finished}>
+          <button ref={done} type="button" className="btn btn-primary" onClick={onClose}>
             Done
           </button>
         </div>
