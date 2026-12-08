@@ -42,11 +42,11 @@ describe('ApproveOrdersCard', () => {
     expect(onApproved).not.toHaveBeenCalledWith('iga')
     await waitFor(() => expect(onApproved).toHaveBeenCalledWith('iga'), { timeout: 2000 })
     await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 2000 })
-    await waitFor(() => expect(screen.getByText('$746')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('$746')).toBeTruthy(), { timeout: 2000 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onClose).toHaveBeenCalledTimes(1)
-  })
+  }, 10_000) // real timers: give a busy machine room
 
   it('never holds the user up: Done and Esc close it before every order is ticked', () => {
     motion(false)

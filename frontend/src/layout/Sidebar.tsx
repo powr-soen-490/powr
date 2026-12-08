@@ -32,7 +32,7 @@ export function Sidebar({
   const theme = useTheme()
   const [confirming, setConfirming] = useState(false)
   // The photo uploaded in Settings, or the restaurant's initials until there is one.
-  const photo = usePicture(user ? restaurantPictureKey(user.restaurant_id) : undefined)
+  const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
 
   return (
     <nav className="sidebar" aria-label="Main">

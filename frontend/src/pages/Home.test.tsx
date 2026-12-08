@@ -139,6 +139,21 @@ describe('Home page feature flags', () => {
     localStorage.clear()
   })
 
+  it('greets a new user by the first name from sign-up', async () => {
+    await renderHome(<Home user={{ ...OWNER, first_name: 'Marco' }} onNavigate={vi.fn()} enabledPages={new Set(['settings'])} />)
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening), Marco$/)
+    expect(screen.queryByRole('button', { name: 'Add your first name' })).toBeNull()
+  })
+
+  it('prefers the first name saved in Settings over the one from sign-up', async () => {
+    localStorage.setItem('powr.firstName.user-1', 'Marc')
+    await renderHome(<Home user={{ ...OWNER, first_name: 'Marco' }} onNavigate={vi.fn()} enabledPages={new Set(['settings'])} />)
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/, Marc$/)
+    localStorage.clear()
+  })
+
   it('asks for a first name in the setup checklist when none is saved', async () => {
     const onNavigate = vi.fn()
     await renderHome(<Home user={OWNER} onNavigate={onNavigate} enabledPages={new Set(['settings'])} />)

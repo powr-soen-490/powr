@@ -1,20 +1,29 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""POS credential rules and transactions, independent of HTTP handling."""
+"""POS connection rules and transactions, independent of HTTP handling.
 
+Each restaurant has at most one connection per provider, holding the POS location and the login
+powr reaches it with. Every function takes the restaurant it acts for, and only ever reads or
+changes that restaurant's connection. Client secrets and access tokens are encrypted in the
+database and only decrypted for server-side calls to the POS: no function returning data for
+the API includes them, and no log line here does.
+"""
+
+import logging
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, TypedDict
 from uuid import UUID
 
 import httpx2
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.encryption import SecretEncryptionError, decrypt_secret, encrypt_secret
+from app.core.logging_config import describe_database_error
 from app.integrations.pos.models import PosConnection, PosLocation, SaleLine
 from app.integrations.pos.toast.client import (
     ToastApiError,
@@ -26,6 +35,8 @@ from app.integrations.pos.toast.recorded import recorded_toast_transport
 from app.integrations.pos.toast.token_store import MemoryTokenStore, ToastTokenStore
 from app.modules.pos import repository, sales_repository
 from app.modules.pos.sales_repository import DailySales
+
+logger = logging.getLogger(__name__)
 
 TOAST = "TOAST"
 
@@ -108,15 +119,107 @@ def get_sales_summary(
 
 
 class ConnectionStorageError(Exception):
-    """The POS connection could not be read or saved because of a database failure."""
+    """The POS connection could not be read or saved: the database failed, or a secret could
+    not be encrypted or decrypted with the configured key."""
 
 
-def get_connection(db: Session, restaurant_id: UUID, provider: str) -> PosConnection | None:
+@dataclass(frozen=True)
+class SavedLogin:
+    """A restaurant's POS connection and its decrypted login, for server-side calls to the POS
+    only. repr leaves the secret and the token out, so logging one never prints them."""
+
+    connection: PosConnection
+    client_id: str
+    client_secret: str = field(repr=False)
+    access_token: str | None = field(repr=False)
+    # When the access token stops working (UTC), or None when the POS did not say.
+    expires_at: datetime | None
+    # True when the POS rejected the client ID or secret; reconnecting clears it.
+    needs_reconnect: bool
+
+
+def _context(provider: str, secret: str) -> str:
+    # Binds each encrypted value to its provider and field, so one can't be swapped for another.
+    # The prefix is the table these secrets were first saved in; 15_pos_connection_credentials.sql
+    # moved them without re-encrypting, so changing it would make every saved secret unreadable.
+    return f"pos_credentials:{provider}:{secret}"
+
+
+def _encrypt(value: str | None, provider: str, secret: str) -> str | None:
+    if value is None:
+        return None
+    return encrypt_secret(value, context=_context(provider, secret))
+
+
+def _decrypt(value: str | None, provider: str, secret: str) -> str | None:
+    if value is None:
+        return None
+    return decrypt_secret(value, context=_context(provider, secret))
+
+
+def _storage_error(db: Session, exc: Exception) -> ConnectionStorageError:
+    db.rollback()
+    if isinstance(exc, SQLAlchemyError):
+        # Only a summary: the full error can quote the row, encrypted secrets included.
+        logger.error(
+            "Database error while handling a POS connection (%s)", describe_database_error(exc)
+        )
+    else:
+        logger.error("A POS secret could not be encrypted or decrypted (%s)", exc)
+    return ConnectionStorageError()
+
+
+def get_toast_connection(db: Session, restaurant_id: UUID) -> dict[str, Any] | None:
+    """The restaurant's Toast location ID and name, or None when it is not connected."""
     try:
-        return repository.get_connection(db, restaurant_id, provider)
+        return repository.get_connection_details(db, restaurant_id, TOAST)
     except SQLAlchemyError as exc:
-        db.rollback()
-        raise ConnectionStorageError from exc
+        raise _storage_error(db, exc) from exc
+
+
+def get_saved_login(db: Session, restaurant_id: UUID, provider: str) -> SavedLogin | None:
+    """The restaurant's connection to the provider with its decrypted login, or None when it is
+    not connected or was archived."""
+    try:
+        row = repository.get_login(db, restaurant_id, provider)
+        if row is None:
+            return None
+        client_secret = decrypt_secret(
+            row["client_secret"], context=_context(provider, "client_secret")
+        )
+        access_token = _decrypt(row["access_token"], provider, "access_token")
+    except (SQLAlchemyError, SecretEncryptionError) as exc:
+        raise _storage_error(db, exc) from exc
+    return SavedLogin(
+        connection=PosConnection(
+            id=row["id"],
+            restaurant_id=row["restaurant_id"],
+            provider=row["provider"],
+            location_id=row["location_id"],
+        ),
+        client_id=row["client_id"],
+        client_secret=client_secret,
+        access_token=access_token,
+        expires_at=row["expires_at"],
+        needs_reconnect=row["needs_reconnect"],
+    )
+
+
+def get_login_summary(db: Session, restaurant_id: UUID, provider: str) -> dict[str, Any] | None:
+    """What the browser may see of the restaurant's login to the provider (id, pos_name,
+    client_id, needs_reconnect), or None when it is not connected. Nothing is decrypted."""
+    try:
+        return repository.get_login_summary(db, restaurant_id, provider)
+    except SQLAlchemyError as exc:
+        raise _storage_error(db, exc) from exc
+
+
+def list_login_summaries(db: Session, restaurant_id: UUID) -> list[dict[str, Any]]:
+    """The restaurant's connections, as get_login_summary describes them."""
+    try:
+        return repository.list_login_summaries(db, restaurant_id)
+    except SQLAlchemyError as exc:
+        raise _storage_error(db, exc) from exc
 
 
 class ToastConnectError(Exception):
@@ -143,15 +246,6 @@ class MultipleToastRestaurantsError(ToastConnectError):
     """The credentials can access several restaurants; picking one is planned in #161."""
 
 
-def get_toast_connection(db: Session, restaurant_id: UUID) -> dict[str, Any] | None:
-    """The restaurant's Toast location ID and name, or None when it is not connected."""
-    try:
-        return repository.get_connection_details(db, restaurant_id, TOAST)
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise ConnectionStorageError from exc
-
-
 def connect_toast(
     db: Session,
     *,
@@ -160,11 +254,12 @@ def connect_toast(
     client_secret: str,
     find_locations: ToastLocationFinder,
 ) -> PosLocation:
-    """Check the credentials with Toast, then save them with the restaurant they can access.
+    """Check the credentials with Toast, then save them as the restaurant's Toast connection,
+    with the Toast restaurant they can access.
 
     Nothing is saved unless Toast accepts the credentials and they can access exactly one
     restaurant. The token from that login is saved with them, so the next import or menu
-    request needs no login of its own.
+    request needs no login of its own. Other restaurants' connections are never touched.
     """
     login = MemoryTokenStore()
     location = _find_one_toast_location(
@@ -172,48 +267,34 @@ def connect_toast(
     )
     token = login.token
     try:
-        # pos_credentials holds one Toast login for the whole app, so connecting replaces it.
-        # Per-restaurant logins are part of the connection model planned in #161.
-        repository.replace_credentials(
-            db,
-            pos_name=TOAST,
-            client_id=client_id,
-            encrypted_client_secret=encrypt_secret(
-                client_secret, context=f"pos_credentials:{TOAST}:client_secret"
-            ),
-            encrypted_access_token=_encrypt_field(
-                token.access_token if token else None, TOAST, "access_token"
-            ),
-            expires_at=token.expires_at if token else None,
-        )
         repository.save_connection(
             db,
             restaurant_id=restaurant_id,
             provider=TOAST,
             location_id=location.location_id,
             location_name=location.name,
+            client_id=client_id,
+            encrypted_client_secret=encrypt_secret(
+                client_secret, context=_context(TOAST, "client_secret")
+            ),
+            encrypted_access_token=_encrypt(
+                token.access_token if token else None, TOAST, "access_token"
+            ),
+            expires_at=token.expires_at if token else None,
         )
         db.commit()
     except (SQLAlchemyError, SecretEncryptionError) as exc:
-        db.rollback()
-        raise ConnectionStorageError from exc
+        raise _storage_error(db, exc) from exc
     return location
 
 
 def disconnect_toast(db: Session, *, restaurant_id: UUID) -> None:
-    """Remove the restaurant's Toast location, and the shared Toast login once nobody uses it.
-
-    Other restaurants may still be connected with the shared login, so it is only deleted
-    when this was the last Toast connection.
-    """
+    """Remove the restaurant's Toast connection, its login and saved token included."""
     try:
         repository.delete_connection(db, restaurant_id=restaurant_id, provider=TOAST)
-        if not repository.any_connection(db, provider=TOAST):
-            repository.delete_credentials(db, pos_name=TOAST)
         db.commit()
     except SQLAlchemyError as exc:
-        db.rollback()
-        raise ConnectionStorageError from exc
+        raise _storage_error(db, exc) from exc
 
 
 def _find_one_toast_location(
@@ -236,165 +317,55 @@ def _find_one_toast_location(
     return locations[0]
 
 
-class CredentialsAlreadyExistError(Exception):
-    """Credentials have already been configured for the provider."""
-
-
-class CredentialsIntegrityError(Exception):
-    """The database rejected the credentials because of an integrity constraint."""
-
-
-class CredentialsStorageError(Exception):
-    """The credentials could not be stored due to a database failure."""
-
-
-class CredentialsNotFoundError(Exception):
-    """The credentials for the provider were not found in the database."""
-
-
-def get_credentials(db: Session, pos_name: str) -> dict[str, Any] | None:
-    """Decrypt secrets for server-side integrations; HTTP response models exclude them."""
-    try:
-        row = repository.get_credentials(db, pos_name)
-        if row is None:
-            return None
-        for field in ("client_secret", "access_token"):
-            if row[field] is not None:
-                row[field] = decrypt_secret(
-                    row[field], context=f"pos_credentials:{pos_name}:{field}"
-                )
-        return row
-    except (SQLAlchemyError, SecretEncryptionError) as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
-
-
-def list_credentials(db: Session) -> list[dict[str, Any]]:
-    """List all configured providers without their secrets or access tokens."""
-    try:
-        return repository.list_credentials(db)
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
-
-
-def save_credentials(db: Session, *, pos_name: str, client_id: str, client_secret: str) -> None:
-    """Save a provider's client ID and secret. They start without an access token: the first
-    request that needs one logs in and saves it (see save_access_token)."""
-    _write_credentials(
-        db, pos_name=pos_name, client_id=client_id, client_secret=client_secret, replace=False
-    )
-
-
-def update_credentials(db: Session, *, pos_name: str, client_id: str, client_secret: str) -> None:
-    """Replace a provider's client ID and secret, like reconnecting: the old access token
-    belonged to the old credentials, so it is forgotten, and needs_reconnect is cleared."""
-    _write_credentials(
-        db, pos_name=pos_name, client_id=client_id, client_secret=client_secret, replace=True
-    )
-
-
-def _write_credentials(
-    db: Session, *, pos_name: str, client_id: str, client_secret: str, replace: bool
-) -> None:
-    """Encrypt the secret and insert the credentials (``replace=False``) or replace the saved
-    ones (``replace=True``), committing on success and rolling back on any error.
-
-    Raises CredentialsAlreadyExistError when inserting over existing credentials,
-    CredentialsNotFoundError when replacing credentials that don't exist,
-    CredentialsIntegrityError on a constraint violation and CredentialsStorageError when the
-    database or the encryption fails.
-    """
-    try:
-        exists = repository.credentials_exist(db, pos_name)
-        if exists and not replace:
-            raise CredentialsAlreadyExistError
-        if replace and not exists:
-            raise CredentialsNotFoundError
-        write = repository.update_credentials if replace else repository.insert_credentials
-        write(
-            db,
-            pos_name=pos_name,
-            client_id=client_id,
-            encrypted_client_secret=encrypt_secret(
-                client_secret, context=f"pos_credentials:{pos_name}:client_secret"
-            ),
-        )
-        db.commit()
-    except (CredentialsAlreadyExistError, CredentialsNotFoundError):
-        db.rollback()
-        raise
-    except IntegrityError as exc:
-        db.rollback()
-        raise CredentialsIntegrityError from exc
-    except (SQLAlchemyError, SecretEncryptionError) as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
-
-
 def save_access_token(
     db: Session,
     *,
-    pos_name: str,
+    restaurant_id: UUID,
+    provider: str,
     client_id: str,
     access_token: str,
     expires_at: datetime | None,
 ) -> bool:
-    """Encrypt and save the token from a login with ``client_id``, so later requests reuse it.
+    """Encrypt and save the token from a login with ``client_id`` on the restaurant's
+    connection, so its later requests reuse it.
 
     ``expires_at`` is when the token stops working (UTC-aware), or None when the provider did
-    not say. Returns False, saving nothing, when those credentials were replaced or removed
-    in the meantime.
+    not say. Returns False, saving nothing, when the restaurant reconnected with another login
+    or disconnected in the meantime.
     """
     if expires_at is not None and expires_at.tzinfo is None:
         raise ValueError("expires_at must be timezone-aware.")
     try:
         saved = repository.save_access_token(
             db,
-            pos_name=pos_name,
+            restaurant_id=restaurant_id,
+            provider=provider,
             client_id=client_id,
             encrypted_access_token=encrypt_secret(
-                access_token, context=f"pos_credentials:{pos_name}:access_token"
+                access_token, context=_context(provider, "access_token")
             ),
             expires_at=expires_at,
         )
         db.commit()
     except (SQLAlchemyError, SecretEncryptionError) as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
+        raise _storage_error(db, exc) from exc
     return saved
 
 
-def mark_needs_reconnect(db: Session, *, pos_name: str, client_id: str) -> bool:
+def mark_needs_reconnect(
+    db: Session, *, restaurant_id: UUID, provider: str, client_id: str
+) -> bool:
     """Record that the provider rejected ``client_id``'s secret, so the owner must reconnect.
 
     Only for rejected credentials: an expired token or a busy provider never calls this.
-    Returns False, changing nothing, when those credentials were replaced or removed.
+    Returns False, changing nothing, when the restaurant reconnected with another login or
+    disconnected.
     """
     try:
-        marked = repository.mark_needs_reconnect(db, pos_name=pos_name, client_id=client_id)
+        marked = repository.mark_needs_reconnect(
+            db, restaurant_id=restaurant_id, provider=provider, client_id=client_id
+        )
         db.commit()
     except SQLAlchemyError as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc
+        raise _storage_error(db, exc) from exc
     return marked
-
-
-def _encrypt_field(value: str | None, pos_name: str, field: str) -> str | None:
-    if value is None:
-        return None
-    return encrypt_secret(value, context=f"pos_credentials:{pos_name}:{field}")
-
-
-def delete_credentials(db: Session, *, pos_name: str) -> None:
-    try:
-        if not repository.credentials_exist(db, pos_name):
-            raise CredentialsNotFoundError
-        repository.delete_credentials(db, pos_name=pos_name)
-        db.commit()
-    except CredentialsNotFoundError:
-        db.rollback()
-        raise
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise CredentialsStorageError from exc

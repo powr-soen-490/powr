@@ -6,6 +6,7 @@ import base64
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
+from uuid import UUID
 
 from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,6 +53,9 @@ class Settings(BaseSettings):
     toast_client_id: str | None = None
     toast_client_secret: str | None = None
     toast_restaurant_guid: str | None = None
+    # The restaurant (its id in the local database) the Toast scripts act for: when it is
+    # connected with TOAST_CLIENT_ID, they reuse its saved token instead of logging in.
+    toast_script_restaurant_id: UUID | None = None
     # Local development without Toast: answer every Toast request from the recorded week in
     # backend/dev_data/toast_week instead of calling Toast. Refused when deployed.
     toast_use_recorded_data: bool = False
@@ -77,7 +81,27 @@ class Settings(BaseSettings):
     # frontend/src/lib/eula.ts
     current_eula_version: str = "1.1"
 
+    # Transactional email (app/modules/email). "fake" records emails instead of sending them,
+    # for local development and tests; "resend" sends through Resend (resend.com).
+    email_provider: Literal["fake", "resend"] = "fake"
+    # Never logged: SecretStr prints as '**********'.
+    resend_api_key: SecretStr | None = None
+    # Sender shown to recipients, e.g. "powr <no-reply@mail.example.com>". With Resend, its
+    # domain must be verified in the Resend dashboard.
+    email_from: str | None = None
+
     git_commit: str | None = Field(default=None, validation_alias="RENDER_GIT_COMMIT")
+
+    @model_validator(mode="after")
+    def _require_resend_settings(self) -> Self:
+        """Refuse to start with Resend selected but no API key or sender to send with."""
+        if self.email_provider != "resend":
+            return self
+        if self.resend_api_key is None or not self.resend_api_key.get_secret_value():
+            raise ValueError("RESEND_API_KEY must be set when EMAIL_PROVIDER=resend")
+        if not self.email_from:
+            raise ValueError("EMAIL_FROM must be set when EMAIL_PROVIDER=resend")
+        return self
 
     @model_validator(mode="after")
     def _require_safe_settings_when_deployed(self) -> Self:

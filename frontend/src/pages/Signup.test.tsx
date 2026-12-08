@@ -22,7 +22,8 @@ function renderSignup(onSignedUp = vi.fn()) {
 }
 
 function fillForm() {
-  fireEvent.change(screen.getByLabelText('Restaurant name'), { target: { value: '  Mykonos Grill ' } })
+  fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  John ' } })
+  fireEvent.change(screen.getByLabelText('Last name'), { target: { value: ' Doe' } })
   fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'owner@mykonos.com' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Abcdefg1!' } })
   fireEvent.click(screen.getByRole('checkbox'))
@@ -83,15 +84,17 @@ describe('Sign-up page', () => {
 
     submit()
 
-    expect(screen.getByText('Enter your restaurant name.')).toBeTruthy()
+    expect(screen.getByText('Enter your first name.')).toBeTruthy()
+    expect(screen.getByText('Enter your last name.')).toBeTruthy()
     expect(screen.getByText('Enter your email address.')).toBeTruthy()
     expect(screen.getByText('Enter a password.')).toBeTruthy()
     expect(screen.getByText('Agree to the End User License Agreement to continue.')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Restaurant name'))
+    expect(document.activeElement).toBe(screen.getByLabelText('First name'))
     expect(signup).not.toHaveBeenCalled()
 
-    fireEvent.change(screen.getByLabelText('Restaurant name'), { target: { value: 'Mykonos Grill' } })
-    expect(screen.queryByText('Enter your restaurant name.')).toBeNull()
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'John' } })
+    expect(screen.queryByText('Enter your first name.')).toBeNull()
+    expect(screen.getByText('Enter your last name.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('checkbox'))
     expect(screen.queryByText('Agree to the End User License Agreement to continue.')).toBeNull()
@@ -122,8 +125,14 @@ describe('Sign-up page', () => {
     expect(checkbox.checked).toBe(false)
   })
 
+  it('asks for no restaurant name: the restaurant is added after sign-up', () => {
+    renderSignup()
+
+    expect(screen.queryByLabelText('Restaurant name')).toBeNull()
+  })
+
   it('signs up with the trimmed values and the current EULA version', async () => {
-    const user = { role: 'owner' } as AuthUser
+    const user = { user_id: 'u-1', email: 'owner@mykonos.com', restaurant_id: null, role: null } as AuthUser
     vi.mocked(signup).mockResolvedValue(user)
     const onSignedUp = vi.fn()
     renderSignup(onSignedUp)
@@ -133,7 +142,8 @@ describe('Sign-up page', () => {
 
     await waitFor(() => expect(onSignedUp).toHaveBeenCalledWith(user))
     expect(signup).toHaveBeenCalledWith({
-      restaurantName: 'Mykonos Grill',
+      firstName: 'John',
+      lastName: 'Doe',
       email: 'owner@mykonos.com',
       password: 'Abcdefg1!',
       eulaAccepted: true,
@@ -150,6 +160,6 @@ describe('Sign-up page', () => {
 
     expect(await screen.findByText('An account with this email already exists.')).toBeTruthy()
     expect(screen.getByText('Could not create account')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByLabelText('Restaurant name'))
+    expect(document.activeElement).toBe(screen.getByLabelText('First name'))
   })
 })

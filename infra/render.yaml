@@ -24,3 +24,11 @@ services:
         generateValue: true
       - key: FLAGSMITH_SERVER_SIDE_KEY
         sync: false
+      # Transactional email. Set EMAIL_PROVIDER=resend together with RESEND_API_KEY and an
+      # EMAIL_FROM on a domain verified in Resend; until then emails are recorded, not sent.
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

@@ -42,5 +42,15 @@ class AcceptInviteResponse(BaseModel):
     message: str = "Account created. You can now log in."
 
 
+class JoinInviteRequest(BaseModel):
+    token: str = Field(..., min_length=1, max_length=255)
+
+
+class JoinInviteResponse(BaseModel):
+    restaurant_id: UUID
+    role: str
+    message: str = "You joined the restaurant. Switch to it to start working there."
+
+
 class RevokeInviteResponse(BaseModel):
     message: str = "Invite revoked."

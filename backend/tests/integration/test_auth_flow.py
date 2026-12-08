@@ -1,8 +1,8 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Integration tests for issue #44: the account rules of user story #38, through the real API
-and a real database (sign-up, EULA, hashing at rest, cookies, generic errors, rate limit,
-logout)."""
+"""Integration tests for issues #44 and #205: the account rules of user story #38, through the
+real API and a real database (sign-up, profile, EULA, hashing at rest, cookies, generic errors,
+rate limit, logout, accounts without a restaurant)."""
 
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -13,12 +13,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.core import security
+from app.core.auth import NO_RESTAURANT_ERROR
 from app.core.config import Settings, get_settings
+from tests import conftest
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
 
-PASSWORD = "Str0ng!Password"
+PASSWORD = conftest.TEST_PASSWORD
 EMAIL = "john@example.com"
 
 
@@ -31,24 +33,22 @@ def fresh_rate_limiter() -> Iterator[None]:
 
 
 def signup_payload(**overrides: Any) -> dict[str, Any]:
-    return {
-        "restaurant_name": "Mykonos Grill",
-        "email": EMAIL,
-        "password": PASSWORD,
-        "eula_accepted": True,
-        **overrides,
-    }
+    return {**conftest.signup_payload(EMAIL), **overrides}
+
+
+def count(engine: Engine, table: str) -> int:
+    with engine.connect() as connection:
+        return int(connection.execute(text(f"SELECT count(*) FROM {table}")).scalar_one())
 
 
 def count_users(engine: Engine) -> int:
-    with engine.connect() as connection:
-        return int(connection.execute(text("SELECT count(*) FROM users")).scalar_one())
+    return count(engine, "users")
 
 
 # --- Sign-up ---------------------------------------------------------------------------------
 
 
-def test_signup_creates_the_owner_and_signs_them_in(
+def test_signup_creates_only_the_user_and_signs_them_in(
     make_client: ClientFactory, migrated_engine: Engine
 ) -> None:
     client = make_client()
@@ -56,9 +56,72 @@ def test_signup_creates_the_owner_and_signs_them_in(
     response = client.post("/api/auth/signup", json=signup_payload())
 
     assert response.status_code == 201
-    assert response.json()["role"] == "owner"
+    body = response.json()
+    assert (body["restaurant_id"], body["role"]) == (None, None)
+    assert (body["first_name"], body["last_name"]) == ("John", "Doe")
     me = client.get("/api/auth/me").json()
-    assert (me["email"], me["restaurant_name"]) == (EMAIL, "Mykonos Grill")
+    assert (me["email"], me["restaurant_id"], me["restaurants"]) == (EMAIL, None, [])
+    assert count(migrated_engine, "restaurants") == 0
+    assert count(migrated_engine, "restaurant_memberships") == 0
+
+
+def test_signup_stores_the_profile(make_client: ClientFactory, migrated_engine: Engine) -> None:
+    client = make_client()
+    payload = signup_payload(
+        first_name="  John ",
+        last_name="Doe",
+        phone_number=" +1 (514) 555-0100 ",
+        address="123 Rue Sainte-Catherine, Montréal",
+    )
+
+    assert client.post("/api/auth/signup", json=payload).status_code == 201
+
+    me = client.get("/api/auth/me").json()
+    assert (me["first_name"], me["last_name"]) == ("John", "Doe")
+    assert me["phone_number"] == "+1 (514) 555-0100"
+    assert me["address"] == "123 Rue Sainte-Catherine, Montréal"
+
+
+def test_phone_number_and_address_are_optional(
+    make_client: ClientFactory, migrated_engine: Engine
+) -> None:
+    client = make_client()
+
+    response = client.post("/api/auth/signup", json=signup_payload(phone_number="  ", address=""))
+
+    assert response.status_code == 201
+    me = client.get("/api/auth/me").json()
+    assert (me["phone_number"], me["address"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"first_name": "   "}, "First name cannot be blank."),
+        ({"last_name": "   "}, "Last name cannot be blank."),
+        ({"phone_number": "call me maybe"}, "Enter a valid phone number."),
+    ],
+)
+def test_signup_refuses_an_invalid_profile(
+    make_client: ClientFactory, migrated_engine: Engine, overrides: dict[str, Any], message: str
+) -> None:
+    response = make_client().post("/api/auth/signup", json=signup_payload(**overrides))
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": message}
+    assert count_users(migrated_engine) == 0
+
+
+def test_signup_needs_a_first_and_last_name(
+    make_client: ClientFactory, migrated_engine: Engine
+) -> None:
+    payload = signup_payload()
+    del payload["first_name"], payload["last_name"]
+
+    response = make_client().post("/api/auth/signup", json=payload)
+
+    assert response.status_code == 422
+    assert count_users(migrated_engine) == 0
 
 
 def test_password_is_stored_as_an_argon2id_hash(
@@ -158,7 +221,28 @@ def test_owner_can_log_back_in(make_client: ClientFactory, sign_up_owner: SignUp
     response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
 
     assert response.status_code == 200
+    assert response.json()["first_name"] == "John"
     assert client.get("/api/auth/me").json()["restaurant_id"] == restaurant_id
+
+
+def test_user_without_a_restaurant_can_log_in_and_stay_logged_in(
+    make_client: ClientFactory,
+) -> None:
+    make_client().post("/api/auth/signup", json=signup_payload())
+    client = make_client()
+
+    response = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})
+
+    assert response.status_code == 200
+    assert (response.json()["restaurant_id"], response.json()["role"]) == (None, None)
+    for _ in range(2):
+        me = client.get("/api/auth/me")
+        assert me.status_code == 200
+        assert me.json()["restaurant_id"] is None
+    # Restaurant pages refuse clearly instead of failing.
+    restaurant = client.get("/api/restaurant")
+    assert restaurant.status_code == 403
+    assert restaurant.json() == {"detail": NO_RESTAURANT_ERROR}
 
 
 def test_login_errors_do_not_reveal_whether_the_email_exists(

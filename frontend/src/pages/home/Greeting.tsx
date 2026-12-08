@@ -15,7 +15,7 @@ export function Greeting({ user, taskCount, toastConnected, onSync }: {
   toastConnected: boolean | null | undefined
   onSync?: () => void
 }) {
-  const firstName = useFirstName(user?.user_id)
+  const firstName = useFirstName(user?.user_id) || user?.first_name || ''
   return (
     <header className="home-greeting">
       <div>

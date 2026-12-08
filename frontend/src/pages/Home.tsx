@@ -41,7 +41,7 @@ export function Home({
   // Opens the setup flow, at a given step or the first one left.
   onContinueSetup?: (step?: FlowStep) => void
 }) {
-  const firstName = useFirstName(user?.user_id)
+  const firstName = useFirstName(user?.user_id) || user?.first_name || ''
   const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
   const tasks = useMemo(() => visibleTasks(enabledPages), [enabledPages])
   const setup = useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup })

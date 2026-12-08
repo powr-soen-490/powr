@@ -1,6 +1,11 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Owner-only endpoints for managing POS credentials (/api/pos/credentials)."""
+"""Owner-only endpoints showing the current restaurant's POS logins (/api/pos/credentials).
+
+Each login belongs to one of the restaurant's POS connections and is saved by connecting (for
+Toast, PUT /api/pos/toast/connection). These endpoints only show its client ID and whether it
+needs a reconnect: never the secret, the access token or its expiry.
+"""
 
 from typing import Annotated
 
@@ -10,12 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import OwnerDep
 from app.core.database import get_db
 from app.modules.pos import service
-from app.schemas.pos import (
-    PosCredentialsRequest,
-    PosCredentialsResponse,
-    PosProvider,
-    SetPosResponse,
-)
+from app.schemas.pos import PosCredentialsResponse, PosProvider
 
 router = APIRouter(prefix="/api/pos", tags=["pos"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -23,15 +23,15 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 @router.get("/credentials/all", response_model=list[PosCredentialsResponse])
 def list_pos_credentials(user: OwnerDep, db: DbSession) -> list[PosCredentialsResponse]:
-    """List all configured providers for an owner; no request body is required."""
+    """The logins of every POS the current restaurant is connected to."""
     try:
-        credentials = service.list_credentials(db)
-    except service.CredentialsStorageError as exc:
+        logins = service.list_login_summaries(db, user.restaurant_id)
+    except service.ConnectionStorageError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to list POS credentials due to a database error.",
         ) from exc
-    return [PosCredentialsResponse.model_validate(row) for row in credentials]
+    return [PosCredentialsResponse.model_validate(row) for row in logins]
 
 
 @router.get("/credentials", response_model=PosCredentialsResponse)
@@ -40,106 +40,17 @@ def get_pos_credentials(
     user: OwnerDep,
     db: DbSession,
 ) -> PosCredentialsResponse:
-    """Get POS credentials for the given provider name after verifying the caller is an owner."""
+    """The current restaurant's login to the given POS, or 404 when it is not connected."""
     try:
-        credentials = service.get_credentials(db, pos_name)
-    except service.CredentialsStorageError as exc:
+        login = service.get_login_summary(db, user.restaurant_id, pos_name)
+    except service.ConnectionStorageError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to get POS credentials due to a database error.",
         ) from exc
-    if credentials is None:
+    if login is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="POS credentials not found for this provider.",
         )
-    return PosCredentialsResponse.model_validate(credentials)
-
-
-@router.post("/credentials", response_model=SetPosResponse)
-def set_pos_credentials(
-    payload: PosCredentialsRequest,
-    user: OwnerDep,
-    db: DbSession,
-) -> SetPosResponse:
-    """Set POS credentials after verifying the caller is an owner."""
-    try:
-        service.save_credentials(
-            db,
-            pos_name=payload.pos_name,
-            client_id=payload.client_id,
-            client_secret=payload.client_secret,
-        )
-    except service.CredentialsAlreadyExistError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="POS credentials already exist for this provider.",
-        ) from exc
-    except service.CredentialsIntegrityError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to set POS credentials due to integrity error.",
-        ) from exc
-    except service.CredentialsStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to set POS credentials due to a database error.",
-        ) from exc
-
-    return SetPosResponse(message="POS credentials set successfully.")
-
-
-@router.patch("/credentials", response_model=SetPosResponse)
-def update_pos_credentials(
-    payload: PosCredentialsRequest,
-    user: OwnerDep,
-    db: DbSession,
-) -> SetPosResponse:
-    """Update POS credentials after verifying the caller is an owner."""
-    try:
-        service.update_credentials(
-            db,
-            pos_name=payload.pos_name,
-            client_id=payload.client_id,
-            client_secret=payload.client_secret,
-        )
-    except service.CredentialsNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="POS credentials not found for this provider.",
-        ) from exc
-    except service.CredentialsIntegrityError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to update POS credentials due to integrity error.",
-        ) from exc
-    except service.CredentialsStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to update POS credentials due to a database error.",
-        ) from exc
-
-    return SetPosResponse(message="POS credentials updated successfully.")
-
-
-@router.delete("/credentials", response_model=SetPosResponse)
-def delete_pos_credentials(
-    pos_name: str,
-    user: OwnerDep,
-    db: DbSession,
-) -> SetPosResponse:
-    """Delete POS credentials after verifying the caller is an owner."""
-    try:
-        service.delete_credentials(db, pos_name=pos_name)
-    except service.CredentialsNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="POS credentials not found for this provider.",
-        ) from exc
-    except service.CredentialsStorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to delete POS credentials due to a database error.",
-        ) from exc
-
-    return SetPosResponse(message="POS credentials deleted successfully.")
+    return PosCredentialsResponse.model_validate(login)

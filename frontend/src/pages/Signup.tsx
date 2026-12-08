@@ -8,7 +8,7 @@ import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayo
 import { EULA_VERSION } from '../lib/eula'
 import { PasswordChecklist } from '../components/auth/PasswordChecklist'
 import { SetupSteps } from '../components/auth/SetupSteps'
-import { validateEmail, validateEula, validateNewPassword, validateRestaurantName } from '../lib/validation'
+import { validateEmail, validateEula, validateFirstName, validateLastName, validateNewPassword } from '../lib/validation'
 import { EulaField } from './signup/EulaField'
 import { firstInvalid, NO_ERRORS, validateSignup, type Field, type FieldErrors } from './signup/signupForm'
 
@@ -16,15 +16,18 @@ interface SignupProps {
   onSignedUp: (user: AuthUser) => void
 }
 
+// Creates only the user's account: the restaurant is added after sign-up.
 export function Signup({ onSignedUp }: SignupProps) {
-  const [restaurantName, setRestaurantName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [eulaAccepted, setEulaAccepted] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>(NO_ERRORS)
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const restaurantNameRef = useRef<HTMLInputElement>(null)
+  const firstNameRef = useRef<HTMLInputElement>(null)
+  const lastNameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const eulaRef = useRef<HTMLInputElement>(null)
@@ -40,12 +43,18 @@ export function Signup({ onSignedUp }: SignupProps) {
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateSignup({ restaurantName, email, password, eulaAccepted })
+    const nextErrors = validateSignup({ firstName, lastName, email, password, eulaAccepted })
     setErrors(nextErrors)
     setFormError(null)
     const invalid = firstInvalid(nextErrors)
     if (invalid) {
-      const fieldRefs = { restaurantName: restaurantNameRef, email: emailRef, password: passwordRef, eula: eulaRef }
+      const fieldRefs = {
+        firstName: firstNameRef,
+        lastName: lastNameRef,
+        email: emailRef,
+        password: passwordRef,
+        eula: eulaRef,
+      }
       fieldRefs[invalid].current?.focus()
       return
     }
@@ -53,7 +62,8 @@ export function Signup({ onSignedUp }: SignupProps) {
     setSubmitting(true)
     try {
       onSignedUp(await signup({
-        restaurantName: restaurantName.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         email: email.trim(),
         password,
         eulaAccepted,
@@ -61,7 +71,7 @@ export function Signup({ onSignedUp }: SignupProps) {
       }))
     } catch (error) {
       setFormError(error instanceof AuthError ? error.message : 'Something went wrong. Try again.')
-      restaurantNameRef.current?.focus()
+      firstNameRef.current?.focus()
     } finally {
       setSubmitting(false)
     }
@@ -78,17 +88,32 @@ export function Signup({ onSignedUp }: SignupProps) {
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField
-          id="restaurant-name"
-          label="Restaurant name"
+          id="first-name"
+          label="First name"
           type="text"
-          autoComplete="organization"
-          placeholder="e.g. Mykonos Grill"
-          value={restaurantName}
-          error={errors.restaurantName}
-          inputRef={restaurantNameRef}
+          autoComplete="given-name"
+          placeholder="e.g. John"
+          value={firstName}
+          error={errors.firstName}
+          inputRef={firstNameRef}
           onChange={(value) => {
-            setRestaurantName(value)
-            revalidate('restaurantName', validateRestaurantName(value))
+            setFirstName(value)
+            revalidate('firstName', validateFirstName(value))
+          }}
+        />
+
+        <TextField
+          id="last-name"
+          label="Last name"
+          type="text"
+          autoComplete="family-name"
+          placeholder="e.g. Doe"
+          value={lastName}
+          error={errors.lastName}
+          inputRef={lastNameRef}
+          onChange={(value) => {
+            setLastName(value)
+            revalidate('lastName', validateLastName(value))
           }}
         />
 

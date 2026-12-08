@@ -183,15 +183,29 @@ def test_creating_an_invite_requires_a_session(make_client: ClientFactory) -> No
     assert response.status_code == 401
 
 
-def test_cannot_invite_an_email_that_already_has_an_account(
+def test_can_invite_an_email_that_has_an_account_in_another_restaurant(
     make_client: ClientFactory, sign_up_owner: SignUp
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    sign_up_owner(make_client(), "taken@other.example.com")
+    sign_up_owner(make_client(), "maria@athens.example.com")
 
-    response = owner.post("/api/invites", json={"email": "taken@other.example.com"})
-    assert response.status_code == 409
+    response = owner.post("/api/invites", json={"email": "Maria@Athens.example.com"})
+    assert response.status_code == 201, response.text
+
+
+def test_cannot_invite_someone_who_is_already_a_member(
+    make_client: ClientFactory, sign_up_owner: SignUp
+) -> None:
+    owner = make_client()
+    sign_up_owner(owner, "john@mykonos.example.com")
+    invite = create_invite(owner, "marco@mykonos.example.com")
+    assert accept(make_client(), invite["token"]).status_code == 201
+
+    for email in ("marco@mykonos.example.com", "john@mykonos.example.com"):
+        response = owner.post("/api/invites", json={"email": email})
+        assert response.status_code == 409
+        assert response.json()["detail"] == "This person is already a member of this restaurant."
 
 
 def test_weak_password_or_wrong_eula_does_not_use_up_the_link(
@@ -223,6 +237,7 @@ def test_link_is_refused_if_the_email_got_an_account_meanwhile(
 
     response = accept(make_client(), invite["token"])
     assert response.status_code == 409
+    assert "Log in to accept the invite" in response.json()["detail"]
     # The failed attempt rolled back, so the link was not marked as used.
     with migrated_engine.connect() as connection:
         accepted_at = connection.execute(

@@ -58,8 +58,6 @@ class FakeDatabase:
     def __init__(self, user: CurrentUser) -> None:
         self.user = user
         self.connection: dict[str, Any] | None = None
-        # Whether another restaurant is still connected to Toast.
-        self.others_connected = False
         self.pos_queries: list[tuple[str, dict[str, Any]]] = []
         # When set, every POS query fails as if the database were down.
         self.pos_error: SQLAlchemyError | None = None
@@ -75,7 +73,6 @@ class FakeDatabase:
             if self.pos_error is not None:
                 raise self.pos_error
             self.pos_queries.append((sql, params or {}))
-            result.first.return_value = (1,) if self.others_connected else None
             result.mappings.return_value.first.return_value = self.connection
         return result
 
@@ -152,16 +149,21 @@ def test_connect_finds_the_guid_and_saves_it_with_the_encrypted_secret(
 
     assert response.status_code == 200, response.text
     assert response.json() == {"location_id": "guid-1", "location_name": "Mykonos Grill - Boca NEW"}
-    [credentials] = owner.queries("INSERT INTO pos_credentials")
-    assert credentials["client_id"] == "my-client"
-    assert SECRET not in credentials["client_secret"]
     [connection] = owner.queries("INSERT INTO pos_connections")
-    assert connection == {
+    assert connection | {"client_secret": None, "access_token": None, "expires_at": None} == {
         "restaurant_id": owner.user.restaurant_id,
         "provider": "TOAST",
         "location_id": "guid-1",
         "location_name": "Mykonos Grill - Boca NEW",
+        "client_id": "my-client",
+        "client_secret": None,
+        "access_token": None,
+        "expires_at": None,
     }
+    assert connection["client_secret"].startswith(encryption.ENVELOPE_PREFIX)
+    assert SECRET not in connection["client_secret"]
+    assert connection["access_token"].startswith(encryption.ENVELOPE_PREFIX)
+    assert [sql for sql, _ in owner.pos_queries if not sql.startswith("INSERT")] == []
     owner.session.commit.assert_called_once()
     [login] = toast.requests_to(LOGIN_PATH)
     assert b"my-client" in login.content
@@ -237,31 +239,19 @@ def test_get_returns_the_connected_restaurant_or_404(
     assert lookups == [{"restaurant_id": owner.user.restaurant_id, "provider": "TOAST"}] * 2
 
 
-def test_disconnect_removes_the_guid_and_the_saved_credentials(
+def test_disconnect_removes_only_this_restaurants_connection(
     client: TestClient, owner: FakeDatabase
 ) -> None:
     response = client.delete(CONNECTION)
 
     assert response.status_code == 200
-    assert owner.queries("DELETE FROM pos_connections") == [
-        {"restaurant_id": owner.user.restaurant_id, "provider": "TOAST"}
+    assert owner.pos_queries == [
+        (
+            "DELETE FROM pos_connections WHERE restaurant_id = :restaurant_id AND provider = "
+            ":provider",
+            {"restaurant_id": owner.user.restaurant_id, "provider": "TOAST"},
+        )
     ]
-    assert owner.queries("DELETE FROM pos_credentials") == [{"pos_name": "TOAST"}]
-    owner.session.commit.assert_called_once()
-
-
-def test_disconnect_keeps_the_credentials_while_another_restaurant_uses_them(
-    client: TestClient, owner: FakeDatabase
-) -> None:
-    owner.others_connected = True
-
-    response = client.delete(CONNECTION)
-
-    assert response.status_code == 200
-    assert owner.queries("DELETE FROM pos_connections") == [
-        {"restaurant_id": owner.user.restaurant_id, "provider": "TOAST"}
-    ]
-    assert owner.queries("DELETE FROM pos_credentials") == []
     owner.session.commit.assert_called_once()
 
 

@@ -125,6 +125,10 @@ def test_get_without_an_address(client: TestClient, monkeypatch: pytest.MonkeyPa
         "id": str(OWNER.restaurant_id),
         "name": "Mykonos Grill",
         "address": None,
+        "phone_number": None,
+        "time_zone": None,
+        "currency": None,
+        "onboarding_completed_at": None,
         "pos_connected": False,
     }
 
@@ -186,9 +190,21 @@ def test_countries_list_their_regions(client: TestClient) -> None:
     assert countries["CA"]["postal_label"] == "Postal code"
 
 
+def _row_without_address() -> dict[str, object]:
+    return {
+        "id": OWNER.restaurant_id,
+        "name": "Mykonos Grill",
+        "country": None,
+        "phone_number": None,
+        "time_zone": None,
+        "currency": None,
+        "onboarding_completed_at": None,
+    }
+
+
 def test_get_restaurant_says_whether_the_pos_is_connected(monkeypatch: pytest.MonkeyPatch) -> None:
     # Every member reads it here, so the dashboard can tell example numbers from real ones
-    row = {"id": OWNER.restaurant_id, "name": "Mykonos Grill", "country": None}
+    row = _row_without_address()
     monkeypatch.setattr(repository, "get_restaurant", lambda *_a: row)
     monkeypatch.setattr(pos_service, "get_toast_connection", lambda *_a: None)
     assert service.get_restaurant(None, OWNER.restaurant_id).pos_connected is False  # type: ignore[arg-type]
@@ -202,7 +218,7 @@ def test_pos_storage_errors_are_restaurant_storage_errors(monkeypatch: pytest.Mo
     def fail(*_args: object) -> None:
         raise pos_service.ConnectionStorageError
 
-    row = {"id": OWNER.restaurant_id, "name": "Mykonos Grill", "country": None}
+    row = _row_without_address()
     monkeypatch.setattr(repository, "get_restaurant", lambda *_a: row)
     monkeypatch.setattr(pos_service, "get_toast_connection", fail)
     with pytest.raises(service.RestaurantStorageError):

@@ -4,17 +4,19 @@
 import {
   validateEmail,
   validateEula,
+  validateFirstName,
+  validateLastName,
   validateNewPassword,
-  validateRestaurantName,
 } from '../../lib/validation'
 
-export type Field = 'restaurantName' | 'email' | 'password' | 'eula'
+export type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'eula'
 export type FieldErrors = Record<Field, string | null>
 
-export const NO_ERRORS: FieldErrors = { restaurantName: null, email: null, password: null, eula: null }
+export const NO_ERRORS: FieldErrors = { firstName: null, lastName: null, email: null, password: null, eula: null }
 
 export interface SignupValues {
-  restaurantName: string
+  firstName: string
+  lastName: string
   email: string
   password: string
   eulaAccepted: boolean
@@ -22,7 +24,8 @@ export interface SignupValues {
 
 export function validateSignup(values: SignupValues): FieldErrors {
   return {
-    restaurantName: validateRestaurantName(values.restaurantName),
+    firstName: validateFirstName(values.firstName),
+    lastName: validateLastName(values.lastName),
     email: validateEmail(values.email),
     password: validateNewPassword(values.password),
     eula: validateEula(values.eulaAccepted),

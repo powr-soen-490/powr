@@ -265,7 +265,7 @@ function App() {
           <WelcomeScreen
             key="welcome"
             title={welcome.title}
-            name={welcome.user.restaurant_name}
+            name={welcome.user.restaurant_name ?? undefined}
             onCovered={() => setUser(welcome.user)}
             onDone={() => setWelcome(null)}
           />

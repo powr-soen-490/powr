@@ -51,7 +51,7 @@ export function SetupFlow({ user }: { user: AuthUser }) {
   const flagsLoading = useFlagsmithLoading()?.isLoading ?? false
   const flags = useFlags(['page_inventory'])
   const status = useSetupStatus({ owner: true, vendorsEnabled: flags.page_inventory?.enabled ?? false })
-  const firstName = useFirstName(user.user_id)
+  const firstName = useFirstName(user.user_id) || user.first_name || ''
   const [current, setCurrent] = useState<FlowStep | 'finish' | null>(null)
   const [doneHere, setDoneHere] = useState<FlowStep[]>([])
   const [skipped, setSkipped] = useState<FlowStep[]>([])

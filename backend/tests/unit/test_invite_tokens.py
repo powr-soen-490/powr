@@ -1,6 +1,7 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Unit tests for the invite service (issue #42): tokens, request checks and database errors."""
+"""Unit tests for the invite service (issues #42 and #205): tokens, request checks and database
+errors."""
 
 from collections.abc import Callable
 from uuid import uuid4
@@ -20,6 +21,7 @@ from app.modules.invites.service import (
     create_invite,
     generate_invite_token,
     hash_invite_token,
+    join_invite,
     revoke_invite,
 )
 
@@ -96,6 +98,7 @@ def test_database_failures_become_storage_errors_and_roll_back() -> None:
         lambda db: accept_invite(
             db, token="t", password="Str0ng!Password", eula_accepted=True, eula_version="1.1"
         ),
+        lambda db: join_invite(db, token="t", user_id=uuid4(), email="maria@example.com"),
     ]
     for call in calls:
         db = BrokenSession()

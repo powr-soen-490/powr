@@ -109,7 +109,9 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
 
       {user && <AccountCard user={user} />}
 
-      <AddressCard canEdit={user?.role === 'owner'} startEditing={initialView === 'restaurant'} />
+      {user?.restaurant_id !== null && (
+        <AddressCard canEdit={user?.role === 'owner'} startEditing={initialView === 'restaurant'} />
+      )}
 
       <section className="card st-card" aria-labelledby="st-preferences">
         <h2 id="st-preferences">Preferences</h2>

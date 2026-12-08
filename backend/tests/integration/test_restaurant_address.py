@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import migrate_up
-from tests.integration.helpers import add_restaurant
+from tests.integration.helpers import add_restaurant, add_toast_connection
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
@@ -54,13 +54,7 @@ def test_every_member_reads_whether_the_pos_is_connected(
     assert owner.get("/api/restaurant").json()["pos_connected"] is False
 
     with migrated_engine.begin() as db:
-        db.execute(
-            text(
-                "INSERT INTO pos_connections (restaurant_id, provider, location_id) "
-                "VALUES (:restaurant_id, 'TOAST', 'loc-1')"
-            ),
-            {"restaurant_id": restaurant_id},
-        )
+        add_toast_connection(db, restaurant_id)
     assert owner.get("/api/restaurant").json()["pos_connected"] is True
 
 
@@ -136,6 +130,9 @@ def test_address_script_is_safe_to_run_again(migrated_engine: Engine) -> None:
     migrate_up(migrated_engine)
     with migrated_engine.connect() as connection:
         constraints = connection.execute(
-            text("SELECT count(*) FROM pg_constraint WHERE conname LIKE 'ck_restaurants_%'")
+            text(
+                "SELECT count(*) FROM pg_constraint "
+                "WHERE conname IN ('ck_restaurants_country', 'ck_restaurants_address')"
+            )
         ).scalar_one()
     assert constraints == 2
