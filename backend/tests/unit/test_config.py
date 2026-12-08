@@ -2,6 +2,8 @@
 # AI contribution: 50% or more AI-generated
 """Unit tests for settings validation."""
 
+from typing import Any
+
 import pytest
 from pydantic import ValidationError
 
@@ -114,3 +116,31 @@ def test_recorded_toast_data_is_off_unless_asked_for() -> None:
     assert Settings(_env_file=None, database_url=DATABASE_URL).toast_use_recorded_data is False
     local = Settings(_env_file=None, database_url=DATABASE_URL, toast_use_recorded_data=True)
     assert local.toast_use_recorded_data is True
+
+
+def test_email_provider_defaults_to_the_fake_sender() -> None:
+    assert Settings(_env_file=None, database_url=DATABASE_URL).email_provider == "fake"
+
+
+@pytest.mark.parametrize(
+    ("values", "missing"),
+    [
+        ({"email_from": "powr <no-reply@mail.example.com>"}, "RESEND_API_KEY"),
+        ({"resend_api_key": "", "email_from": "powr <a@b.com>"}, "RESEND_API_KEY"),
+        ({"resend_api_key": "re_key"}, "EMAIL_FROM"),
+    ],
+)
+def test_resend_needs_an_api_key_and_a_sender(values: dict[str, Any], missing: str) -> None:
+    with pytest.raises(ValidationError, match=missing):
+        Settings(_env_file=None, database_url=DATABASE_URL, email_provider="resend", **values)
+
+
+def test_resend_api_key_is_hidden_in_errors_and_reprs() -> None:
+    settings = Settings(
+        _env_file=None,
+        database_url=DATABASE_URL,
+        email_provider="resend",
+        resend_api_key="re_secret_value",
+        email_from="powr <no-reply@mail.example.com>",
+    )
+    assert "re_secret_value" not in repr(settings)

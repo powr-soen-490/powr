@@ -27,7 +27,9 @@ os.environ.setdefault("DATABASE_URL", UNIT_TEST_DATABASE_URL)
 from app.core import security  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.core.database import migrate_up  # noqa: E402
+from app.integrations.email.fake import FakeEmailSender  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.modules.email import service as email_service  # noqa: E402
 
 # Meets the password policy; used by sign_up_owner.
 TEST_PASSWORD = "Str0ng!Password"
@@ -72,6 +74,17 @@ def block_real_toast_calls(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", guarded)
     monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", guarded_async)
+
+
+@pytest.fixture(autouse=True)
+def email_outbox(monkeypatch: pytest.MonkeyPatch) -> FakeEmailSender:
+    """Every test sends email to a fresh fake sender, never to a real provider.
+
+    Tests read ``email_outbox.sent`` to check which emails went out.
+    """
+    outbox = FakeEmailSender()
+    monkeypatch.setattr(email_service, "get_email_sender", lambda: outbox)
+    return outbox
 
 
 @pytest.fixture
