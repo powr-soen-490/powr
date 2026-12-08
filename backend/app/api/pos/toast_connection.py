@@ -2,7 +2,9 @@
 # AI contribution: 50% or more AI-generated
 """Owner-only endpoints to connect a restaurant to Toast, see the connection and disconnect."""
 
+import logging
 from typing import Annotated, NoReturn
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -19,6 +21,7 @@ from app.schemas.pos import SetPosResponse, ToastConnectionResponse, ToastConnec
 
 router = APIRouter(prefix="/api/pos/toast", tags=["toast"])
 DbSession = Annotated[Session, Depends(get_db)]
+logger = logging.getLogger(__name__)
 
 # Each failure has its own status code, so the frontend can pick its own message without
 # displaying text that came back from the server. When adding or changing a status code here,
@@ -58,7 +61,9 @@ def _find_locations(
     )
 
 
-def _storage_error(exc: Exception) -> NoReturn:
+def _storage_error(exc: Exception, restaurant_id: UUID) -> NoReturn:
+    # The service logged a summary of the cause; the cause itself can quote saved secrets.
+    logger.warning("Could not read or save the Toast connection of restaurant %s", restaurant_id)
     raise HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         detail="Could not read or save the Toast connection due to a database error.",
@@ -71,7 +76,7 @@ def get_toast_connection(user: OwnerDep, db: DbSession) -> ToastConnectionRespon
     try:
         connection = connection_service.get_toast_connection(db, user.restaurant_id)
     except credential_service.ConnectionStorageError as exc:
-        _storage_error(exc)
+        _storage_error(exc, user.restaurant_id)
     if connection is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Toast is not connected.")
     return ToastConnectionResponse.model_validate(connection)
@@ -95,7 +100,7 @@ def connect_toast(
         status_code, message = CONNECT_ERRORS[type(exc)]
         raise HTTPException(status_code=status_code, detail=message) from exc
     except credential_service.ConnectionStorageError as exc:
-        _storage_error(exc)
+        _storage_error(exc, user.restaurant_id)
     return ToastConnectionResponse(location_id=location.location_id, location_name=location.name)
 
 
@@ -106,5 +111,5 @@ def disconnect_toast(user: OwnerDep, db: DbSession) -> SetPosResponse:
     try:
         connection_service.disconnect_toast(db, restaurant_id=user.restaurant_id)
     except credential_service.ConnectionStorageError as exc:
-        _storage_error(exc)
+        _storage_error(exc, user.restaurant_id)
     return SetPosResponse(message="Toast disconnected.")
