@@ -88,6 +88,12 @@ export default defineConfig({
       cwd: '../backend',
       url: `${E2E_API_URL}/health`,
       reuseExistingServer: false,
+      // Toast is the recorded week (backend/dev_data/toast_week), so the tests never call Toast.
+      // The key is a test-only value (bytes 0 to 31), the same the backend tests use.
+      env: {
+        TOAST_USE_RECORDED_DATA: 'true',
+        POS_CREDENTIALS_ENCRYPTION_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+      },
     },
   ],
 });
