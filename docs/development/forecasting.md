@@ -128,8 +128,31 @@ The run is committed as `running` before training starts. If anything fails, it 
 `failed` with the reason in `error`, and no forecasts are kept; otherwise the forecasts and the
 `done` run are committed together. The training end must be on or before the last imported day.
 `MODEL_VERSION` in `app.modules.forecasting.model` names the model and the XGBoost version;
-change it when features, targets or the fallback change meaning. Scheduled runs and the forecast
-page are #202.
+change it when features, targets or the fallback change meaning.
+
+## Scheduled runs
+
+The `ml` container runs the scheduler continuously. It checks every minute and uses UTC:
+restaurants with imported Toast sales default to Mondays at 00:00 UTC. An attempt is claimed
+in the database before training, and no restaurant can be claimed again for 24 hours, even
+when a worker restarts. The worker catches up on the scheduled day after a restart; it does not
+replay days missed while it was offline. Failed attempts are logged and retried on the next
+scheduled day. The restaurant owner can change the frequency to daily or weekly and choose the
+weekly start day in Settings. Changing the schedule does not reset the 24-hour limit.
+
+The training window starts at the earliest confirmed import and ends yesterday UTC, so the
+14-day forecast begins today. Imports must cover yesterday, and the 12-origin backtest needs
+at least 147 days of history; otherwise the run is recorded as failed rather than presenting
+stale forecasts. Archived restaurants are excluded. The backend applies the schema before
+serving requests; if the worker starts first it logs the database error and retries.
+
+Compose starts `ml` with the other services. The Render blueprint adds a background worker,
+which requires a paid worker plan and shares the backend's database configuration.
+
+`GET /api/forecast/latest` returns the current restaurant's latest completed run, its 14-day
+dish forecasts, holiday event names and confidence flags; it returns `null` before a successful
+run. The Forecast page displays the P50 line, P10–P90 band, holiday markers and per-day values
+for the selected POS item. The displayed training end date makes an older run identifiable.
 
 ## Demo script
 

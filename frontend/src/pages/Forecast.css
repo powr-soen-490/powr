@@ -93,3 +93,13 @@
 .fc-status.up { background: var(--color-success-bg); color: var(--color-success); }
 .fc-status.down { background: var(--color-error-bg); color: var(--color-error); }
 .fc-status.steady { background: var(--color-neutral-bg); color: var(--color-text-secondary); }
+
+.fc-dishes { display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-24); }
+.fc-dishes p { margin: 0; }
+.fc-confidence { color: var(--color-warning); font-weight: 600; }
+.fc-range { fill: var(--color-primary); opacity: .18; }
+.fc-median { fill: none; stroke: var(--color-primary); stroke-width: 3; }
+.fc-holiday-line { stroke: var(--color-warning); stroke-width: 1; stroke-dasharray: 4 4; }
+.fc-holiday-dot { fill: var(--color-warning); }
+.fc-forecast-table { width: 100%; border-collapse: collapse; text-align: left; }
+.fc-forecast-table th, .fc-forecast-table td { padding: var(--space-8); border-bottom: 1px solid var(--color-divider); white-space: nowrap; }
