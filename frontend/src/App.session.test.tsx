@@ -1,6 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -35,6 +35,7 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
 })
 
 describe('App session restore', () => {
@@ -63,5 +64,44 @@ describe('App session restore', () => {
     renderAt('/')
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
+  })
+
+  function logIn(user: typeof USER = USER) {
+    // The welcome screen only plays when the user hasn't asked for less motion.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      Promise.resolve(url === '/api/auth/login'
+        ? new Response(JSON.stringify(user), { status: 200 })
+        : new Response(null, { status: 401 })),
+    ))
+    renderAt('/login')
+    return (async () => {
+      fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'chef@example.com' } })
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    })()
+  }
+
+  it('plays the welcome screen after logging in, then shows the dashboard', async () => {
+    localStorage.setItem(`powr.setupFinished.${USER.user_id}`, '1')
+    await logIn()
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Test Bistro' })).toBeTruthy()
+    // The dashboard loads behind the welcome screen, which then lifts.
+    expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+  })
+
+  it('sends an owner who has not set up POWR to the setup flow after logging in', async () => {
+    await logIn()
+
+    expect(await screen.findByRole('heading', { name: 'What should we call you?' }, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('never sends a kitchen manager to the setup flow', async () => {
+    await logIn({ ...USER, role: 'kitchen_manager' })
+
+    expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'What should we call you?' })).toBeNull()
   })
 })

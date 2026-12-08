@@ -4,16 +4,14 @@
 import {
   ClipboardText,
   Egg,
-  LinkSimple,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import type { PageId } from '../../layout/navigation'
-import { describeGap, type MenuGap } from './useMenuGap'
 
-// The Needs attention tasks; still mock data apart from the menu mapping one.
+// The Needs attention tasks; still mock data.
 
-// Blue = to do, red = urgent, gold = setup (docs/design/brand).
-type Tone = 'urgent' | 'todo' | 'setup'
+// Green = to do, red = urgent.
+type Tone = 'urgent' | 'todo'
 
 export type Task = {
   title: string
@@ -47,22 +45,8 @@ const TASKS: Task[] = [
   },
 ]
 
-// The set-up task, from the real menu: only shown while some dishes are still unmapped.
-function menuTask(gap: MenuGap | null): Task | null {
-  if (!gap || gap.unmapped === 0) return null
-  return {
-    title: `${gap.unmapped} menu ${gap.unmapped === 1 ? 'item' : 'items'} not mapped`,
-    tag: 'Setup',
-    detail: describeGap(gap),
-    action: 'Map items',
-    target: 'menu',
-    tone: 'setup',
-    icon: LinkSimple,
-  }
-}
-
-// The tasks to show, leaving out those that lead to a page that is turned off.
-export function visibleTasks(gap: MenuGap | null, enabledPages: ReadonlySet<PageId>): Task[] {
-  const mapping = menuTask(gap)
-  return [...TASKS, ...(mapping ? [mapping] : [])].filter((task) => enabledPages.has(task.target))
+// The tasks to show, leaving out those that lead to a page that is turned off. Setting up
+// (mapping the menu among others) is on the setup reminder instead (SetupChecklist).
+export function visibleTasks(enabledPages: ReadonlySet<PageId>): Task[] {
+  return TASKS.filter((task) => enabledPages.has(task.target))
 }

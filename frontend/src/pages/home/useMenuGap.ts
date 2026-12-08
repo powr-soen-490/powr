@@ -5,13 +5,14 @@ import { useEffect, useState } from 'react'
 import { getMenuOverview } from '../../api/recipes'
 import { countItems } from '../menu-mapping/recipeDraft'
 
-export type MenuGap = { unmapped: number; salesShare: number | null }
+export type MenuGap = { total: number; unmapped: number; salesShare: number | null }
 
 // How many menu items the forecast can't count yet, counted exactly like the Unmapped filter on
-// Menu Mapping (same data, same function), so the two pages always show the same number. null while loading, when the
-// Menu Mapping page is off, or when the menu can't be read: Home then shows no task.
-export function useMenuGap(enabled: boolean): MenuGap | null {
-  const [gap, setGap] = useState<MenuGap | null>(null)
+// Menu Mapping (same data, same function), so the two pages always show the same number.
+// undefined while loading; null when the Menu Mapping page is off or the menu can't be read, and
+// Home then leaves the menu step out.
+export function useMenuGap(enabled: boolean): MenuGap | null | undefined {
+  const [gap, setGap] = useState<MenuGap | null | undefined>(undefined)
 
   useEffect(() => {
     if (!enabled) return
@@ -21,10 +22,11 @@ export function useMenuGap(enabled: boolean): MenuGap | null {
         if (cancelled) return
         const unmapped = countItems(overview.items).unmapped
         const mapped = overview.coverage.revenue_share
-        setGap({ unmapped, salesShare: mapped === null ? null : 1 - Number(mapped) })
+        setGap({ total: overview.items.length, unmapped, salesShare: mapped === null ? null : 1 - Number(mapped) })
       })
       .catch(() => {
-        // Not allowed or offline: no task rather than a wrong number.
+        // Not allowed or offline: no step rather than a wrong number.
+        if (!cancelled) setGap(null)
       })
     return () => {
       cancelled = true

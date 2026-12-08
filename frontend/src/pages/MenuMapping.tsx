@@ -1,13 +1,14 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { saveRecipe, type MenuModifier } from '../api/recipes'
 import { PageHeader } from '../layout/PageHeader'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { useToast } from '../components/Toast'
 import { readableDishName } from '../lib/dishName'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { DishPanel } from './menu-mapping/DishPanel'
 import { EditorFooter, ItemNotes } from './menu-mapping/EditorParts'
 import { errorMessage, formatDate, percent } from './menu-mapping/format'
@@ -22,6 +23,7 @@ import {
 } from './menu-mapping/recipeDraft'
 import { loadDetail, useMenu } from './menu-mapping/useMenu'
 import './MenuMapping.css'
+import { LoadingRegion, SkeletonCard, SkeletonRows } from '../components/Skeleton'
 
 const SUBTITLE = 'Tell POWR what goes into each dish, so every sale counts in the forecast.'
 
@@ -37,6 +39,9 @@ export function MenuMapping() {
   const [editing, setEditing] = useState<MenuModifier | null>(null)
   const [creating, setCreating] = useState<{ name: string; pick: (i: IngredientRef) => void } | null>(null)
   const [showAllModifiers, setShowAllModifiers] = useState(false)
+  const editorRef = useRef<HTMLDivElement>(null)
+  // Matches the 900px rule in MenuMapping.css that stacks the editor under the list.
+  const stacked = useMediaQuery('(max-width: 900px)')
 
   if (menu.loadError) {
     return (
@@ -46,7 +51,17 @@ export function MenuMapping() {
       </>
     )
   }
-  if (overview === null) return <p role="status">Loading the menu…</p>
+  if (overview === null) {
+    return (
+      <LoadingRegion label="Loading the menu…" className="mm-loading">
+        <SkeletonCard lines={1} />
+        <div className="skeleton-split">
+          <div className="card"><SkeletonRows rows={7} /></div>
+          <SkeletonCard lines={5} />
+        </div>
+      </LoadingRegion>
+    )
+  }
 
   const item = overview.items.find((i) => i.id === selectedId) ?? null
   const saved = draftFromRecipe(loaded?.recipe ?? null)
@@ -58,7 +73,10 @@ export function MenuMapping() {
   const onCreate = (name: string, pick: (i: IngredientRef) => void) => setCreating({ name, pick })
 
   function select(id: string) {
-    if (id === selectedId) return
+    if (id === selectedId) {
+      showEditor()
+      return
+    }
     if (dirty) setPendingId(id)
     else switchTo(id)
   }
@@ -71,6 +89,14 @@ export function MenuMapping() {
     setShowAllModifiers(false)
     setPendingId(null)
     menu.setSelectedId(id)
+    showEditor()
+  }
+
+  // Stacked (a phone or a narrow window), the editor is below the dish list: bring it up so the
+  // tap visibly does something.
+  function showEditor() {
+    if (!stacked) return
+    requestAnimationFrame(() => editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
   }
 
   async function save() {
@@ -96,7 +122,13 @@ export function MenuMapping() {
   let editor
   if (item === null) editor = <p className="list-empty">No menu items yet. Import sales from Toast to bring in the menu.</p>
   else if (menu.detailError) editor = <p className="field-error" role="alert">{menu.detailError}</p>
-  else if (loaded === null) editor = <p role="status">Loading {readableDishName(item.name)}…</p>
+  else if (loaded === null) {
+    editor = (
+      <LoadingRegion label={`Loading ${readableDishName(item.name)}…`}>
+        <SkeletonCard lines={4} media />
+      </LoadingRegion>
+    )
+  }
   else {
     editor = (
       <>
@@ -141,7 +173,7 @@ export function MenuMapping() {
 
       <div className="split">
         <DishPanel items={overview.items} selectedId={selectedId} onSelect={select} />
-        <div className="editor mm-editor" aria-label="Selected menu item">{editor}</div>
+        <div ref={editorRef} className="editor mm-editor" aria-label="Selected menu item">{editor}</div>
       </div>
 
       {editing && (

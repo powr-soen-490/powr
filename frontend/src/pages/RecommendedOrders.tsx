@@ -2,7 +2,9 @@
 // AI contribution: 50% or more AI-generated
 
 import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { Segmented } from '../components/Segmented'
+import { ApproveOrdersCard, type ApprovingOrder } from './orders/ApproveOrdersCard'
 import {
   INITIAL_ORDERS,
   money,
@@ -24,10 +26,11 @@ type Actions = {
   approve: (orderId: string) => void
 }
 
-function SupplierList({ orders, selectedId, onSelect }: {
+function SupplierList({ orders, selectedId, onSelect, onApproveAll }: {
   orders: Order[]
   selectedId: string
   onSelect: (id: string) => void
+  onApproveAll: () => void
 }) {
   const waiting = orders.filter((o) => !o.approved).length
   const weekTotal = orders.reduce((sum, o) => sum + orderTotal(o), 0)
@@ -37,6 +40,9 @@ function SupplierList({ orders, selectedId, onSelect }: {
         <p>{plural(orders.length, 'order')} · {waiting} waiting approval</p>
         <p className="orders-summary-amount">{money(weekTotal)}</p>
         <p>Total this week</p>
+        <button type="button" className="btn orders-summary-approve" onClick={onApproveAll} disabled={waiting === 0}>
+          {waiting === 0 ? 'All orders approved' : 'Approve all orders'}
+        </button>
       </div>
       {orders.map((order) => {
         const status = orderStatus(order)
@@ -50,7 +56,7 @@ function SupplierList({ orders, selectedId, onSelect }: {
           >
             <span className="orders-supplier-top">
               <strong>{order.vendor}</strong>
-              <span className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span>
+              <span key={status} className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span>
             </span>
             <span className="label">Delivery {order.delivery} · <strong>{money(orderTotal(order))}</strong></span>
           </button>
@@ -61,17 +67,23 @@ function SupplierList({ orders, selectedId, onSelect }: {
 }
 
 // One supplier at a time: the first is shown by default, clicking another switches to it.
-function BySupplier({ orders, actions }: { orders: Order[]; actions: Actions }) {
+// Approving one order or all of them plays the same checklist card (ApproveOrdersCard).
+function BySupplier({ orders, onApprove, onApproveAll, actions }: {
+  orders: Order[]
+  onApprove: (order: Order) => void
+  onApproveAll: () => void
+  actions: Actions
+}) {
   const [selectedId, setSelectedId] = useState(orders[0].id)
   const selected = orders.find((o) => o.id === selectedId) ?? orders[0]
   return (
     <div className="orders-layout">
-      <SupplierList orders={orders} selectedId={selected.id} onSelect={setSelectedId} />
+      <SupplierList orders={orders} selectedId={selected.id} onSelect={setSelectedId} onApproveAll={onApproveAll} />
       <SupplierOrder
         order={selected}
         onChangeQty={(ingredient, value) => actions.changeQty(selected.id, ingredient, value)}
         onReset={() => actions.reset(selected.id)}
-        onApprove={() => actions.approve(selected.id)}
+        onApprove={() => onApprove(selected)}
       />
     </div>
   )
@@ -112,7 +124,7 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
                       {!order.approved && <QtyNote line={line} />}
                     </div>
                   </td>
-                  <td><span className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span></td>
+                  <td><span key={status} className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span></td>
                 </tr>
               )
             })}
@@ -139,6 +151,8 @@ export function RecommendedOrders() {
   const [view, setView] = useState(VIEWS[0])
   // Kept in the page until the orders API exists, so both views show the same edits.
   const [orders, setOrders] = useState(INITIAL_ORDERS)
+  // The orders being approved by "Approve all orders" while its animation plays.
+  const [approving, setApproving] = useState<ApprovingOrder[] | null>(null)
 
   const update = (orderId: string, change: (order: Order) => Order) =>
     setOrders((current) => current.map((order) => (order.id === orderId ? change(order) : order)))
@@ -157,6 +171,15 @@ export function RecommendedOrders() {
     approve: (orderId) => update(orderId, (order) => ({ ...order, approved: true })),
   }
 
+  // Opens the checklist card for these orders; it approves them one by one.
+  const approveOrders = (list: Order[]) => {
+    const drafts = list.filter((order) => !order.approved)
+    if (drafts.length === 0) return
+    setApproving(drafts.map((order) => ({ id: order.id, vendor: order.vendor, total: orderTotal(order), delivery: order.delivery })))
+  }
+  const approveAll = () => approveOrders(orders)
+
+
   return (
     <>
       <header className="orders-header">
@@ -166,8 +189,21 @@ export function RecommendedOrders() {
       </header>
       <Segmented label="Group orders" options={VIEWS} value={view} onChange={setView} />
       {view === VIEWS[0]
-        ? <BySupplier orders={orders} actions={actions} />
-        : <ByIngredient orders={orders} actions={actions} onApproveAll={() => orders.forEach((o) => actions.approve(o.id))} />}
+        ? <BySupplier orders={orders} actions={actions} onApprove={(order) => approveOrders([order])} onApproveAll={approveAll} />
+        : <ByIngredient orders={orders} actions={actions} onApproveAll={approveAll} />}
+      <AnimatePresence>
+        {approving && (
+          <ApproveOrdersCard
+            orders={approving}
+            onApproved={actions.approve}
+            onClose={() => {
+              // Closing early approves the orders the card hadn't ticked yet (approving twice is fine).
+              approving.forEach((order) => actions.approve(order.id))
+              setApproving(null)
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'motion/react'
 
 type DialogProps = {
   open: boolean
@@ -39,15 +40,38 @@ export function Dialog({ open, title, onClose, actions, children, width = 440 }:
     }
   }, [open])
 
-  if (!open) return null
+  // The scrim fades and the panel pops in; on close both play backwards before leaving the page.
   return createPortal(
-    <div className="dialog-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ width }}>
-        <h3 id={titleId}>{title}</h3>
-        {children && <div className="dialog-body">{children}</div>}
-        <div className="dialog-actions">{actions}</div>
-      </div>
-    </div>,
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="scrim"
+          className="dialog-scrim"
+          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+        >
+          <motion.div
+            ref={panel}
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            style={{ width }}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+          >
+            <h3 id={titleId}>{title}</h3>
+            {children && <div className="dialog-body">{children}</div>}
+            <div className="dialog-actions">{actions}</div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
