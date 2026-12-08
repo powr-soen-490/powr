@@ -2,7 +2,6 @@
 // AI contribution: 50% or more AI-generated
 
 import type { ButtonHTMLAttributes } from 'react'
-import { motion } from 'motion/react'
 import { Icon, type IconName } from './Icon'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -11,20 +10,15 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: IconName
 }
 
-// A soft press: buttons shrink a little when pressed and lift a hair on hover. Native drag and
-// animation handlers are left out because Motion uses those names for its own events.
-const PRESS = { whileTap: { scale: 0.96 }, whileHover: { y: -1 }, transition: { type: 'spring', stiffness: 500, damping: 30 } } as const
-
-type MotionSafe<T> = Omit<T, 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'>
-
-export function Button({ variant = 'secondary', size = 'md', icon, className, children, ...rest }: MotionSafe<ButtonProps>) {
+// Pressing a button shrinks it a little: that soft press is in styles/motion.css (.btn:active),
+// so every .btn gets it, these components included.
+export function Button({ variant = 'secondary', size = 'md', icon, className, children, ...rest }: ButtonProps) {
   const classes = ['btn', `btn-${variant}`, size === 'sm' && 'btn-sm', className].filter(Boolean).join(' ')
-  const pressable = !rest.disabled
   return (
-    <motion.button type="button" className={classes} {...(pressable ? PRESS : {})} {...rest}>
+    <button type="button" className={classes} {...rest}>
       {icon && <Icon name={icon} />}
       {children}
-    </motion.button>
+    </button>
   )
 }
 
@@ -36,11 +30,11 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
 }
 
 // Square button with only an icon; the label becomes its accessible name and tooltip.
-export function IconButton({ icon, label, variant = 'ghost', size = 'md', className, ...rest }: MotionSafe<IconButtonProps>) {
+export function IconButton({ icon, label, variant = 'ghost', size = 'md', className, ...rest }: IconButtonProps) {
   const classes = ['btn', 'btn-icon', `btn-${variant}`, size === 'sm' && 'btn-sm', className].filter(Boolean).join(' ')
   return (
-    <motion.button type="button" className={classes} aria-label={label} title={label} whileTap={{ scale: 0.9 }} {...rest}>
+    <button type="button" className={classes} aria-label={label} title={label} {...rest}>
       <Icon name={icon} size={20} />
-    </motion.button>
+    </button>
   )
 }

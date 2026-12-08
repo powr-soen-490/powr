@@ -49,6 +49,23 @@ The dark theme uses the same greens on near-black green backgrounds (`#0E1A16`, 
 
 **Inter** everywhere, with tabular digits for numbers. Big numbers and greetings use a light weight with tight letter spacing; there is no serif any more.
 
+### Animation
+
+Animations explain what changed; they never hold the user up. Pick the tool by the job:
+
+| Job | Tool | Examples |
+|---|---|---|
+| Hover, press and focus | Plain CSS (`transition`, `:active`) | Buttons, cards, links |
+| A component appearing, leaving or changing | [Motion](https://motion.dev) (`motion/react`) | Dashboard pages sliding in, the approve-orders card, the welcome and plug-in screens |
+| Moving between the sign-in pages and the Toast connection page | View Transitions, through `withRouteTransition` in `frontend/src/lib/motion.ts` | Log in to Sign up, the curtain into Toast |
+| Numbers counting up | `useCountTo` in `frontend/src/lib/useCountTo.ts` | Home's totals, the approve-orders total |
+
+Rules:
+
+- **Short.** Most animations last 150 to 500 ms. A full-screen moment (welcome, plug-in) lasts about a second, and a click or Esc ends it.
+- **Never blocking.** Buttons stay usable while something animates, and Esc closes any overlay.
+- **Reduced motion.** When the system asks for less motion, `prefersReducedMotion()` (in `frontend/src/lib/motion.ts`) is true: skip the movement and show the end state at once. Motion components check it themselves; CSS animations are listed in the `prefers-reduced-motion` block of `frontend/src/styles/motion.css`. In tests (no `matchMedia`) motion counts as reduced, so a test that checks an animation stubs `matchMedia`.
+
 ---
 
 ## Release 2 brand (Dashboard v2, replaced)

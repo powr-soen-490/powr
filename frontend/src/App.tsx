@@ -84,7 +84,9 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     : navigation[0]?.id ?? null
 
   // Moving to a page always shows its main view, even after a link opened Import directly.
+  // Clicking the page you're already on does nothing, so unsaved edits on it are kept.
   const goTo = (nextPage: PageId) => {
+    if (nextPage === page) return
     setSettingsView('main')
     setPage(nextPage)
     setVisit((count) => count + 1)
@@ -230,8 +232,9 @@ function App() {
           path="/"
           element={
             user ? (
-              // Mounted once the welcome screen lifts, so the page animates in where it can be seen.
-              welcome ? null : <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+              // Mounted as soon as the welcome screen covers the login, so the dashboard loads
+              // behind it instead of waiting for it to lift.
+              <Dashboard user={user} onLoggedOut={() => setUser(null)} />
             ) : (
               <Navigate to="/login" replace />
             )

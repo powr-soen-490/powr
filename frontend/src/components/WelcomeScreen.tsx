@@ -1,15 +1,16 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import owrWhite from '../assets/brand/powr-owr-white.png'
 import { PowrMark } from './PowrMark'
+import { useCurtain } from './useCurtain'
 
 const STEPS = ['Signing you in', 'Loading your restaurant', 'Getting your dashboard ready']
-const STEP_MS = 420
+const STEP_MS = 150
 // How long the finished logo stays before the screen lifts.
-const HOLD_MS = 750
+const HOLD_MS = 250
 const EASE = [0.65, 0, 0.35, 1] as const
 const LOGO_HEIGHT = 112
 // "owr" is the rest of the logo after the P (504 × 433 px).
@@ -27,27 +28,22 @@ interface WelcomeScreenProps {
 
 // Played once after logging in or signing up: a green curtain rises over the form and greets
 // the restaurant. The powr P fills up as each loading step is ticked, then "owr" slides out
-// beside it to complete the logo, and the curtain lifts to show the dashboard. Render it inside
+// beside it to complete the logo, and the curtain lifts to show the dashboard. It lasts about a
+// second, and a click or Esc lifts it at once (see useCurtain). Render it inside
 // <AnimatePresence> so the lift (exit) plays. App.tsx skips it for "reduce motion".
 export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenProps) {
-  const [covered, setCovered] = useState(false)
+  const { covered, cover, end } = useCurtain(onCovered, onDone)
   const [done, setDone] = useState(0)
-  const onCoveredRef = useRef(onCovered)
-  const onDoneRef = useRef(onDone)
-  useEffect(() => {
-    onCoveredRef.current = onCovered
-    onDoneRef.current = onDone
-  })
 
   const finished = done >= STEPS.length
   useEffect(() => {
     if (!covered) return
     const timer = setTimeout(
-      () => (finished ? onDoneRef.current() : setDone((count) => count + 1)),
+      () => (finished ? end() : setDone((count) => count + 1)),
       finished ? HOLD_MS : STEP_MS,
     )
     return () => clearTimeout(timer)
-  }, [covered, done, finished])
+  }, [covered, done, finished, end])
 
   return (
     <motion.div
@@ -57,12 +53,9 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
       exit={{ y: '-100%' }}
-      transition={{ duration: 0.55, ease: EASE }}
-      onAnimationComplete={() => {
-        if (covered) return
-        setCovered(true)
-        onCoveredRef.current()
-      }}
+      transition={{ duration: 0.5, ease: EASE }}
+      onAnimationComplete={cover}
+      onClick={end}
     >
       <motion.div
         className="welcome-logo"
@@ -70,7 +63,7 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
         role="img"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.5, ease: 'easeOut' }}
+        transition={{ delay: 0.2, duration: 0.4, ease: 'easeOut' }}
       >
         <PowrMark tone="white" size={LOGO_HEIGHT} progress={(done + (covered ? 0.35 : 0)) / (STEPS.length + 0.35)} />
         <motion.span
@@ -78,7 +71,7 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
           aria-hidden="true"
           initial={{ width: 0 }}
           animate={{ width: finished ? OWR_WIDTH : 0 }}
-          transition={{ duration: 0.5, ease: EASE }}
+          transition={{ duration: 0.25, ease: EASE }}
         >
           <motion.img
             src={owrWhite}
@@ -86,7 +79,7 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
             style={{ height: LOGO_HEIGHT }}
             initial={{ x: -40, opacity: 0 }}
             animate={finished ? { x: 0, opacity: 1 } : { x: -40, opacity: 0 }}
-            transition={{ duration: 0.5, ease: EASE }}
+            transition={{ duration: 0.25, ease: EASE }}
           />
         </motion.span>
       </motion.div>
@@ -94,7 +87,7 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
         className="welcome-title"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.45, duration: 0.45, ease: 'easeOut' }}
+        transition={{ delay: 0.3, duration: 0.35, ease: 'easeOut' }}
       >
         {title}
         {name && <>, <span className="welcome-name">{name}</span></>}
@@ -106,7 +99,7 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
             className={index < done ? 'done' : undefined}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.6 + index * 0.1, duration: 0.35 }}
+            transition={{ delay: 0.35 + index * 0.05, duration: 0.25 }}
           >
             <span className="welcome-check" aria-hidden="true">
               {index < done ? (

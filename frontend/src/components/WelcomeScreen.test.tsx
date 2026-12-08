@@ -1,6 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WelcomeScreen } from './WelcomeScreen'
@@ -32,5 +32,19 @@ describe('WelcomeScreen', () => {
     render(<WelcomeScreen title="Welcome to POWR" onCovered={() => {}} onDone={() => {}} />)
 
     expect(screen.getByRole('heading', { name: 'Welcome to POWR' })).toBeTruthy()
+  })
+
+  it('ends at once on Esc or a click, covering the page first, and only once', () => {
+    const onCovered = vi.fn()
+    const onDone = vi.fn()
+    render(<WelcomeScreen title="Welcome back" onCovered={onCovered} onDone={onDone} />)
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onCovered).toHaveBeenCalledTimes(1)
+    expect(onDone).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('status'))
+    expect(onCovered).toHaveBeenCalledTimes(1)
+    expect(onDone).toHaveBeenCalledTimes(1)
   })
 })

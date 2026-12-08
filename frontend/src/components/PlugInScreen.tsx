@@ -1,15 +1,16 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { CashRegister, Plugs, PlugsConnected } from '@phosphor-icons/react'
 import { PowrMark } from './PowrMark'
+import { useCurtain } from './useCurtain'
 
 const EASE = [0.65, 0, 0.35, 1] as const
 // After the screen covers the page: when the two cables meet, then how long "Plugged in" stays.
-const LINK_MS = 520
-const HOLD_MS = 560
+const LINK_MS = 300
+const HOLD_MS = 250
 
 interface PlugInScreenProps {
   // Called once the screen covers the page, so the app can open the Toast page behind it.
@@ -20,23 +21,18 @@ interface PlugInScreenProps {
 
 // Played on the way to the Toast connection page: a green screen rises, a cable runs from the
 // powr P and from the Toast register, the two plugs click together, and the screen lifts to
-// show the connection form. Render it inside <AnimatePresence> so the lift (exit) plays.
-// App.tsx skips it for "reduce motion".
+// show the connection form. It lasts about a second, and a click or Esc lifts it at once (see
+// useCurtain). Render it inside <AnimatePresence> so the lift (exit) plays. App.tsx skips it
+// for "reduce motion".
 export function PlugInScreen({ onCovered, onDone }: PlugInScreenProps) {
-  const [covered, setCovered] = useState(false)
+  const { covered, cover, end } = useCurtain(onCovered, onDone)
   const [linked, setLinked] = useState(false)
-  const onCoveredRef = useRef(onCovered)
-  const onDoneRef = useRef(onDone)
-  useEffect(() => {
-    onCoveredRef.current = onCovered
-    onDoneRef.current = onDone
-  })
 
   useEffect(() => {
     if (!covered) return
-    const timer = setTimeout(() => (linked ? onDoneRef.current() : setLinked(true)), linked ? HOLD_MS : LINK_MS)
+    const timer = setTimeout(() => (linked ? end() : setLinked(true)), linked ? HOLD_MS : LINK_MS)
     return () => clearTimeout(timer)
-  }, [covered, linked])
+  }, [covered, linked, end])
 
   const Icon = linked ? PlugsConnected : Plugs
   return (
@@ -47,12 +43,9 @@ export function PlugInScreen({ onCovered, onDone }: PlugInScreenProps) {
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
       exit={{ y: '-100%' }}
-      transition={{ duration: 0.5, ease: EASE }}
-      onAnimationComplete={() => {
-        if (covered) return
-        setCovered(true)
-        onCoveredRef.current()
-      }}
+      transition={{ duration: 0.4, ease: EASE }}
+      onAnimationComplete={cover}
+      onClick={end}
     >
       <div className="plugin-link" aria-hidden="true">
         <span className="plugin-tile"><PowrMark tone="white" size={52} progress={1} /></span>
@@ -90,7 +83,7 @@ export function PlugInScreen({ onCovered, onDone }: PlugInScreenProps) {
         className="plugin-title"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.4, ease: 'easeOut' }}
+        transition={{ delay: 0.2, duration: 0.3, ease: 'easeOut' }}
       >
         {linked ? 'Toast connection' : 'Plugging in to Toast…'}
       </motion.h1>

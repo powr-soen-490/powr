@@ -51,7 +51,7 @@
 .route-progress {
   position: fixed;
   top: 0;
-  left: 240px;
+  left: 248px; /* the sidebar's width */
   right: 0;
   z-index: 40;
   height: 3px;
@@ -60,14 +60,8 @@
   transform-origin: left;
   pointer-events: none;
 }
-
-/* Each block of a page rises in, one after the other. */
-.page-view > * { animation: rise 0.45s var(--ease-out) both; }
-.page-view > :nth-child(2) { animation-delay: 0.06s; }
-.page-view > :nth-child(3) { animation-delay: 0.12s; }
-.page-view > :nth-child(4) { animation-delay: 0.18s; }
-.page-view > :nth-child(5) { animation-delay: 0.24s; }
-.page-view > :nth-child(n + 6) { animation-delay: 0.3s; }
+/* A phone has no sidebar, so the line runs the full width. */
+.app-phone .route-progress { left: 0; }
 
 /* Charts and bars grow once. */
 .home-hero-bar { transform-origin: bottom; animation: grow-y 0.6s var(--ease-out) 0.15s both; }
@@ -165,7 +159,6 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(20 35 58 
 
 /* ---- Reduce motion: keep only short fades ------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .page-view > *,
   .auth-card,
   .auth-aside-body > *,
   .auth-alert { animation: fade-in 0.15s ease both; animation-delay: 0s; }

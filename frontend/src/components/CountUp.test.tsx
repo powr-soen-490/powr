@@ -31,6 +31,19 @@ describe('CountUp', () => {
     expect(shown()).toBe('$1,230')
   })
 
+  it('counts to a new value when it changes, and ends on it', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+    const { container, rerender } = render(<CountUp value="$610" />)
+    const shown = () => container.querySelector('[aria-hidden="true"]')?.textContent
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(shown()).toBe('$610')
+
+    rerender(<CountUp value="$1,230" />)
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(shown()).toBe('$1,230')
+  })
+
   it('leaves text without a number unchanged', () => {
     render(<CountUp value="—" />)
     expect(screen.getByText('—')).toBeTruthy()
