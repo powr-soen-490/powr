@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react'
 import { Info, type Icon as PhosphorIcon } from '@phosphor-icons/react'
+import { CountUp } from '../../components/CountUp'
 
 // One "How POWR is doing" number: icon and label, the value, then one bottom line, so all
 // cards read the same way. The "i" explains what the number means.
@@ -24,7 +25,7 @@ export function KpiCard({ icon: CardIcon, label, value, unit, explain, children 
         </button>
       </div>
       <p className="home-kpi-value">
-        {value}
+        <CountUp value={value} />
         {unit && <span>{unit}</span>}
       </p>
       <div className="home-kpi-foot">{children}</div>

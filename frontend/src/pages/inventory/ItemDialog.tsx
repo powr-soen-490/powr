@@ -73,7 +73,7 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
       </>}
     >
       <div className="item-picture">
-        <FoodPicture name={item.name} placeholder={food.picture} picture={picture} className={`picture-preview ${food.kind}`} />
+        <FoodPicture name={item.name} picture={picture} className={`picture-preview ${food.kind}`} />
         <PictureDropZone
           subject="picture"
           hasPicture={Boolean(picture)}

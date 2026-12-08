@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { PictureDropZone } from '../../components/PictureDropZone'
+import { FoodIcon } from '../../components/FoodIcon'
 import { dishPlaceholder } from '../../lib/dishPicture'
 import { menuItemPictureKey, PictureError, savePicture, squarePicture, usePicture } from '../../lib/pictures'
 
@@ -11,7 +12,7 @@ export function DishPicture({ itemId, name, size }: { itemId: string; name: stri
   const picture = usePicture(menuItemPictureKey(itemId))
   return (
     <span className={`mm-dish-picture ${size}${picture ? ' food-photo' : ''}`} aria-hidden="true">
-      {picture ? <img src={picture} alt="" /> : dishPlaceholder(name)}
+      {picture ? <img src={picture} alt="" /> : <FoodIcon {...dishPlaceholder(name)} />}
     </span>
   )
 }

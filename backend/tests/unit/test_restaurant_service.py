@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.modules.pos import service as pos_service
 from app.modules.restaurants import repository, service
 
 PHONE = "+1 (514) 555-0100"
@@ -66,6 +67,12 @@ def member_row(user_id: UUID, role: str) -> dict[str, Any]:
 @pytest.fixture
 def db() -> FakeSession:
     return FakeSession()
+
+
+@pytest.fixture(autouse=True)
+def no_pos_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Reading a restaurant also says whether its POS is connected; no test here has one.
+    monkeypatch.setattr(pos_service, "get_toast_connection", lambda *_a: None)
 
 
 def test_create_saves_the_restaurant_and_its_owner_together(

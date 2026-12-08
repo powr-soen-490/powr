@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { RecommendedOrders } from './RecommendedOrders'
 
@@ -64,17 +64,33 @@ describe('Recommended orders', () => {
     expect(within(supplier('IGA')).getByText('Below minimum')).toBeTruthy()
   })
 
-  it('locks an order once it is approved', () => {
+  it('locks an order once it is approved', async () => {
     render(<RecommendedOrders />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve order' }))
 
+    // The checklist card ticks off this one order.
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '1 order approved' })).toBeTruthy(), { timeout: 3000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(orderCard()).getByText('Approved · locked')).toBeTruthy()
     expect(screen.queryByRole('spinbutton')).toBeNull()
     expect(screen.getByText('3 orders · 1 waiting approval')).toBeTruthy()
   })
 
-  it('lists every ingredient and approves all orders at once', () => {
+  it('approves all orders from the supplier summary', async () => {
+    render(<RecommendedOrders />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
+
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('3 orders · 0 waiting approval')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'All orders approved' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('lists every ingredient and approves all orders at once', async () => {
     render(<RecommendedOrders />)
     fireEvent.click(screen.getByRole('button', { name: 'By ingredient' }))
 
@@ -83,7 +99,15 @@ describe('Recommended orders', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
 
+    // The checklist card ticks off Costco and IGA (Maxi was already approved), then closes.
+    const card = within(screen.getByRole('dialog', { name: 'Approving your orders…' }))
+    expect(card.getByText('Costco')).toBeTruthy()
+    expect(card.getByText('IGA')).toBeTruthy()
+    expect(card.queryByText('Maxi')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
     expect(screen.queryByRole('spinbutton')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect((screen.getByRole('button', { name: 'Approve all orders' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

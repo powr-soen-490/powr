@@ -19,6 +19,9 @@ export interface Restaurant {
   id: string
   name: string
   address: Address | null // null until the restaurant enters it
+  // Whether the POS (Toast for now) is connected. Every member can read it, unlike the
+  // owner-only Toast settings.
+  pos_connected: boolean
 }
 
 export interface Region {

@@ -1,6 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { ToastConnectLink } from '../components/ToastConnectLink'
 import { describeImport, usePosStatus } from './usePosStatus'
 
 // Whether the sales data is flowing, at the bottom of the sidebar: every forecast depends on it.
@@ -16,7 +17,7 @@ export function PosStatus() {
         <span className="pos-dot" aria-hidden="true" />
         <div>
           <strong>Toast POS not connected</strong>
-          <a href="/settings/pos">Connect Toast</a>
+          <ToastConnectLink>Connect Toast</ToastConnectLink>
         </div>
       </output>
     )
