@@ -4,10 +4,13 @@
 
 import logging
 
-LOG_FORMAT = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
+from app.core.request_id import install_request_id_log_records
+
+LOG_FORMAT = "%(asctime)s %(levelname)s [%(name)s] [request_id=%(request_id)s] %(message)s"
 
 
 def configure_logging(level: str) -> None:
+    install_request_id_log_records()
     # basicConfig is a no-op when handlers already exist (e.g. pytest's log capture),
     # so the level is applied separately to always take effect.
     logging.basicConfig(format=LOG_FORMAT)
