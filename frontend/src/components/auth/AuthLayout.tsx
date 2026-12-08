@@ -138,7 +138,7 @@ export function SubmitButton({
 
 interface AuthLayoutProps {
   title: string
-  subtitle: string
+  subtitle?: string
   // Shown in the corner alert when set
   error: { title: string; message: string } | null
   footer: ReactNode
@@ -182,7 +182,7 @@ function AuthLayout({ title, subtitle, error, footer, backLink, aside, logoHref,
         <section className="auth-card" aria-labelledby="auth-heading">
           {backLink && <div className="auth-back">{backLink}</div>}
           <h1 id="auth-heading" className="auth-heading">{title}</h1>
-          <p className="auth-subheading">{subtitle}</p>
+          {subtitle && <p className="auth-subheading">{subtitle}</p>}
           {children}
         </section>
 
