@@ -101,6 +101,66 @@ describe('Password recovery', () => {
     expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Request a new link' }).getAttribute('href')).toBe('/forgot-password')
   })
+
+  it('validates the email locally and lets the user retry a rejected request', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 422 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/forgot-password')
+
+    const email = await screen.findByLabelText('Email')
+    const submit = screen.getByRole('button', { name: 'Send reset link' })
+    fireEvent.click(submit)
+    expect(screen.getByText('Enter your email address.')).toBeTruthy()
+    expect(document.activeElement).toBe(email)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(email, { target: { value: 'chef@example.com' } })
+    fireEvent.click(submit)
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy()
+
+    fireEvent.change(email, { target: { value: 'cook@example.com' } })
+    fireEvent.click(submit)
+    expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+    expect(screen.queryByText('Enter a valid email address.')).toBeNull()
+  })
+
+  it('offers a fresh link when the reset URL has no token', async () => {
+    const fetchMock = mockMe(new Response(null, { status: 401 }))
+    renderAt('/reset-password')
+
+    expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Request a new link' }))
+    expect(await screen.findByRole('button', { name: 'Send reset link' })).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks matching passwords and displays the server rate limit message', async () => {
+    const detail = 'Too many reset attempts. Please try again later.'
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail }), { status: 429 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=token-from-email')
+
+    const password = await screen.findByLabelText('New password', { exact: true })
+    const confirmation = screen.getByLabelText('Confirm new password')
+    const submit = screen.getByRole('button', { name: 'Reset password' })
+    fireEvent.change(password, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(screen.getByText('Passwords must match.')).toBeTruthy()
+    expect(document.activeElement).toBe(confirmation)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(confirmation, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(await screen.findByText(detail)).toBeTruthy()
+    expect(screen.queryByText('Passwords must match.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reset password' })).toBeTruthy()
+  })
 })
 
 describe('App session restore', () => {

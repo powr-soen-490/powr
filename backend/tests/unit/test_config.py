@@ -83,6 +83,32 @@ def test_local_environments_accept_the_dev_defaults(environment: str) -> None:
     assert settings.cookie_secure is False
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://powr.example.com/reset-password",
+        "https://powr.example.com/?next=login",
+        "https://powr.example.com/#login",
+        "https://user:secret@powr.example.com/",
+    ],
+)
+def test_reset_email_base_url_must_be_a_frontend_origin(url: str) -> None:
+    with pytest.raises(ValidationError, match="FRONTEND_BASE_URL must be a frontend origin"):
+        Settings(_env_file=None, database_url=DATABASE_URL, frontend_base_url=url)
+
+
+def test_staging_reset_email_origin_requires_https() -> None:
+    with pytest.raises(ValidationError, match="FRONTEND_BASE_URL must use HTTPS"):
+        Settings(
+            _env_file=None,
+            database_url=DATABASE_URL,
+            environment="staging",
+            session_secret_key=PRIVATE_SECRET,
+            cookie_secure=True,
+            frontend_base_url="http://powr.example.com",
+        )
+
+
 def test_reads_the_deployed_commit_from_render(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RENDER_GIT_COMMIT", "0123abc")
 
