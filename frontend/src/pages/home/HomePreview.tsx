@@ -7,7 +7,8 @@ import { ToastConnectLink } from '../../components/ToastConnectLink'
 
 // Home's numbers before Toast is connected: an example, blurred and faded so it isn't read as
 // the restaurant's own, under a note that says so. Hidden from screen readers and the keyboard.
-export function HomePreview({ children }: { children: ReactNode }) {
+// Only the owner can connect Toast, so anyone else is told to ask them.
+export function HomePreview({ canConnect, children }: { canConnect: boolean; children: ReactNode }) {
   return (
     <section className="home-preview" aria-labelledby="home-preview-title">
       <div className="home-preview-content" aria-hidden="true" inert>
@@ -20,7 +21,9 @@ export function HomePreview({ children }: { children: ReactNode }) {
           Once Toast is connected, POWR fills Home with your forecast, this week's orders and what
           you saved. Behind this is an example.
         </p>
-        <ToastConnectLink className="btn btn-primary">Connect Toast</ToastConnectLink>
+        {canConnect
+          ? <ToastConnectLink className="btn btn-primary">Connect Toast</ToastConnectLink>
+          : <p className="label">Ask the restaurant owner to connect Toast.</p>}
       </div>
     </section>
   )

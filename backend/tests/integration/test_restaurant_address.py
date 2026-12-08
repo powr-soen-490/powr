@@ -46,6 +46,24 @@ def test_owner_saves_and_reads_the_address(
     assert owner.get("/api/restaurant").json()["address"] == expected
 
 
+def test_every_member_reads_whether_the_pos_is_connected(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    owner = make_client()
+    restaurant_id = sign_up_owner(owner, "owner@mykonos.example")["restaurant_id"]
+    assert owner.get("/api/restaurant").json()["pos_connected"] is False
+
+    with migrated_engine.begin() as db:
+        db.execute(
+            text(
+                "INSERT INTO pos_connections (restaurant_id, provider, location_id) "
+                "VALUES (:restaurant_id, 'TOAST', 'loc-1')"
+            ),
+            {"restaurant_id": restaurant_id},
+        )
+    assert owner.get("/api/restaurant").json()["pos_connected"] is True
+
+
 def test_address_can_be_replaced(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
     owner = make_client()
     sign_up_owner(owner, "owner@mykonos.example")

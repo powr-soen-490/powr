@@ -1,9 +1,10 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-// Whether an owner has been through the setup flow (pages/setup) in this browser, finished or
-// skipped. Until then, signing up or logging in opens the flow before the dashboard. One entry
-// per account, like the first name in lib/profile.ts.
+// Whether an owner has been through the setup flow (pages/setup), finished or skipped. Until
+// then, signing up or logging in opens the flow before the dashboard. Kept in this browser until
+// the account API stores it (#192), like the first name in lib/profile.ts: until then, another
+// browser or a private window shows the flow again. One entry per account.
 const key = (userId: string) => `powr.setupFinished.${userId}`
 
 export function readSetupFinished(userId: string): boolean {

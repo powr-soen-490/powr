@@ -34,6 +34,9 @@ class RestaurantResponse(BaseModel):
     name: str
     # None until the restaurant enters its address
     address: AddressResponse | None
+    # Whether the POS (Toast for now) is connected, so the dashboard can tell example numbers
+    # from real ones; readable by every member, unlike the owner-only POS settings
+    pos_connected: bool
 
 
 class RegionResponse(BaseModel):

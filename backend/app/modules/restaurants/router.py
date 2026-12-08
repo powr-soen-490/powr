@@ -53,6 +53,7 @@ def _response(restaurant: service.Restaurant) -> RestaurantResponse:
             postal_code=address.postal_code,
             country=address.country,
         ),
+        pos_connected=restaurant.pos_connected,
     )
 
 

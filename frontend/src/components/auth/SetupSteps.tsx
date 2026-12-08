@@ -2,15 +2,10 @@
 // AI contribution: 50% or more AI-generated
 
 import { Check } from '@phosphor-icons/react'
+import { ACCOUNT_STEP, FLOW_STEPS, STEP_TEXT } from '../../lib/setupSteps'
 
 // The steps of setting up POWR, in order: signing up, then the setup flow (pages/setup).
-const STEPS = [
-  { title: 'Create your account', detail: 'About 1 minute' },
-  { title: 'Tell us your name', detail: 'So POWR can greet you' },
-  { title: 'Connect Toast', detail: 'We import your past sales' },
-  { title: 'Add your address', detail: 'Find vendors that deliver to you' },
-  { title: 'Add a vendor', detail: 'Who you buy from' },
-]
+const STEPS = [ACCOUNT_STEP, ...FLOW_STEPS.map((step) => STEP_TEXT[step].panel)]
 
 export type StepState = 'done' | 'current' | 'skipped' | 'todo'
 
@@ -45,6 +40,8 @@ export function SetupSteps({ current, states = {}, hidden = [] }: {
           const state = stepState(step.number, current, states[step.number])
           return (
             <li key={step.title} className={`auth-step ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+              {/* The check and the number are pictures, so screen readers hear the state in words. */}
+              <span className="visually-hidden">{state === 'done' ? 'Done: ' : state === 'todo' ? 'To do: ' : ''}</span>
               <span className="auth-step-number" aria-hidden="true">
                 {state === 'done' ? <Check size={16} weight="bold" /> : i + 1}
               </span>

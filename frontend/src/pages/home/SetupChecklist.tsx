@@ -4,7 +4,8 @@
 import { motion } from 'motion/react'
 import { ArrowRight } from '@phosphor-icons/react'
 import { ToastConnectLink } from '../../components/ToastConnectLink'
-import type { SetupStep, SetupStepId } from './useSetupStatus'
+import type { SetupStepId } from '../../lib/setupSteps'
+import type { SetupStep } from './useSetupStatus'
 
 // A ring that fills as steps are done, with the count in the middle.
 function ProgressRing({ done, total }: { done: number; total: number }) {

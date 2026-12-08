@@ -35,6 +35,7 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
 })
 
 describe('App session restore', () => {
@@ -65,12 +66,12 @@ describe('App session restore', () => {
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
   })
 
-  function logInAsOwner() {
+  function logIn(user: typeof USER = USER) {
     // The welcome screen only plays when the user hasn't asked for less motion.
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
     vi.stubGlobal('fetch', vi.fn((url: string) =>
       Promise.resolve(url === '/api/auth/login'
-        ? new Response(JSON.stringify(USER), { status: 200 })
+        ? new Response(JSON.stringify(user), { status: 200 })
         : new Response(null, { status: 401 })),
     ))
     renderAt('/login')
@@ -83,18 +84,24 @@ describe('App session restore', () => {
 
   it('plays the welcome screen after logging in, then shows the dashboard', async () => {
     localStorage.setItem(`powr.setupFinished.${USER.user_id}`, '1')
-    await logInAsOwner()
+    await logIn()
 
     expect(await screen.findByRole('heading', { name: 'Welcome back, Test Bistro' })).toBeTruthy()
-    // The welcome screen lifts and the dashboard appears behind it.
+    // The dashboard loads behind the welcome screen, which then lifts.
     expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
-    localStorage.clear()
   })
 
   it('sends an owner who has not set up POWR to the setup flow after logging in', async () => {
-    await logInAsOwner()
+    await logIn()
 
     expect(await screen.findByRole('heading', { name: 'What should we call you?' }, { timeout: 4000 })).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('never sends a kitchen manager to the setup flow', async () => {
+    await logIn({ ...USER, role: 'kitchen_manager' })
+
+    expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'What should we call you?' })).toBeNull()
   })
 })

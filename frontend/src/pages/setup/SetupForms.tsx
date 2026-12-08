@@ -7,6 +7,7 @@ import { connectToast, PosError } from '../../api/pos'
 import { createVendor } from '../../api/vendors'
 import { FieldError, SubmitButton, TextField } from '../../components/auth/AuthLayout'
 import { saveFirstName } from '../../lib/profile'
+import { CredentialsForm } from '../toast-settings/ToastParts'
 
 // The setup flow's forms (see SetupFlow). Each one calls onDone once its step is done, and
 // onLater when the owner chooses to do it later.
@@ -76,14 +77,14 @@ export function NameStep({ userId, initial, onDone, onLater }: StepProps & { use
   )
 }
 
+// The Toast page's credentials form, with "Do this later" under it.
 export function ToastStep({ onDone, onLater }: StepProps) {
   const [clientId, setClientId] = useState('')
   const [secret, setSecret] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submit() {
     if (!clientId.trim() || !secret) {
       setError('Enter both the client ID and the client secret, or do this later.')
       return
@@ -103,15 +104,19 @@ export function ToastStep({ onDone, onLater }: StepProps) {
   }
 
   return (
-    <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
-      <TextField id="setup-toast-id" label="Client ID" type="text" autoComplete="off" placeholder=""
-        value={clientId} error={null} onChange={setClientId} />
-      <TextField id="setup-toast-secret" label="Client secret" type="password" autoComplete="new-password"
-        placeholder="" value={secret} error={null} hint="For your safety, we never show the saved secret again."
-        onChange={setSecret} />
-      <FieldError id="setup-toast-error" message={error} />
-      <Actions pending={pending} label="Connect Toast" pendingLabel="Checking with Toast…" onLater={onLater} />
-    </form>
+    <CredentialsForm
+      clientId={clientId}
+      onClientId={setClientId}
+      clientSecret={secret}
+      onClientSecret={setSecret}
+      connected={false}
+      busy={pending}
+      disabled={pending}
+      onSubmit={() => void submit()}
+      beforeSubmit={<FieldError id="setup-toast-error" message={error} />}
+    >
+      <button type="button" className="link-button setup-later" onClick={onLater}>Do this later</button>
+    </CredentialsForm>
   )
 }
 

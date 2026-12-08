@@ -37,7 +37,7 @@ const boca: Address = {
   postal_code: '33431',
   country: 'US',
 }
-const restaurant = (address: Address | null): Restaurant => ({ id: 'r-1', name: 'Mykonos Grill', address })
+const restaurant = (address: Address | null): Restaurant => ({ id: 'r-1', name: 'Mykonos Grill', address, pos_connected: false })
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

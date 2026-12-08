@@ -26,7 +26,7 @@ function server({ toast = false, address = false, vendors = false } = {}) {
       return Promise.resolve(toast ? Response.json({ location_id: 'l1', location_name: 'Main' }) : new Response(null, { status: 404 }))
     }
     if (url.endsWith('/api/restaurant')) {
-      return Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: address ? ADDRESS : null }))
+      return Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: address ? ADDRESS : null, pos_connected: toast }))
     }
     if (url.endsWith('/api/restaurant/countries')) {
       return Promise.resolve(Response.json([{ code: 'US', name: 'United States', region_label: 'State', postal_label: 'ZIP code', regions: [{ code: 'FL', name: 'Florida' }] }]))
@@ -119,7 +119,7 @@ describe('SetupFlow', () => {
 
   it('asks for a delivery day before adding a vendor', async () => {
     server()
-    renderFlow({ step: 'vendor' })
+    renderFlow({ step: 'vendors' })
 
     fireEvent.change(await screen.findByLabelText('Vendor name'), { target: { value: 'Costco' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add vendor' }))
@@ -148,9 +148,33 @@ describe('SetupFlow', () => {
 
   it('opens at the step Home asks for', async () => {
     server()
-    renderFlow({ step: 'vendor' })
+    renderFlow({ step: 'vendors' })
 
     expect(await screen.findByRole('heading', { name: 'Add a vendor' })).toBeTruthy()
+  })
+
+  it('opened at a later step, says what is still left at the end', async () => {
+    server()
+    renderFlow({ step: 'vendors' })
+
+    fireEvent.change(await screen.findByLabelText('Vendor name'), { target: { value: 'Costco' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add vendor' }))
+
+    // The name, Toast and the address were never done, so POWR isn't "ready" yet.
+    expect(await screen.findByRole('heading', { name: 'You’re set for now' })).toBeTruthy()
+  })
+
+  it('moves focus to each new question and tells screen readers which steps are done', async () => {
+    localStorage.setItem('powr.firstName.user-1', 'Maria')
+    server()
+    renderFlow({ step: 'name' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    const heading = await screen.findByRole('heading', { name: 'Connect Toast' })
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+    expect(panelStep('Tell us your name').textContent).toContain('Done: ')
+    expect(panelStep('Add your address').textContent).toContain('To do: ')
   })
 
   it('goes straight to the dashboard when everything is set up', async () => {

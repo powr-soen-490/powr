@@ -159,6 +159,15 @@ export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
       }}
     >
       {pageError && <div className="address-wide"><Alert title="Something went wrong.">{pageError}</Alert></div>}
+      {/* First: the state list, the postal code's label and its example all depend on it. */}
+      <Select
+        className="address-country"
+        label="Country"
+        value={form.country}
+        options={countries.map((c) => ({ value: c.code, label: c.name }))}
+        onChange={(value) => update('country', value)}
+        error={errors.country}
+      />
       <TextField
         className="address-street"
         label="Street address"
@@ -195,13 +204,6 @@ export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
         value={form.postal_code}
         onChange={(value) => update('postal_code', value)}
         error={errors.postal_code}
-      />
-      <Select
-        label="Country"
-        value={form.country}
-        options={countries.map((c) => ({ value: c.code, label: c.name }))}
-        onChange={(value) => update('country', value)}
-        error={errors.country}
       />
       <div className="address-actions">
         <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>

@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.database import get_db
-from app.modules.restaurants import service
+from app.modules.pos import service as pos_service
+from app.modules.restaurants import repository, service
 from app.modules.restaurants.service import Address, InvalidAddressError
 
 OWNER = CurrentUser(uuid4(), "john@example.com", uuid4(), "Mykonos Grill", "owner")
@@ -124,6 +125,7 @@ def test_get_without_an_address(client: TestClient, monkeypatch: pytest.MonkeyPa
         "id": str(OWNER.restaurant_id),
         "name": "Mykonos Grill",
         "address": None,
+        "pos_connected": False,
     }
 
 
@@ -182,3 +184,26 @@ def test_countries_list_their_regions(client: TestClient) -> None:
     assert len(countries["US"]["regions"]) == 51  # 50 states and DC
     assert len(countries["CA"]["regions"]) == 13
     assert countries["CA"]["postal_label"] == "Postal code"
+
+
+def test_get_restaurant_says_whether_the_pos_is_connected(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Every member reads it here, so the dashboard can tell example numbers from real ones
+    row = {"id": OWNER.restaurant_id, "name": "Mykonos Grill", "country": None}
+    monkeypatch.setattr(repository, "get_restaurant", lambda *_a: row)
+    monkeypatch.setattr(pos_service, "get_toast_connection", lambda *_a: None)
+    assert service.get_restaurant(None, OWNER.restaurant_id).pos_connected is False  # type: ignore[arg-type]
+
+    connection = {"location_id": "loc-1", "location_name": "Mykonos Grill"}
+    monkeypatch.setattr(pos_service, "get_toast_connection", lambda *_a: connection)
+    assert service.get_restaurant(None, OWNER.restaurant_id).pos_connected is True  # type: ignore[arg-type]
+
+
+def test_pos_storage_errors_are_restaurant_storage_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_args: object) -> None:
+        raise pos_service.ConnectionStorageError
+
+    row = {"id": OWNER.restaurant_id, "name": "Mykonos Grill", "country": None}
+    monkeypatch.setattr(repository, "get_restaurant", lambda *_a: row)
+    monkeypatch.setattr(pos_service, "get_toast_connection", fail)
+    with pytest.raises(service.RestaurantStorageError):
+        service.get_restaurant(None, OWNER.restaurant_id)  # type: ignore[arg-type]

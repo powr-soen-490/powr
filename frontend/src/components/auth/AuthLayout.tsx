@@ -21,7 +21,8 @@ export function AlertIcon() {
 export function FieldError({ id, message }: { id: string; message: string | null }) {
   if (!message) return null
   return (
-    <p id={id} className="field-error">
+    // role="alert" so a screen reader hears the error as soon as it shows.
+    <p id={id} className="field-error" role="alert">
       <AlertIcon />
       {message}
     </p>
@@ -188,7 +189,8 @@ function AuthLayout({
 
         <section className="auth-card" aria-labelledby="auth-heading">
           {backLink && <div className="auth-back">{backLink}</div>}
-          <h1 id="auth-heading" className="auth-heading">{title}</h1>
+          {/* Focusable from code (not by Tab), so a flow can move focus to its new question. */}
+          <h1 id="auth-heading" className="auth-heading" tabIndex={-1}>{title}</h1>
           <p className="auth-subheading">{subtitle}</p>
           {children}
         </section>

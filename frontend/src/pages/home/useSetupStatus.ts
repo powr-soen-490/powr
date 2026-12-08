@@ -2,9 +2,9 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
-import { getToastConnection } from '../../api/pos'
 import { getRestaurant } from '../../api/restaurant'
 import { listVendors } from '../../api/vendors'
+import { STEP_TEXT, type SetupStepId } from '../../lib/setupSteps'
 import { describeGap, type MenuGap } from './useMenuGap'
 
 // For each setup check: undefined while loading, null when the user can't see it (not allowed,
@@ -17,8 +17,10 @@ export type SetupStatus = {
   vendorCount: Check<number>
 }
 
-// Reads what a new restaurant still has to set up. Only the owner connects Toast and enters the
-// address, so a kitchen manager's checklist leaves those out.
+// Reads what a new restaurant still has to set up, in one request for the restaurant's details
+// (which every member can read). Only the owner connects Toast and enters the address, so
+// useSetup leaves those steps out of a kitchen manager's checklist; Home still needs to know
+// whether Toast is connected for everyone, to tell example numbers from real ones.
 export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vendorsEnabled: boolean }): SetupStatus {
   const [toastConnected, setToastConnected] = useState<Check<boolean>>(undefined)
   const [addressAdded, setAddressAdded] = useState<Check<boolean>>(undefined)
@@ -30,12 +32,18 @@ export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vend
       ok: (value: T) => { if (!cancelled) set(value) },
       fail: () => { if (!cancelled) set(null) },
     })
-    if (owner) {
-      const toast = settle(setToastConnected)
-      getToastConnection().then((connection) => toast.ok(connection !== null), toast.fail)
-      const address = settle(setAddressAdded)
-      getRestaurant().then((restaurant) => address.ok(restaurant.address !== null), address.fail)
-    }
+    const toast = settle(setToastConnected)
+    const address = settle(setAddressAdded)
+    getRestaurant().then(
+      (restaurant) => {
+        toast.ok(restaurant.pos_connected === true)
+        address.ok(restaurant.address !== null)
+      },
+      () => {
+        toast.fail()
+        address.fail()
+      },
+    )
     if (vendorsEnabled) {
       const vendors = settle(setVendorCount)
       listVendors().then((list) => vendors.ok(list.length), vendors.fail)
@@ -46,13 +54,11 @@ export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vend
   }, [owner, vendorsEnabled])
 
   return {
-    toastConnected: owner ? toastConnected : null,
+    toastConnected,
     addressAdded: owner ? addressAdded : null,
     vendorCount: vendorsEnabled ? vendorCount : null,
   }
 }
-
-export type SetupStepId = 'toast' | 'address' | 'menu' | 'vendors' | 'name'
 
 export type SetupStep = {
   id: SetupStepId
@@ -70,14 +76,14 @@ export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined
   const steps: (SetupStep | null)[] = [
     toastConnected == null ? null : {
       id: 'toast',
-      title: 'Connect Toast',
+      title: STEP_TEXT.toast.reminder,
       detail: toastConnected ? 'Your sales come in from Toast' : 'POWR reads your sales from Toast to forecast what you use',
       done: toastConnected,
       action: 'Connect Toast',
     },
     addressAdded == null ? null : {
       id: 'address',
-      title: 'Add your delivery address',
+      title: STEP_TEXT.address.reminder,
       detail: addressAdded ? 'Vendors know where to deliver' : 'The marketplace shows the vendors that deliver to you',
       done: addressAdded,
       action: 'Add address',
@@ -85,7 +91,7 @@ export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined
     menu == null ? null : menuStep(menu),
     vendorCount == null ? null : {
       id: 'vendors',
-      title: 'Add your vendors',
+      title: STEP_TEXT.vendors.reminder,
       detail: vendorCount > 0
         ? `${vendorCount} ${vendorCount === 1 ? 'vendor' : 'vendors'} added`
         : 'Who you buy from, so POWR can suggest orders',
@@ -94,7 +100,7 @@ export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined
     },
     name == null ? null : {
       id: 'name',
-      title: 'Add your first name',
+      title: STEP_TEXT.name.reminder,
       detail: name ? 'POWR greets you by name' : 'So POWR can greet you',
       done: name,
       action: 'Add name',

@@ -9,6 +9,8 @@
 .setup-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-12); margin-top: var(--space-8); }
 .setup-later { align-self: center; padding: var(--space-4) var(--space-8); border-radius: var(--radius-6); color: var(--color-text-muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .setup-later:hover:not(:disabled) { color: var(--color-forest); }
+/* The Toast step uses the Toast page's form, so "Do this later" sits under its button. */
+.setup-step-body .toast-fields .setup-later { display: block; margin: var(--space-12) auto 0; }
 .setup-later:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* Delivery days: seven toggles */
@@ -24,8 +26,9 @@
 .setup-already { display: flex; flex-direction: column; gap: var(--space-16); }
 .setup-already-note { display: flex; align-items: center; gap: var(--space-12); margin: 0; padding: var(--space-16); border-radius: var(--radius-12); background: var(--color-success-bg); color: var(--color-success); font-weight: 600; }
 
-/* The address form is built for Settings: two columns here, the street across both. */
+/* The address form is built for Settings: two columns here, the country and street across both. */
 .setup-step-body .address-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.setup-step-body .address-form .address-country,
 .setup-step-body .address-form .address-street,
 .setup-step-body .address-form .address-wide,
 .setup-step-body .address-form .address-actions { grid-column: 1 / -1; }

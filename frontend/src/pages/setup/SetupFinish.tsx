@@ -5,14 +5,7 @@ import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { ForkKnife } from '@phosphor-icons/react'
 import { DrawnCheck } from '../../components/DrawnCheck'
-import type { FlowStep } from './SetupFlow'
-
-const LABELS: Record<FlowStep, { done: string; later: string }> = {
-  name: { done: 'Your name is in', later: 'Your name' },
-  toast: { done: 'Toast is connected', later: 'Connect Toast' },
-  address: { done: 'Your delivery address is saved', later: 'Your delivery address' },
-  vendor: { done: 'Your first vendor is added', later: 'Your first vendor' },
-}
+import { STEP_TEXT, type FlowStep } from '../../lib/setupSteps'
 
 // The end of the setup flow: each step ticked off with a drawn check, or marked for later, then
 // what comes next (mapping the menu, which is too long for a form) and the way to the dashboard.
@@ -36,7 +29,7 @@ export function SetupFinish({ steps, onFinish }: {
           >
             {step.done ? <DrawnCheck size={26} /> : <span className="setup-summary-later" aria-hidden="true" />}
             <span>
-              <strong>{step.done ? LABELS[step.id].done : LABELS[step.id].later}</strong>
+              <strong>{step.done ? STEP_TEXT[step.id].summary.done : STEP_TEXT[step.id].summary.later}</strong>
               {!step.done && <span>Later, from Home</span>}
             </span>
           </motion.li>

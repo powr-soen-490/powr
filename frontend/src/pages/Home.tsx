@@ -17,7 +17,7 @@ import { visibleTasks } from './home/tasks'
 import { TopDishes } from './home/TopDishes'
 import { UpcomingDeliveries } from './home/UpcomingDeliveries'
 import { useSetup } from './home/useSetup'
-import type { FlowStep } from './setup/SetupFlow'
+import type { FlowStep } from '../lib/setupSteps'
 import './Home.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
@@ -45,9 +45,10 @@ export function Home({
   const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
   const tasks = useMemo(() => visibleTasks(enabledPages), [enabledPages])
   const setup = useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup })
-  const { toastConnected } = setup
   // Until Toast is connected there are no sales behind the numbers, so Home shows them as a
-  // blurred example. While that is being checked, only the greeting and the checklist show.
+  // blurred example; also when it can't be told (offline), so they are never taken as real.
+  // While that is being checked, only the greeting and the checklist show.
+  const toastConnected = setup.toastConnected === undefined ? undefined : setup.toastConnected === true
   const preview = toastConnected === false
 
   return (
@@ -57,7 +58,7 @@ export function Home({
       {setup.steps && <SetupChecklist steps={setup.steps} onStep={setup.onStep} onContinue={setup.onContinue} />}
 
       {preview && (
-        <HomePreview>
+        <HomePreview canConnect={setup.owner}>
           <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
         </HomePreview>
       )}

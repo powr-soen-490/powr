@@ -2,6 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Home } from './Home'
 
@@ -13,23 +14,35 @@ const OWNER = {
   role: 'owner',
 }
 
-describe('Home page feature flags', () => {
-  afterEach(cleanup)
+// A restaurant whose Toast is connected, so Home shows its numbers rather than the example.
+async function renderHome(ui: ReactElement) {
+  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => String(input).endsWith('/api/restaurant')
+    ? Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: true }))
+    : Promise.resolve(new Response(null, { status: 404 }))))
+  render(ui)
+  await screen.findByRole('heading', { name: 'How POWR is doing' })
+}
 
-  it('hides tasks and the next-orders card when their pages are disabled', () => {
+describe('Home page feature flags', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('hides tasks and the next-orders card when their pages are disabled', async () => {
     const onNavigate = vi.fn()
 
-    render(<Home onNavigate={onNavigate} enabledPages={new Set(['home'])} />)
+    await renderHome(<Home onNavigate={onNavigate} enabledPages={new Set(['home'])} />)
 
     expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull()
     expect(screen.queryByRole('heading', { name: "This week's orders" })).toBeNull()
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
-  it('shows and routes only tasks whose target pages are enabled', () => {
+  it('shows and routes only tasks whose target pages are enabled', async () => {
     const onNavigate = vi.fn()
 
-    render(<Home onNavigate={onNavigate} enabledPages={new Set(['orders'])} />)
+    await renderHome(<Home onNavigate={onNavigate} enabledPages={new Set(['orders'])} />)
 
     expect(screen.getByText('2 orders to approve')).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Needs attention, most urgent first' })).toBeTruthy()
@@ -48,26 +61,26 @@ describe('Home page feature flags', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('orders')
   })
 
-  it('hides all task and order shortcuts when no target page is enabled', () => {
+  it('hides all task and order shortcuts when no target page is enabled', async () => {
     const onNavigate = vi.fn()
 
-    render(<Home onNavigate={onNavigate} enabledPages={new Set()} />)
+    await renderHome(<Home onNavigate={onNavigate} enabledPages={new Set()} />)
 
     expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull()
     expect(screen.queryByRole('heading', { name: "This week's orders" })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'How POWR is doing' })).not.toBeNull()
   })
 
-  it("totals this week's orders and says how many wait for approval", () => {
-    render(<Home onNavigate={vi.fn()} enabledPages={new Set(['orders'])} />)
+  it("totals this week's orders and says how many wait for approval", async () => {
+    await renderHome(<Home onNavigate={vi.fn()} enabledPages={new Set(['orders'])} />)
 
     expect(screen.getByText('3 suppliers · 1 approved, 2 waiting')).toBeTruthy()
     expect(screen.getAllByText('Waiting')).toHaveLength(2)
     expect(screen.getByText('$839')).toBeTruthy()
   })
 
-  it('shows the eggs forecast for 14 days, or 7', () => {
-    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+  it('shows the eggs forecast for 14 days, or 7', async () => {
+    await renderHome(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
 
     const chart = screen.getByRole('img', { name: /^Eggs needed each day for the next 14 days/ })
     expect(chart.children).toHaveLength(14)
@@ -77,17 +90,17 @@ describe('Home page feature flags', () => {
     expect(screen.getByRole('img', { name: /next 7 days/ }).children).toHaveLength(7)
   })
 
-  it('says which period the numbers compare', () => {
-    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+  it('says which period the numbers compare', async () => {
+    await renderHome(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
 
     expect(screen.getByText('Last 30 days vs previous 30')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Week' }))
     expect(screen.getByText('Last 7 days vs previous 7')).toBeTruthy()
   })
 
-  it('sorts over-ordered ingredients by money lost and opens Vendors', () => {
+  it('sorts over-ordered ingredients by money lost and opens Vendors', async () => {
     const onNavigate = vi.fn()
-    render(<Home onNavigate={onNavigate} enabledPages={new Set(['inventory'])} />)
+    await renderHome(<Home onNavigate={onNavigate} enabledPages={new Set(['inventory'])} />)
 
     const rows = screen.getAllByRole('button', { name: /over-ordered/ })
     expect(rows.map((row) => row.getAttribute('aria-label')?.split(':')[0])).toEqual([
@@ -97,16 +110,16 @@ describe('Home page feature flags', () => {
     expect(onNavigate).toHaveBeenCalledWith('inventory')
   })
 
-  it('does not make over-ordered rows clickable when Vendors is off', () => {
-    render(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
+  it('does not make over-ordered rows clickable when Vendors is off', async () => {
+    await renderHome(<Home onNavigate={vi.fn()} enabledPages={new Set()} />)
 
     expect(screen.queryAllByRole('button', { name: /over-ordered/ })).toHaveLength(0)
     expect(screen.getByText('Most over-ordered')).toBeTruthy()
   })
 
-  it('lists the top dishes and opens Menu Mapping from one', () => {
+  it('lists the top dishes and opens Menu Mapping from one', async () => {
     const onNavigate = vi.fn()
-    render(<Home onNavigate={onNavigate} enabledPages={new Set(['menu'])} />)
+    await renderHome(<Home onNavigate={onNavigate} enabledPages={new Set(['menu'])} />)
 
     const dishes = screen.getAllByRole('button', { name: /sold,/ })
     expect(dishes[0].getAttribute('aria-label')).toBe(
@@ -116,9 +129,9 @@ describe('Home page feature flags', () => {
     expect(onNavigate).toHaveBeenCalledWith('menu')
   })
 
-  it('greets the user by first name with the restaurant name', () => {
+  it('greets the user by first name with the restaurant name', async () => {
     localStorage.setItem('powr.firstName.user-1', 'Marco')
-    render(<Home user={OWNER} onNavigate={vi.fn()} enabledPages={new Set(['settings'])} />)
+    await renderHome(<Home user={OWNER} onNavigate={vi.fn()} enabledPages={new Set(['settings'])} />)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening), Marco$/)
     expect(screen.getByText(/^Mykonos Grill · /)).toBeTruthy()
@@ -128,7 +141,7 @@ describe('Home page feature flags', () => {
 
   it('asks for a first name in the setup checklist when none is saved', async () => {
     const onNavigate = vi.fn()
-    render(<Home user={OWNER} onNavigate={onNavigate} enabledPages={new Set(['settings'])} />)
+    await renderHome(<Home user={OWNER} onNavigate={onNavigate} enabledPages={new Set(['settings'])} />)
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening)$/)
     fireEvent.click(await screen.findByRole('button', { name: 'Add your first name' }))
@@ -143,12 +156,18 @@ describe('Home menu mapping step', () => {
   })
 
   function menu(items: ReturnType<typeof item>[], revenueShare: string | null) {
-    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => String(input).endsWith('/api/menu-items')
-      ? Promise.resolve(Response.json({
-        coverage: { items_total: items.length, items_mapped: 0, item_share: null, revenue_total: '0', revenue_mapped: '0', revenue_share: revenueShare },
-        items,
-      }))
-      : Promise.resolve(new Response(null, { status: 404 }))))
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/restaurant')) {
+        return Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: true }))
+      }
+      return url.endsWith('/api/menu-items')
+        ? Promise.resolve(Response.json({
+          coverage: { items_total: items.length, items_mapped: 0, item_share: null, revenue_total: '0', revenue_mapped: '0', revenue_share: revenueShare },
+          items,
+        }))
+        : Promise.resolve(new Response(null, { status: 404 }))
+    }))
   }
 
   afterEach(() => {
@@ -193,6 +212,7 @@ describe('Home setup checklist', () => {
           id: 'restaurant-1',
           name: 'Mykonos Grill',
           address: address ? { address_line1: '1 Main St', address_line2: null, city: 'Boca Raton', region: 'FL', postal_code: '33431', country: 'US' } : null,
+          pos_connected: toast,
         }))
       }
       if (url.endsWith('/api/vendors')) return Promise.resolve(Response.json(vendors ? [VENDOR] : []))
@@ -255,10 +275,22 @@ describe('Home setup checklist', () => {
     fireEvent.click(card.getByRole('button', { name: 'Connect Toast' }))
     expect(onContinueSetup).toHaveBeenLastCalledWith('toast')
     fireEvent.click(card.getByRole('button', { name: 'Add your vendors' }))
-    expect(onContinueSetup).toHaveBeenLastCalledWith('vendor')
+    expect(onContinueSetup).toHaveBeenLastCalledWith('vendors')
     // Mapping the menu isn't in the flow: it opens Menu Mapping.
     fireEvent.click(card.getByRole('button', { name: 'Map your menu' }))
     expect(onNavigate).toHaveBeenLastCalledWith('menu')
+  })
+
+  it('offers "Continue setup" only while a step of the flow is left', async () => {
+    // Everything but the menu, which is mapped on its own page, not in the flow.
+    localStorage.setItem('powr.firstName.user-1', 'Marco')
+    server({ toast: true, address: true, vendors: true })
+    render(<Home user={OWNER} onNavigate={vi.fn()} enabledPages={ALL_PAGES} onOpenAddress={vi.fn()} onContinueSetup={vi.fn()} />)
+
+    const card = within(await screen.findByRole('region', { name: 'Finish setting up POWR' }))
+    expect(card.getByRole('button', { name: 'Map your menu' })).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Continue setup' })).toBeNull()
+    localStorage.clear()
   })
 
   it('counts what is done and lists only what is left', async () => {

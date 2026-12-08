@@ -8,13 +8,14 @@ postal codes are upper case with one space (h3a0g4 -> H3A 0G4).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modules.pos import service as pos_service
 from app.modules.restaurants import repository
 from app.modules.restaurants.regions import COUNTRIES
 
@@ -58,6 +59,10 @@ class Restaurant:
     id: UUID
     name: str
     address: Address | None  # None until the restaurant enters it
+    # Whether the restaurant's POS (Toast for now) is connected. Every member can read it, so
+    # the dashboard knows whether its numbers come from real sales (the POS settings are
+    # owner only).
+    pos_connected: bool = False
 
 
 def normalize_postal_code(country: str, raw: str) -> str:
@@ -115,7 +120,15 @@ def get_restaurant(db: Session, restaurant_id: UUID) -> Restaurant:
         raise RestaurantStorageError from exc
     if row is None:
         raise RestaurantNotFoundError
-    return _restaurant(row)
+    return _with_pos(db, _restaurant(row))
+
+
+def _with_pos(db: Session, restaurant: Restaurant) -> Restaurant:
+    try:
+        connected = pos_service.get_toast_connection(db, restaurant.id) is not None
+    except pos_service.ConnectionStorageError as exc:
+        raise RestaurantStorageError from exc
+    return replace(restaurant, pos_connected=connected)
 
 
 def update_address(db: Session, restaurant_id: UUID, address: Address) -> Restaurant:
@@ -140,4 +153,4 @@ def update_address(db: Session, restaurant_id: UUID, address: Address) -> Restau
     except SQLAlchemyError as exc:
         db.rollback()
         raise RestaurantStorageError from exc
-    return _restaurant(row)
+    return _with_pos(db, _restaurant(row))
