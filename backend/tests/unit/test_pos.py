@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core import encryption
-from app.core.auth import CurrentUser
+from app.core.auth import SignedInUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import create_session_token, revoke_session_token
@@ -59,7 +59,7 @@ def db(app: FastAPI, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Moc
     return session
 
 
-def session_token(settings: Settings, user: CurrentUser | None = None) -> str:
+def session_token(settings: Settings, user: SignedInUser | None = None) -> str:
     # Claiming owner in a signed token must never override a current database role.
     return create_session_token(
         str(user.user_id if user else uuid4()),
@@ -71,15 +71,15 @@ def session_token(settings: Settings, user: CurrentUser | None = None) -> str:
 
 def authenticate(
     client: TestClient, settings: Settings, db: Mock, role: str = "owner"
-) -> CurrentUser:
-    user = CurrentUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
+) -> SignedInUser:
+    user = SignedInUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
     db.execute.return_value.first.return_value = user
     client.cookies.set(settings.session_cookie_name, session_token(settings, user))
     return user
 
 
 @pytest.fixture
-def owner(client: TestClient, settings: Settings, db: Mock) -> CurrentUser:
+def owner(client: TestClient, settings: Settings, db: Mock) -> SignedInUser:
     return authenticate(client, settings, db)
 
 
@@ -182,7 +182,7 @@ def test_logged_out_cookie_cannot_be_replayed(
 
 
 def test_owner_gets_their_restaurants_login_without_secrets(
-    client: TestClient, owner: CurrentUser, db: Mock
+    client: TestClient, owner: SignedInUser, db: Mock
 ) -> None:
     row = login_summary()
     db.execute.return_value.mappings.return_value.first.return_value = row
@@ -204,7 +204,7 @@ def test_owner_gets_their_restaurants_login_without_secrets(
 
 @pytest.mark.parametrize("empty", [False, True])
 def test_owner_lists_their_restaurants_logins_or_an_empty_list(
-    client: TestClient, owner: CurrentUser, db: Mock, empty: bool
+    client: TestClient, owner: SignedInUser, db: Mock, empty: bool
 ) -> None:
     row = login_summary()
     db.execute.return_value.mappings.return_value.all.return_value = [] if empty else [row]
@@ -231,7 +231,7 @@ def test_owner_lists_their_restaurants_logins_or_an_empty_list(
 
 
 def test_a_restaurant_without_a_connection_gets_404(
-    client: TestClient, owner: CurrentUser, db: Mock
+    client: TestClient, owner: SignedInUser, db: Mock
 ) -> None:
     response = client.get(ENDPOINT, params={"pos_name": "TOAST"})
 
@@ -243,7 +243,7 @@ def test_a_restaurant_without_a_connection_gets_404(
 
 @pytest.mark.parametrize("method", ["POST", "PATCH", "DELETE"])
 def test_credentials_are_only_saved_by_connecting(
-    client: TestClient, owner: CurrentUser, db: Mock, method: str
+    client: TestClient, owner: SignedInUser, db: Mock, method: str
 ) -> None:
     response = client.request(method, ENDPOINT, params={"pos_name": "TOAST"}, json=PAYLOAD)
 
@@ -253,7 +253,7 @@ def test_credentials_are_only_saved_by_connecting(
 
 @pytest.mark.parametrize("params", [{}, {"pos_name": "UNKNOWN"}, {"pos_name": "toast"}])
 def test_single_provider_query_is_validated(
-    client: TestClient, owner: CurrentUser, db: Mock, params: dict[str, str]
+    client: TestClient, owner: SignedInUser, db: Mock, params: dict[str, str]
 ) -> None:
     assert client.get(ENDPOINT, params=params).status_code == 422
     db.commit.assert_not_called()
@@ -262,7 +262,7 @@ def test_single_provider_query_is_validated(
 
 @pytest.mark.parametrize("method, path", ENDPOINTS)
 def test_database_errors_return_safe_500_and_rollback(
-    client: TestClient, owner: CurrentUser, db: Mock, method: str, path: str
+    client: TestClient, owner: SignedInUser, db: Mock, method: str, path: str
 ) -> None:
     db.execute.side_effect = [
         db.execute.return_value,
