@@ -284,3 +284,37 @@ def test_missing_credentials_are_rejected_before_calling_toast(
 ) -> None:
     assert client.put(CONNECTION, json=body).status_code == 422
     assert toast.requests == []
+
+
+LONGEST_CLIENT_ID = "i" * 255
+LONGEST_SECRET = "s" * 1024
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"client_id": LONGEST_CLIENT_ID + "i", "client_secret": SECRET},
+        {"client_id": "my-client", "client_secret": LONGEST_SECRET + "s"},
+    ],
+)
+def test_overlong_credentials_are_rejected_before_calling_toast(
+    client: TestClient, owner: FakeDatabase, toast: FakeToast, body: dict[str, str]
+) -> None:
+    response = client.put(CONNECTION, json=body)
+
+    assert response.status_code == 422
+    # The error names the field, never the value that was sent.
+    assert body["client_id"] not in response.text
+    assert body["client_secret"] not in response.text
+    assert toast.requests == []
+    assert owner.pos_queries == []
+
+
+def test_credentials_at_the_maximum_length_are_accepted(
+    client: TestClient, owner: FakeDatabase, toast: FakeToast
+) -> None:
+    body = {"client_id": LONGEST_CLIENT_ID, "client_secret": LONGEST_SECRET}
+
+    assert client.put(CONNECTION, json=body).status_code == 200
+    [connection] = owner.queries("INSERT INTO pos_connections")
+    assert connection["client_id"] == LONGEST_CLIENT_ID
