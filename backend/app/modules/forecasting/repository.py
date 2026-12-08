@@ -5,7 +5,7 @@
 import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
@@ -26,6 +26,25 @@ class DailyDishSales:
     business_date: date
     quantity: Decimal
     price: Decimal | None
+
+
+@dataclass(frozen=True)
+class SavedForecast:
+    item_id: str
+    item_name: str
+    business_date: date
+    p10: Decimal
+    p50: Decimal
+    p90: Decimal
+    low_confidence: bool
+
+
+@dataclass(frozen=True)
+class SavedRun:
+    run_id: UUID
+    finished_at: datetime
+    training_end: date
+    forecasts: list[SavedForecast]
 
 
 class DishForecastValues(Protocol):
@@ -240,4 +259,55 @@ def fail_run(db: Session, *, restaurant_id: UUID, run_id: UUID, error: str) -> N
             "run_id": run_id,
             "restaurant_id": restaurant_id,
         },
+    )
+
+
+def get_schedule(db: Session, restaurant_id: UUID) -> tuple[str, int] | None:
+    row = db.execute(
+        text("""
+            SELECT frequency, start_day FROM forecast_schedules
+            WHERE restaurant_id = :restaurant_id
+        """),
+        {"restaurant_id": restaurant_id},
+    ).first()
+    return (row.frequency, row.start_day) if row is not None else None
+
+
+def save_schedule(db: Session, restaurant_id: UUID, frequency: str, start_day: int) -> None:
+    db.execute(
+        text("""
+            INSERT INTO forecast_schedules (restaurant_id, frequency, start_day)
+            VALUES (:restaurant_id, :frequency, :start_day)
+            ON CONFLICT (restaurant_id) DO UPDATE
+            SET frequency = EXCLUDED.frequency, start_day = EXCLUDED.start_day
+        """),
+        {"restaurant_id": restaurant_id, "frequency": frequency, "start_day": start_day},
+    )
+
+
+def latest_run(db: Session, restaurant_id: UUID) -> SavedRun | None:
+    run = db.execute(
+        text("""
+            SELECT id, finished_at, training_end FROM forecast_runs
+            WHERE restaurant_id = :restaurant_id AND status = 'done'
+            ORDER BY created_at DESC, id DESC LIMIT 1
+        """),
+        {"restaurant_id": restaurant_id},
+    ).first()
+    if run is None:
+        return None
+    rows = db.execute(
+        text("""
+            SELECT pos_item_id, item_name, business_date, p10, p50, p90, low_confidence
+            FROM dish_forecasts
+            WHERE restaurant_id = :restaurant_id AND forecast_run_id = :run_id
+            ORDER BY item_name, pos_item_id, business_date
+        """),
+        {"restaurant_id": restaurant_id, "run_id": run.id},
+    )
+    return SavedRun(
+        run_id=run.id,
+        finished_at=run.finished_at,
+        training_end=run.training_end,
+        forecasts=[SavedForecast(*row) for row in rows],
     )
