@@ -1,0 +1,77 @@
+# Source-File AI Declaration
+# AI contribution: 50% or more AI-generated
+name: staging-performance
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: First day in the 30-day Toast test window (YYYY-MM-DD)
+        required: true
+        type: string
+      end_date:
+        description: Last day in the 30-day Toast test window (YYYY-MM-DD)
+        required: true
+        type: string
+      confirm_test_restaurant:
+        description: Confirm this is a dedicated synthetic-data staging restaurant with Toast connected
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    if: inputs.confirm_test_restaurant
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_APP_URL }}
+    env:
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+      STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
+      PERF_IMPORT_ENABLED: "yes"
+      PERF_IMPORT_START_DATE: ${{ inputs.start_date }}
+      PERF_IMPORT_END_DATE: ${{ inputs.end_date }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Wake staging and capture deployed commit
+        run: |
+          test -n "$STAGING_API_URL" || { echo "Missing staging environment variable STAGING_API_URL." >&2; exit 1; }
+          started_ms=$(date +%s%3N)
+          body=$(curl --fail --silent --show-error --retry 20 --retry-delay 10 --retry-all-errors "$STAGING_API_URL/health")
+          finished_ms=$(date +%s%3N)
+          echo "$body" | jq -e '.status == "ok" and .database == "ok"'
+          echo "STAGING_COMMIT=$(echo "$body" | jq -r .commit)" >> "$GITHUB_ENV"
+          echo "STAGING_WARMUP_MS=$((finished_ms - started_ms))" >> "$GITHUB_ENV"
+
+      - name: Install Playwright dependencies
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Measure staging performance
+        working-directory: e2e
+        env:
+          STAGING_PERF_EMAIL: ${{ secrets.STAGING_PERF_EMAIL }}
+          STAGING_PERF_PASSWORD: ${{ secrets.STAGING_PERF_PASSWORD }}
+        run: npx playwright test --config=playwright.performance.config.ts
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-performance-results
+          path: e2e/test-results/performance-results.jsonl
+          if-no-files-found: warn
+          retention-days: 30
