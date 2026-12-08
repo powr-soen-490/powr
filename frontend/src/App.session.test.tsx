@@ -1,6 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -35,6 +35,72 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('Password recovery', () => {
+  const CONFIRMATION = "If an account exists for that email, we'll send you a password reset link."
+  const VALID_PASSWORD = 'New!Password123'
+
+  it('opens the request form from login and displays generic confirmation', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/login')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'chef@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+
+    expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/forgot-password', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ email: 'chef@example.com' }),
+    }))
+  })
+
+  it('validates the new password and returns an already-signed-in user to login', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(USER), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=token-from-email')
+
+    const password = await screen.findByLabelText('New password', { exact: true })
+    const confirmation = screen.getByLabelText('Confirm new password')
+    const submit = screen.getByRole('button', { name: 'Reset password' })
+    fireEvent.change(password, { target: { value: 'weak' } })
+    fireEvent.click(submit)
+    expect(screen.getByText('Use at least 8 characters.')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(password, { target: { value: VALID_PASSWORD } })
+    fireEvent.change(confirmation, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(await screen.findByText('Password updated. Log in with your new password.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/reset-password', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ token: 'token-from-email', password: VALID_PASSWORD }),
+    }))
+  })
+
+  it('offers a fresh link when the submitted link has expired', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=expired-token')
+
+    fireEvent.change(await screen.findByLabelText('New password', { exact: true }), {
+      target: { value: VALID_PASSWORD },
+    })
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: VALID_PASSWORD },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
+
+    expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Request a new link' }).getAttribute('href')).toBe('/forgot-password')
+  })
 })
 
 describe('App session restore', () => {
