@@ -44,8 +44,8 @@ backend/
       email/           send_email(to, template, data) and the email templates (templates/<name>/)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
                        (docs/integrations/vendor-marketplace.md)
-      forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still
-                       to be decided, see #194)
+      forecasting/     demand forecasting: per-dish XGBoost models, features, holiday effects,
+                       backtest and saved forecast runs (docs/development/forecasting.md)
   db/                  SQL schema scripts, applied in name order on every start (safe to repeat)
   dev_data/            recorded Toast week for TOAST_USE_RECORDED_DATA
   scripts/             Toast pull/recording scripts, mock menu builder
