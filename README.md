@@ -52,7 +52,7 @@ Running without Docker, the prerequisites and troubleshooting are in
 | Local setup (Docker or not), pgAdmin, troubleshooting | [docs/development/setup.md](docs/development/setup.md) |
 | Tests and code quality (backend, frontend, e2e) | [docs/development/testing.md](docs/development/testing.md) |
 | Mock POS data, the POS credential key, logging, feature flags | [docs/development/configuration.md](docs/development/configuration.md) |
-| Forecasting data and the baseline script (`ml/`) | [docs/development/forecasting.md](docs/development/forecasting.md) |
+| Demand forecasting: data, model, backtest, runs, demo script | [docs/development/forecasting.md](docs/development/forecasting.md) |
 | CI/CD workflows | [docs/development/ci.md](docs/development/ci.md) |
 | Branches, commits and pull requests | [docs/development/contributing.md](docs/development/contributing.md) |
 | Toast integration and the saved login | [docs/integrations/toast.md](docs/integrations/toast.md) |
@@ -60,6 +60,31 @@ Running without Docker, the prerequisites and troubleshooting are in
 | Staging deployment, rollback, release strategy | [docs/operations/deployment.md](docs/operations/deployment.md) |
 | Repository layout, architecture rules, AI declarations | [AGENTS.md](AGENTS.md) |
 | Everything else in `docs/` | [docs/README.md](docs/README.md) |
+
+## Demand forecasting
+
+powr forecasts how many of each dish will sell on each of the next 14 days, from the sales
+imported from the POS (never a hand-made file):
+
+- **Features:** day of week, month and season, US and Florida holidays, the dish's current
+  price, sales 1, 7, 14 and 28 days earlier, and the average of the previous 7 and 28 days.
+- **Model:** one XGBoost model per menu item, made of three quantile models that give a low
+  (P10), likely (P50) and high (P90) quantity. Days 2 to 14 are forecast one at a time, each
+  using the previous days' P50 as their recent sales.
+- **Holidays:** a dish sees each holiday too rarely to learn it, so the effect of each named
+  event (Thanksgiving, Christmas Eve, the week after Christmas, ...) is learned for the whole
+  restaurant from earlier years: total sales that day against the usual same weekday. Dish
+  forecasts on that day are multiplied by it.
+- **New dishes:** with under 8 weeks of sales, a dish gets the average of the same weekday over
+  the last 4 weeks instead, flagged low-confidence.
+- **Backtest:** at each of 12 weekly points in the past, the models are trained only on earlier
+  sales and their next 14 days are compared with what sold, against a seasonal-naive baseline
+  (repeat last week). The model must have a lower WAPE (weighted absolute percentage error).
+- **Runs:** each run saves its model version, settings, training window and backtest metrics in
+  `forecast_runs`, and its forecasts in `dish_forecasts`.
+
+The details, and a demo script that backtests, compares a forecast with actual sales day by day
+and saves a run, are in [docs/development/forecasting.md](docs/development/forecasting.md).
 
 ## Deployment
 
