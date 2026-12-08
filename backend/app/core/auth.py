@@ -43,6 +43,7 @@ class SignedInUser:
     restaurant_id: UUID | None
     restaurant_name: str | None
     role: str | None
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,8 @@ def get_signed_in_user(
     row = db.execute(
         text(
             """
-            SELECT u.id AS user_id, u.email, r.id AS restaurant_id, r.name AS restaurant_name,
+            SELECT u.id AS user_id, u.email, u.session_version,
+                   r.id AS restaurant_id, r.name AS restaurant_name,
                    rm.role
             FROM users u
             LEFT JOIN (
@@ -108,7 +110,8 @@ def get_signed_in_user(
         ),
         {"user_id": user_id, "restaurant_id": restaurant_id},
     ).first()
-    if row is None:
+    session_version = session_data.get("session_version", 0)
+    if row is None or session_version != row.session_version:
         raise _unauthenticated()
 
     return SignedInUser(
@@ -117,6 +120,7 @@ def get_signed_in_user(
         restaurant_id=row.restaurant_id,
         restaurant_name=row.restaurant_name,
         role=row.role,
+        session_version=row.session_version,
     )
 
 
