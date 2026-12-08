@@ -3,6 +3,7 @@
 """Authenticated encryption and POS persistence tests without external services."""
 
 import base64
+import logging
 import sqlite3
 from collections.abc import Iterator
 from datetime import datetime
@@ -336,3 +337,35 @@ def test_an_archived_restaurants_login_is_never_read(db: Session, restaurant: UU
     assert credential_service.get_login_summary(db, restaurant, "TOAST") is None
     assert credential_service.list_login_summaries(db, restaurant) == []
     assert connection_service.get_toast_connection(db, restaurant) is None
+
+
+def test_connect_logs_a_first_connect_and_a_reconnect_differently(
+    db: Session, restaurant: UUID, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=connection_service.__name__)
+
+    connect(db, restaurant)
+    connect(db, restaurant, client_id="updated", secret="latest")
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert messages[0].startswith("Toast connected (")
+    assert messages[1].startswith("Toast reconnected, replacing the previous login (")
+    assert all(str(restaurant) in message for message in messages)
+    for private in ("secret", "latest", "client", "updated"):
+        assert not any(private in message for message in messages)
+
+
+def test_disconnect_logs_when_nothing_was_connected(
+    db: Session, restaurant: UUID, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=connection_service.__name__)
+    connect(db, restaurant)
+    caplog.clear()
+
+    connection_service.disconnect_toast(db, restaurant_id=restaurant)
+    connection_service.disconnect_toast(db, restaurant_id=restaurant)
+
+    assert [record.getMessage() for record in caplog.records] == [
+        f"Toast disconnected (restaurant_id={restaurant})",
+        f"Toast disconnect: Toast was not connected (restaurant_id={restaurant})",
+    ]

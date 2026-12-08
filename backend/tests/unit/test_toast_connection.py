@@ -163,7 +163,9 @@ def test_connect_finds_the_guid_and_saves_it_with_the_encrypted_secret(
     assert connection["client_secret"].startswith(encryption.ENVELOPE_PREFIX)
     assert SECRET not in connection["client_secret"]
     assert connection["access_token"].startswith(encryption.ENVELOPE_PREFIX)
-    assert [sql for sql, _ in owner.pos_queries if not sql.startswith("INSERT")] == []
+    # Besides the INSERT, connecting only reads whether a connection existed, for the log.
+    [lookup] = [sql for sql, _ in owner.pos_queries if not sql.startswith("INSERT")]
+    assert lookup.startswith("SELECT location_id, location_name FROM pos_connections")
     owner.session.commit.assert_called_once()
     [login] = toast.requests_to(LOGIN_PATH)
     assert b"my-client" in login.content

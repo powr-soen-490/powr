@@ -83,7 +83,7 @@ def connect_toast(
         login,
         restaurant_id,
     )
-    credential_service.save_connection(
+    replaced = credential_service.save_connection(
         db,
         restaurant_id=restaurant_id,
         provider=TOAST,
@@ -93,7 +93,11 @@ def connect_toast(
         token=login.token,
     )
     logger.info(
-        "Toast connected (restaurant_id=%s, location_id=%s)", restaurant_id, location.location_id
+        "Toast reconnected, replacing the previous login (restaurant_id=%s, location_id=%s)"
+        if replaced
+        else "Toast connected (restaurant_id=%s, location_id=%s)",
+        restaurant_id,
+        location.location_id,
     )
     return location
 
@@ -101,11 +105,14 @@ def connect_toast(
 def disconnect_toast(db: Session, *, restaurant_id: UUID) -> None:
     """Remove the restaurant's Toast connection, its login and saved token included."""
     try:
-        repository.delete_connection(db, restaurant_id=restaurant_id, provider=TOAST)
+        deleted = repository.delete_connection(db, restaurant_id=restaurant_id, provider=TOAST)
         db.commit()
     except SQLAlchemyError as exc:
         raise credential_service.storage_error(db, exc) from exc
-    logger.info("Toast disconnected (restaurant_id=%s)", restaurant_id)
+    if deleted:
+        logger.info("Toast disconnected (restaurant_id=%s)", restaurant_id)
+    else:
+        logger.info("Toast disconnect: Toast was not connected (restaurant_id=%s)", restaurant_id)
 
 
 def _find_one_toast_location(

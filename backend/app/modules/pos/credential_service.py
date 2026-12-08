@@ -135,10 +135,12 @@ def save_connection(
     client_id: str,
     client_secret: str,
     token: ToastToken | None,
-) -> None:
+) -> bool:
     """Encrypt and save the login, its token and the POS location as the restaurant's
-    connection to the provider, replacing any earlier one."""
+    connection to the provider, replacing any earlier one. True when it replaced one."""
     try:
+        # Only for the log line; reads the location, never the saved login.
+        replaced = repository.get_connection_details(db, restaurant_id, provider) is not None
         repository.save_connection(
             db,
             restaurant_id=restaurant_id,
@@ -157,6 +159,7 @@ def save_connection(
         db.commit()
     except (SQLAlchemyError, SecretEncryptionError) as exc:
         raise storage_error(db, exc) from exc
+    return replaced
 
 
 def save_access_token(
