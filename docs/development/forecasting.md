@@ -151,8 +151,12 @@ which requires a paid worker plan and shares the backend's database configuratio
 
 `GET /api/forecast/latest` returns the current restaurant's latest completed run, its 14-day
 dish forecasts, holiday event names and confidence flags; it returns `null` before a successful
-run. The Forecast page displays the P50 line, P10–P90 band, holiday markers and per-day values
-for the selected POS item. The displayed training end date makes an older run identifiable.
+run. The Forecast page keeps the sample ingredient mockup and offers a "View dish forecasts"
+button for the real data. The dish view shows the top dishes, a searchable list, and a 7- or
+14-day view of the selected POS item. Its chart displays daily P50 bars and line, the P10–P90
+band, and holiday markers; a daily table shows the values. Totals are sums of the daily P50
+estimates, not quantiles of the total. The displayed training end date makes an older run
+identifiable.
 
 ## Demo script
 
