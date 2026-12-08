@@ -5,8 +5,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { CheckCircle } from '@phosphor-icons/react'
 import { connectToast, PosError } from '../../api/pos'
 import { createVendor } from '../../api/vendors'
+import { createRestaurant } from '../../api/restaurant'
+import { setCurrentRestaurant, type AuthUser } from '../../api/auth'
+import { Select } from '../../components/fields'
 import { FieldError, SubmitButton, TextField } from '../../components/auth/AuthLayout'
-import { saveFirstName } from '../../lib/profile'
 import { CredentialsForm } from '../toast-settings/ToastParts'
 
 // The setup flow's forms (see SetupFlow). Each one calls onDone once its step is done, and
@@ -42,40 +44,98 @@ export function AlreadyDone({ children, onDone }: { children: ReactNode; onDone:
   )
 }
 
-export function NameStep({ userId, initial, onDone, onLater }: StepProps & { userId: string; initial: string }) {
-  const [name, setName] = useState(initial)
+// The time zones of the US and Canada, west to east.
+const TIME_ZONES: { value: string; label: string }[] = [
+  { value: 'Pacific/Honolulu', label: 'Hawaii (Honolulu)' },
+  { value: 'America/Anchorage', label: 'Alaska (Anchorage)' },
+  { value: 'America/Vancouver', label: 'Pacific (Vancouver)' },
+  { value: 'America/Los_Angeles', label: 'Pacific (Los Angeles)' },
+  { value: 'America/Edmonton', label: 'Mountain (Edmonton)' },
+  { value: 'America/Denver', label: 'Mountain (Denver)' },
+  { value: 'America/Phoenix', label: 'Mountain, no daylight saving (Phoenix)' },
+  { value: 'America/Regina', label: 'Central, no daylight saving (Regina)' },
+  { value: 'America/Winnipeg', label: 'Central (Winnipeg)' },
+  { value: 'America/Chicago', label: 'Central (Chicago)' },
+  { value: 'America/Toronto', label: 'Eastern (Toronto, Montreal)' },
+  { value: 'America/New_York', label: 'Eastern (New York)' },
+  { value: 'America/Halifax', label: 'Atlantic (Halifax)' },
+  { value: 'America/St_Johns', label: 'Newfoundland (St. John’s)' },
+]
+
+const CURRENCIES = [
+  { value: 'CAD', label: 'Canadian dollar (CAD)' },
+  { value: 'USD', label: 'US dollar (USD)' },
+]
+
+// Older names some devices still report, for zones in the list.
+const SAME_ZONE: Record<string, string> = { 'America/Montreal': 'America/Toronto', 'US/Eastern': 'America/New_York' }
+
+// The device's time zone when it is one of the list, Toronto otherwise.
+function deviceTimeZone(): string {
+  let zone = 'America/Toronto'
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone
+  } catch {
+    // keep Toronto
+  }
+  zone = SAME_ZONE[zone] ?? zone
+  return TIME_ZONES.some((z) => z.value === zone) ? zone : 'America/Toronto'
+}
+
+// Adds the user's restaurant and makes it the one they work in; onCreated gets the user with it.
+// There is no "do this later": every other step, and the dashboard, need the restaurant.
+export function RestaurantStep({ onCreated }: { onCreated: (user: AuthUser) => void }) {
+  const [initialZone] = useState(deviceTimeZone)
+  const [name, setName] = useState('')
+  const [timeZone, setTimeZone] = useState(initialZone)
+  // Dollars of the country the time zone is in.
+  const [currency, setCurrency] = useState(CANADIAN_ZONES.has(initialZone) ? 'CAD' : 'USD')
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) {
-      setError('Enter your first name, or do this later.')
+      setError('Enter your restaurant’s name.')
       return
     }
-    saveFirstName(userId, name)
-    onDone()
+    setPending(true)
+    setError(null)
+    try {
+      const restaurant = await createRestaurant({ name: name.trim(), time_zone: timeZone, currency })
+      onCreated(await setCurrentRestaurant(restaurant.id))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
+      setPending(false)
+    }
   }
 
   return (
-    <form className="auth-form" onSubmit={submit} noValidate>
+    <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
       <TextField
-        id="setup-first-name"
-        label="First name"
+        id="setup-restaurant-name"
+        label="Restaurant name"
         type="text"
-        autoComplete="given-name"
-        placeholder="Your first name"
+        autoComplete="organization"
+        placeholder="e.g. Mykonos Grill"
         value={name}
         error={error}
-        hint="Only you see it, on your dashboard."
         onChange={(value) => {
           setName(value)
           setError(null)
         }}
       />
-      <Actions pending={false} label="Continue" pendingLabel="Saving…" onLater={onLater} />
+      <Select label="Time zone" value={timeZone} options={TIME_ZONES} onChange={setTimeZone} />
+      <Select label="Currency" value={currency} options={CURRENCIES} onChange={setCurrency} />
+      <SubmitButton pending={pending} label="Add restaurant" pendingLabel="Adding…" />
     </form>
   )
 }
+
+const CANADIAN_ZONES = new Set([
+  'America/Vancouver', 'America/Edmonton', 'America/Regina', 'America/Winnipeg', 'America/Toronto',
+  'America/Halifax', 'America/St_Johns',
+])
 
 // The Toast page's credentials form, with "Do this later" under it.
 export function ToastStep({ onDone, onLater }: StepProps) {
