@@ -104,6 +104,19 @@ describe('Forecast page', () => {
     expect(tableNames()).toHaveLength(4)
   })
 
+  it('charts the last 30 days as bars, then the forecast as a line inside its likely range', async () => {
+    await open()
+    const chart = screen.getByRole('img', { name: /used per day over the last 30 days, then the forecast for 7 days, busiest on Sunday/ })
+    expect(chart.querySelectorAll('rect.past')).toHaveLength(30)
+    expect(chart.querySelector('rect.past title')?.textContent).toBe('Nov 10: 1 kg used')
+    expect(chart.querySelectorAll('circle.fc-point')).toHaveLength(7)
+    expect(chart.querySelector('circle.busy title')?.textContent).toBe('Dec 13: 2 kg expected (1.2 kg to 2.8 kg)')
+    expect(screen.getByTestId('forecast-band').getAttribute('points')?.split(' ')).toHaveLength(14)
+    expect(within(chart).getByText('Next 7 days')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '14 days' }))
+    expect(screen.getByRole('img', { name: /forecast for 14 days/ }).querySelectorAll('circle.fc-point')).toHaveLength(14)
+  })
+
   it('shows an ingredient from the table in the detail card', async () => {
     await open()
     fireEvent.click(screen.getByRole('button', { name: 'Show the forecast for Pita' }))

@@ -63,6 +63,13 @@
 .fc-chart svg { display: block; width: 100%; height: auto; }
 .fc-bar { fill: var(--color-primary); }
 .fc-bar.busy { fill: var(--color-primary); }
+.fc-bar.past { fill: var(--color-border-strong); }
+.fc-boundary { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.fc-point { fill: var(--color-primary); }
+.fc-point.busy { fill: var(--color-warning); stroke: var(--color-surface); stroke-width: 2; }
+.fc-chart-key i.past { background: var(--color-border-strong); }
+.fc-chart-key i.line { height: 3px; border-radius: 2px; background: var(--color-primary); }
+.fc-chart-key i.band { background: var(--color-primary); opacity: .18; }
 .fc-value { fill: var(--color-text); font-size: 13px; font-weight: 700; }
 .fc-value.busy { fill: var(--color-warning); }
 .fc-day { fill: var(--color-text-muted); font-size: 13px; }

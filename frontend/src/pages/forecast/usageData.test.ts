@@ -2,7 +2,7 @@
 // AI contribution: 50% or more AI-generated
 
 import { describe, expect, it } from 'vitest'
-import { addDays, formatAmount, percentChange, summarize, trend } from './usageData'
+import { addDays, dailyHistory, formatAmount, percentChange, summarize, trend } from './usageData'
 import { OVERVIEW } from './usageFixture'
 
 const [feta, , , lamb] = OVERVIEW.ingredients
@@ -54,5 +54,15 @@ describe('summarize', () => {
     const short = { ...feta, forecast: feta.forecast.slice(0, 2) }
     expect(summarize(short, ends, 7).needed).toBe(2)
     expect(summarize(lamb, { ...ends, historyEnd: null }, 7).last).toBe(0)
+  })
+})
+
+describe('dailyHistory', () => {
+  it('gives the 30 days up to the last import, with zero on days without usage', () => {
+    const sparse = { ...feta, history: [{ business_date: '2026-12-08', quantity: '1500' }] }
+    const days = dailyHistory(sparse, '2026-12-09')
+    expect(days).toHaveLength(30)
+    expect([days[0].date, days[29].date]).toEqual(['2026-11-10', '2026-12-09'])
+    expect(days.slice(27).map((day) => day.value)).toEqual([0, 1.5, 0])
   })
 })

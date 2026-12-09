@@ -112,11 +112,27 @@ export function changeTone(change: number | null): string {
   return change < 0 ? 'down' : ''
 }
 
+export const HISTORY_DAYS = 30
+
+export type UsedDay = { date: string; value: number }
+
+// What was used each of the 30 days up to the last imported day, in display units. Days
+// without a usage row (nothing with a recipe was sold) count as zero.
+export function dailyHistory(ingredient: IngredientUsage, historyEnd: string): UsedDay[] {
+  const byDate = new Map(ingredient.history.map((day) => [day.business_date, day.quantity]))
+  return Array.from({ length: HISTORY_DAYS }, (_, i) => {
+    const date = addDays(historyEnd, i + 1 - HISTORY_DAYS)
+    const quantity = byDate.get(date)
+    return { date, value: quantity === undefined ? 0 : toDisplay(quantity, ingredient) }
+  })
+}
+
 // One ingredient's numbers for the chosen period, worked out once for the cards and the table.
 export type Summary = {
   ingredient: IngredientUsage
   unit: DisplayUnit
   days: DayPoint[]
+  history: UsedDay[]
   needed: number
   last: number
   change: number | null
@@ -132,5 +148,6 @@ export function summarize(
   const needed = sum(days.map((day) => day.value))
   const last = historyEnd === null ? 0 : lastPeriod(ingredient, historyEnd, period)
   const change = percentChange(needed, last)
-  return { ingredient, unit: displayUnit(ingredient), days, needed, last, change, trend: trend(change) }
+  const history = historyEnd === null ? [] : dailyHistory(ingredient, historyEnd)
+  return { ingredient, unit: displayUnit(ingredient), days, history, needed, last, change, trend: trend(change) }
 }
