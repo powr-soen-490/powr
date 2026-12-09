@@ -1,0 +1,157 @@
+# Source-File AI Declaration
+# AI contribution: 50% or more AI-generated
+"""Builds a small kitchen for the ingredient usage tests: dishes, ingredients, recipe versions
+and sales. Nothing here commits; each test runs in its own throwaway database."""
+
+import json
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from tests.integration.helpers import TOAST
+
+
+@dataclass(frozen=True)
+class Sold:
+    """A modifier chosen on a sold dish, as the import saves it."""
+
+    pos_modifier_id: str
+    quantity: str = "1"
+
+
+class Kitchen:
+    def __init__(self, db: Session, restaurant_id: UUID) -> None:
+        self.db = db
+        self.restaurant_id = restaurant_id
+
+    def dish(self, pos_item_id: str) -> UUID:
+        dish_id: UUID = self.db.execute(
+            text(
+                "INSERT INTO menu_items (restaurant_id, provider, pos_item_id, name, currency) "
+                "VALUES (:restaurant_id, :provider, :pos_item_id, :pos_item_id, 'USD') "
+                "RETURNING id"
+            ),
+            {"restaurant_id": self.restaurant_id, "provider": TOAST, "pos_item_id": pos_item_id},
+        ).scalar_one()
+        return dish_id
+
+    def ingredient(self, name: str, kind: str = "mass", base_unit: str = "g") -> UUID:
+        ingredient_id: UUID = self.db.execute(
+            text(
+                "INSERT INTO ingredients (restaurant_id, name, kind, base_unit) "
+                "VALUES (:restaurant_id, :name, :kind, :base_unit) RETURNING id"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "name": name,
+                "kind": kind,
+                "base_unit": base_unit,
+            },
+        ).scalar_one()
+        return ingredient_id
+
+    def version(self, dish_id: UUID, effective_from: datetime, lines: dict[UUID, str]) -> UUID:
+        """Add a recipe version of the dish: ingredient -> quantity in its base unit."""
+        recipe_id = self.db.execute(
+            text(
+                "INSERT INTO recipes (restaurant_id, menu_item_id) VALUES (:restaurant_id, :dish) "
+                "ON CONFLICT (restaurant_id, menu_item_id) DO UPDATE SET menu_item_id = :dish "
+                "RETURNING id"
+            ),
+            {"restaurant_id": self.restaurant_id, "dish": dish_id},
+        ).scalar_one()
+        version_id: UUID = self.db.execute(
+            text(
+                "INSERT INTO recipe_versions (restaurant_id, recipe_id, effective_from, "
+                "menu_item_name) VALUES (:restaurant_id, :recipe_id, :effective_from, 'Dish') "
+                "RETURNING id"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "recipe_id": recipe_id,
+                "effective_from": effective_from,
+            },
+        ).scalar_one()
+        for ingredient_id, quantity in lines.items():
+            self.db.execute(
+                text(
+                    "INSERT INTO recipe_lines (restaurant_id, recipe_version_id, ingredient_id, "
+                    "quantity, entered_quantity, entered_unit) VALUES (:restaurant_id, "
+                    ":version_id, :ingredient_id, :quantity, :quantity, 'g')"
+                ),
+                {
+                    "restaurant_id": self.restaurant_id,
+                    "version_id": version_id,
+                    "ingredient_id": ingredient_id,
+                    "quantity": Decimal(quantity),
+                },
+            )
+        return version_id
+
+    def sell(
+        self,
+        pos_item_id: str,
+        opened_at: datetime,
+        quantity: str = "1",
+        *,
+        business_date: date | None = None,
+        modifiers: tuple[Sold, ...] = (),
+        voided: bool = False,
+        mock: bool = False,
+    ) -> None:
+        """One order with one line. The business day defaults to the day the order opened."""
+        order_id = uuid4()
+        day = business_date or opened_at.date()
+        self.db.execute(
+            text(
+                "INSERT INTO sales_orders (id, restaurant_id, provider, pos_order_id, "
+                "business_date, opened_at, is_mock) VALUES (:id, :restaurant_id, :provider, "
+                ":pos_order_id, :day, :opened_at, :mock)"
+            ),
+            {
+                "id": order_id,
+                "restaurant_id": self.restaurant_id,
+                "provider": TOAST,
+                "pos_order_id": str(order_id),
+                "day": day,
+                "opened_at": opened_at,
+                "mock": mock,
+            },
+        )
+        chosen = [
+            {"pos_item_id": m.pos_modifier_id, "name": m.pos_modifier_id, "quantity": m.quantity}
+            for m in modifiers
+        ]
+        self.db.execute(
+            text(
+                "INSERT INTO sales_order_lines (restaurant_id, sales_order_id, pos_line_id, "
+                "pos_item_id, item_name, quantity, business_date, modifiers, is_voided) VALUES "
+                "(:restaurant_id, :order_id, :line_id, :pos_item_id, :pos_item_id, :quantity, "
+                ":day, CAST(:modifiers AS jsonb), :voided)"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "order_id": order_id,
+                "line_id": str(uuid4()),
+                "pos_item_id": pos_item_id,
+                "quantity": Decimal(quantity),
+                "day": day,
+                "modifiers": json.dumps(chosen),
+                "voided": voided,
+            },
+        )
+
+    def usage(self) -> dict[tuple[date, UUID, UUID], Decimal]:
+        """Saved usage: (day, dish, ingredient) -> quantity."""
+        rows = self.db.execute(
+            text(
+                "SELECT business_date, menu_item_id, ingredient_id, quantity "
+                "FROM ingredient_usage WHERE restaurant_id = :restaurant_id"
+            ),
+            {"restaurant_id": self.restaurant_id},
+        )
+        return {(r.business_date, r.menu_item_id, r.ingredient_id): r.quantity for r in rows}
