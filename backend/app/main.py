@@ -27,6 +27,7 @@ from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
 from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
 from app.core.logging_config import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.pos import import_service
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(marketplace_router)
     app.include_router(ingredients_router)
     app.include_router(recipes_router)
+    app.include_router(forecasting_router)
     return app
 
 
