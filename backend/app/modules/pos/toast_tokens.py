@@ -23,7 +23,7 @@ from app.core.database import create_session_factory
 from app.integrations.pos.toast.adapter import ToastAdapter
 from app.integrations.pos.toast.client import ToastCredentials
 from app.integrations.pos.toast.token_store import MemoryTokenStore, ToastToken, ToastTokenStore
-from app.modules.pos import service
+from app.modules.pos import credential_service, transport
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +54,10 @@ class SavedToastTokenStore:
             self._loaded = True
             return self._token
         try:
-            saved = service.get_saved_login(self._db, self._restaurant_id, service.TOAST)
-        except service.ConnectionStorageError:
+            saved = credential_service.get_saved_login(
+                self._db, self._restaurant_id, credential_service.TOAST
+            )
+        except credential_service.ConnectionStorageError:
             logger.warning("Could not read the saved Toast access token; using the one in memory")
             return self._token
         if saved is None or saved.client_id != self._client_id or saved.needs_reconnect:
@@ -67,15 +69,15 @@ class SavedToastTokenStore:
     def save(self, token: ToastToken) -> None:
         self._token = token
         try:
-            saved = service.save_access_token(
+            saved = credential_service.save_access_token(
                 self._db,
                 restaurant_id=self._restaurant_id,
-                provider=service.TOAST,
+                provider=credential_service.TOAST,
                 client_id=self._client_id,
                 access_token=token.access_token,
                 expires_at=token.expires_at,
             )
-        except service.ConnectionStorageError:
+        except credential_service.ConnectionStorageError:
             logger.warning("Could not save the Toast access token; the next request logs in")
             return
         if not saved:
@@ -84,13 +86,13 @@ class SavedToastTokenStore:
     def credentials_rejected(self) -> None:
         self._token = None
         try:
-            marked = service.mark_needs_reconnect(
+            marked = credential_service.mark_needs_reconnect(
                 self._db,
                 restaurant_id=self._restaurant_id,
-                provider=service.TOAST,
+                provider=credential_service.TOAST,
                 client_id=self._client_id,
             )
-        except service.ConnectionStorageError:
+        except credential_service.ConnectionStorageError:
             logger.warning("Could not mark the Toast connection as needing a reconnect")
             return
         if marked:
@@ -101,7 +103,9 @@ class SavedToastTokenStore:
             )
 
 
-def saved_toast_adapter(db: Session, login: service.SavedLogin, *, currency: str) -> ToastAdapter:
+def saved_toast_adapter(
+    db: Session, login: credential_service.SavedLogin, *, currency: str
+) -> ToastAdapter:
     """A ToastAdapter for the login's connection that starts from its saved token and saves
     every new one on that connection."""
     return ToastAdapter(
@@ -109,7 +113,7 @@ def saved_toast_adapter(db: Session, login: service.SavedLogin, *, currency: str
         ToastCredentials(client_id=login.client_id, client_secret=login.client_secret),
         currency=currency,
         base_url=get_settings().toast_api_base_url,
-        transport=service.toast_transport(),
+        transport=transport.toast_transport(),
         token_store=SavedToastTokenStore(
             db,
             restaurant_id=login.connection.restaurant_id,
@@ -133,9 +137,9 @@ def connected_toast_adapter(db: Session, restaurant_id: UUID, *, currency: str) 
     Raises ToastNotConnectedError when the restaurant isn't connected to Toast (or was
     archived), and ToastLoginRejectedError when Toast already rejected the saved login: asking
     again would only waste one of the logins Toast allows per hour. Database failures
-    propagate as service.ConnectionStorageError.
+    propagate as credential_service.ConnectionStorageError.
     """
-    login = service.get_saved_login(db, restaurant_id, service.TOAST)
+    login = credential_service.get_saved_login(db, restaurant_id, credential_service.TOAST)
     if login is None:
         raise ToastNotConnectedError
     if login.needs_reconnect:
@@ -168,8 +172,8 @@ def script_token_store(client_id: str, restaurant_id: UUID | None) -> Iterator[T
 
 def _script_store(db: Session, client_id: str, restaurant_id: UUID) -> ToastTokenStore:
     try:
-        saved = service.get_saved_login(db, restaurant_id, service.TOAST)
-    except service.ConnectionStorageError:
+        saved = credential_service.get_saved_login(db, restaurant_id, credential_service.TOAST)
+    except credential_service.ConnectionStorageError:
         logger.warning("Could not read the app's saved Toast login; the script logs in itself")
         return MemoryTokenStore()
     if saved is None or saved.client_id != client_id:
@@ -179,7 +183,7 @@ def _script_store(db: Session, client_id: str, restaurant_id: UUID) -> ToastToke
     )
 
 
-def _saved_token(login: service.SavedLogin) -> ToastToken | None:
+def _saved_token(login: credential_service.SavedLogin) -> ToastToken | None:
     if login.access_token is None:
         return None
     return ToastToken(access_token=login.access_token, expires_at=login.expires_at)

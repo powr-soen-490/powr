@@ -30,7 +30,7 @@ from app.integrations.pos.toast.client import (  # noqa: E402
     ToastCredentials,
 )
 from app.integrations.pos.toast.token_store import MemoryTokenStore  # noqa: E402
-from app.modules.pos.service import aggregate_sales  # noqa: E402
+from app.modules.pos.sales_service import aggregate_sales  # noqa: E402
 from app.modules.pos.toast_tokens import script_token_store  # noqa: E402
 
 

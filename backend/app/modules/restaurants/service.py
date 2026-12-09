@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.logging_config import describe_database_error
 from app.core.phone_numbers import is_phone_number
-from app.modules.pos import service as pos_service
+from app.modules.pos import connection_service, credential_service
 from app.modules.restaurants import repository
 from app.modules.restaurants.regions import COUNTRIES
 from app.modules.restaurants.validation import is_currency_code, is_time_zone
@@ -237,8 +237,8 @@ def _found(row: dict[str, Any] | None) -> Restaurant:
 
 def _with_pos(db: Session, restaurant: Restaurant) -> Restaurant:
     try:
-        connected = pos_service.get_toast_connection(db, restaurant.id) is not None
-    except pos_service.ConnectionStorageError as exc:
+        connected = connection_service.get_toast_connection(db, restaurant.id) is not None
+    except credential_service.ConnectionStorageError as exc:
         raise RestaurantStorageError from exc
     return replace(restaurant, pos_connected=connected)
 

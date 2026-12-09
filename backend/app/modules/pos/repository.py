@@ -169,15 +169,17 @@ def save_connection(
     )
 
 
-def delete_connection(db: Session, *, restaurant_id: UUID, provider: str) -> None:
-    """Remove the restaurant's connection to the provider, login included."""
-    db.execute(
+def delete_connection(db: Session, *, restaurant_id: UUID, provider: str) -> bool:
+    """Remove the restaurant's connection to the provider, login included. False when it had
+    none."""
+    result = db.execute(
         text("""
             DELETE FROM pos_connections
             WHERE restaurant_id = :restaurant_id AND provider = :provider
         """),
         {"restaurant_id": restaurant_id, "provider": provider},
     )
+    return _changed_one_row(result)
 
 
 def save_access_token(
@@ -231,5 +233,5 @@ def mark_needs_reconnect(
 
 
 def _changed_one_row(result: Result[Any]) -> bool:
-    # A plain UPDATE always returns a CursorResult, which knows how many rows it changed.
+    # A plain UPDATE or DELETE always returns a CursorResult, which knows how many rows it changed.
     return isinstance(result, CursorResult) and result.rowcount == 1

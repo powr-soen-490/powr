@@ -76,15 +76,10 @@ def _start_session(
     )
 
 
-@router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
-def signup(
-    payload: SignupRequest,
-    response: Response,
-    db: DbSession,
-    settings: AppSettings,
-) -> SignupResponse:
+def _create_account(db: Session, payload: SignupRequest) -> service.Account:
+    """The new account, or HTTPException for a refused or failed sign-up."""
     try:
-        account = service.sign_up(
+        return service.sign_up(
             db,
             email=payload.email,
             password=payload.password,
@@ -105,6 +100,15 @@ def signup(
     except service.AuthStorageError as exc:
         raise _storage_error("sign-up") from exc
 
+
+@router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
+def signup(
+    payload: SignupRequest,
+    response: Response,
+    db: DbSession,
+    settings: AppSettings,
+) -> SignupResponse:
+    account = _create_account(db, payload)
     _start_session(response, settings, user_id=account.user_id, restaurant_id=None, role=None)
     return SignupResponse(
         user_id=account.user_id,
@@ -114,6 +118,79 @@ def signup(
         first_name=payload.first_name.strip(),
         last_name=payload.last_name.strip(),
     )
+
+
+def _refuse_if_rate_limited(db: Session, client_ip: str, email: str, settings: Settings) -> None:
+    """HTTPException 429 when this client and email have too many recent failed logins."""
+    try:
+        rate_limited = service.login_is_rate_limited(
+            db,
+            client_ip=client_ip,
+            email=email,
+            max_attempts=settings.login_max_failed_attempts,
+            window_seconds=settings.login_lockout_window_seconds,
+        )
+    except service.AuthStorageError as exc:
+        raise _storage_error("login") from exc
+    if rate_limited:
+        logger.warning("Login rate limit exceeded (client_ip=%s)", client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=RATE_LIMIT_ERROR,
+        )
+
+
+def _log_failed_login(
+    db: Session,
+    exc: service.InvalidCredentialsError,
+    client_ip: str,
+    email: str,
+    settings: Settings,
+) -> int:
+    """Count the failed attempt towards the rate limit, log it, and return the count."""
+    try:
+        failures = service.record_failed_login(
+            db,
+            client_ip=client_ip,
+            email=email,
+            window_seconds=settings.login_lockout_window_seconds,
+        )
+    except service.AuthStorageError as storage_error:
+        raise _storage_error("login") from storage_error
+    if exc.user_id is None:
+        logger.warning(
+            "Login failed: unknown user (client_ip=%s, failed_attempts=%d)",
+            client_ip,
+            failures,
+        )
+    else:
+        logger.warning(
+            "Login failed: invalid password (user_id=%s, client_ip=%s, failed_attempts=%d)",
+            exc.user_id,
+            client_ip,
+            failures,
+        )
+    return failures
+
+
+def _authenticate(
+    db: Session, payload: LoginRequest, client_ip: str, email: str, settings: Settings
+) -> service.Account:
+    """The account for these credentials, or HTTPException after recording the failure: 429
+    when this attempt reaches the limit, otherwise 401."""
+    try:
+        return service.authenticate(db, email=email, password=payload.password)
+    except service.InvalidCredentialsError as exc:
+        failures = _log_failed_login(db, exc, client_ip, email, settings)
+        if failures >= settings.login_max_failed_attempts:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=RATE_LIMIT_ERROR,
+            ) from exc
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_AUTH_ERROR,
+        ) from exc
 
 
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
@@ -127,57 +204,8 @@ def login(
     normalized_email = service.normalize_email(payload.email)
     client_ip = get_client_ip(request)
 
-    try:
-        rate_limited = service.login_is_rate_limited(
-            db,
-            client_ip=client_ip,
-            email=normalized_email,
-            max_attempts=settings.login_max_failed_attempts,
-            window_seconds=settings.login_lockout_window_seconds,
-        )
-    except service.AuthStorageError as exc:
-        raise _storage_error("login") from exc
-    if rate_limited:
-        logger.warning("Login rate limit exceeded (client_ip=%s)", client_ip)
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=RATE_LIMIT_ERROR,
-        )
-
-    try:
-        account = service.authenticate(db, email=normalized_email, password=payload.password)
-    except service.InvalidCredentialsError as exc:
-        try:
-            failures = service.record_failed_login(
-                db,
-                client_ip=client_ip,
-                email=normalized_email,
-                window_seconds=settings.login_lockout_window_seconds,
-            )
-        except service.AuthStorageError as storage_error:
-            raise _storage_error("login") from storage_error
-        if exc.user_id is None:
-            logger.warning(
-                "Login failed: unknown user (client_ip=%s, failed_attempts=%d)",
-                client_ip,
-                failures,
-            )
-        else:
-            logger.warning(
-                "Login failed: invalid password (user_id=%s, client_ip=%s, failed_attempts=%d)",
-                exc.user_id,
-                client_ip,
-                failures,
-            )
-        if failures >= settings.login_max_failed_attempts:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=RATE_LIMIT_ERROR,
-            ) from exc
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=GENERIC_AUTH_ERROR,
-        ) from exc
+    _refuse_if_rate_limited(db, client_ip, normalized_email, settings)
+    account = _authenticate(db, payload, client_ip, normalized_email, settings)
 
     try:
         service.clear_failed_logins(db, client_ip=client_ip, email=normalized_email)
