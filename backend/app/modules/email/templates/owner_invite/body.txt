@@ -1,0 +1,9 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+You're invited to set up your restaurant on powr as its owner.
+
+Open this link to create your account:
+{{ invite_url }}
+
+The link works once and expires in {{ valid_days }} days. If you weren't expecting this
+invite, you can ignore this email.

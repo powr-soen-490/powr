@@ -1,0 +1,3 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+Your invite to {{ restaurant_name }} was not approved

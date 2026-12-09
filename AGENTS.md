@@ -37,6 +37,8 @@ backend/
                        restaurant (none, or one of the user's memberships)
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
+      access_requests/ the powr team approves everyone who joins: owner invites, approve,
+                       decline, resend (router, service, repository)
       pos/             each restaurant's POS connections (one per provider, with their
                        encrypted login), Toast token reuse, sales import
       restaurants/     create and list the user's restaurants; the current restaurant's
@@ -71,6 +73,8 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
 - Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
   refuse a session with no current restaurant (403); endpoints on the account itself take
   `SignedInUserDep`. Memberships and roles are read from the database on every request.
+- powr team pages take `PlatformAdminDep`, which answers 404 to everyone else.
+  `backend/scripts/set_platform_admin.py` grants the flag; the app never does.
 - Archiving a restaurant sets `archived_at` and never deletes. An archived restaurant is never
   a current restaurant, and queries that pick, list or join restaurants leave it out.
 - Phone numbers and addresses never appear in logs or error messages. Log database errors

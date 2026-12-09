@@ -1,0 +1,261 @@
+# Source-File AI Declaration
+# AI contribution: 50% or more AI-generated
+"""Access requests (issue #220, U-S #17): the powr team approves everyone who joins powr.
+No HTTP handling here.
+
+A request is for an owner (invited by an admin, or asking on the landing page) or for a kitchen
+manager an owner invited. Nobody gets an invite link until a platform admin approves the
+request. Approving, declining and resending send their emails after the database work is
+committed; a failed email never undoes the decision (send_email reports it as False).
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from urllib.parse import quote
+from uuid import UUID
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.modules.access_requests import repository
+from app.modules.email.service import send_email
+from app.modules.invites import service as invites_service
+
+OWNER = "owner"
+KITCHEN_MANAGER = "kitchen_manager"
+STATUSES = frozenset({"pending", "approved", "declined", "waitlist"})
+ACCEPT_PATH = "/accept-invite?token="
+
+
+class AccessRequestError(Exception):
+    """Base class for errors the API turns into HTTP responses."""
+
+
+class AccessRequestNotFoundError(AccessRequestError):
+    """No access request with this id."""
+
+
+class AlreadyDecidedError(AccessRequestError):
+    """The request was approved or declined already."""
+
+
+class NotApprovedError(AccessRequestError):
+    """Only an approved request has a link to resend."""
+
+
+class InviteAlreadyUsedError(AccessRequestError):
+    """The person already used their link, so there is nothing to resend."""
+
+
+class AccountAlreadyExistsError(AccessRequestError):
+    """This email already has a powr account: it logs in and adds its restaurant instead."""
+
+
+class AccessRequestStorageError(AccessRequestError):
+    """The database failed while handling the request."""
+
+
+@dataclass(frozen=True)
+class AccessRequest:
+    id: UUID
+    role: str
+    email: str
+    status: str
+    restaurant_id: UUID | None
+    restaurant_name: str | None
+    requested_by_email: str | None
+    decided_by_email: str | None
+    decided_at: datetime | None
+    created_at: datetime
+    invite_expires_at: datetime | None
+    invite_accepted_at: datetime | None
+
+
+@dataclass(frozen=True)
+class Decision:
+    """A request after an admin acted on it, and whether its email went out."""
+
+    request: AccessRequest
+    email_sent: bool
+
+
+def _app_url() -> str:
+    # The frontend's own origin, also allowed for CORS. TODO(#216): use FRONTEND_BASE_URL once
+    # the password-reset change adds it.
+    return get_settings().cors_origins[0].rstrip("/")
+
+
+def _request(row: dict[str, Any]) -> AccessRequest:
+    return AccessRequest(
+        id=row["id"],
+        role=row["role"],
+        email=row["email"],
+        status=row["status"],
+        restaurant_id=row["restaurant_id"],
+        restaurant_name=row["restaurant_name"],
+        requested_by_email=row["requested_by_email"],
+        decided_by_email=row["decided_by_email"],
+        decided_at=row["decided_at"],
+        created_at=row["created_at"],
+        invite_expires_at=row["invite_expires_at"],
+        invite_accepted_at=row["invite_accepted_at"],
+    )
+
+
+def _transaction[T](db: Session, action: Callable[[], T]) -> T:
+    """Runs the action and commits, or rolls back everything it wrote."""
+    try:
+        result = action()
+        db.commit()
+    except AccessRequestError:
+        db.rollback()
+        raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise AccessRequestStorageError from exc
+    return result
+
+
+def _read(db: Session, request_id: UUID) -> AccessRequest:
+    try:
+        row = repository.get_request(db, request_id)
+    except SQLAlchemyError as exc:
+        raise AccessRequestStorageError from exc
+    if row is None:
+        raise AccessRequestNotFoundError
+    return _request(row)
+
+
+def list_requests(db: Session, status: str | None = None) -> list[AccessRequest]:
+    """Every request, or those with this status: waiting ones first, oldest first."""
+    try:
+        return [_request(row) for row in repository.list_requests(db, status)]
+    except SQLAlchemyError as exc:
+        raise AccessRequestStorageError from exc
+
+
+def _send_invite(created: invites_service.CreatedInvite, restaurant_name: str | None) -> bool:
+    invite_url = _app_url() + ACCEPT_PATH + quote(created.token)
+    if created.role == OWNER:
+        valid_days = invites_service.OWNER_INVITE_VALID_HOURS // 24
+        data = {"invite_url": invite_url, "valid_days": valid_days}
+        return send_email(created.email, "owner_invite", data)
+    data = {
+        "invite_url": invite_url,
+        "restaurant_name": restaurant_name,
+        "valid_hours": invites_service.INVITE_VALID_HOURS,
+    }
+    return send_email(created.email, "invite", data)
+
+
+def _issue(db: Session, row: dict[str, Any]) -> invites_service.CreatedInvite:
+    """Writes a new link for an approved request; the old one, if any, stops working."""
+    if row["invite_id"] is not None:
+        invites_service.cancel_invite(db, row["invite_id"])
+    created = invites_service.issue_invite(
+        db, email=row["email"], role=row["role"], restaurant_id=row["restaurant_id"]
+    )
+    repository.set_invite(db, row["id"], created.invite_id)
+    return created
+
+
+def _sent(db: Session, request_id: UUID, created: invites_service.CreatedInvite) -> Decision:
+    request = _read(db, request_id)
+    return Decision(request=request, email_sent=_send_invite(created, request.restaurant_name))
+
+
+def invite_owner(db: Session, *, admin_id: UUID, email: str) -> Decision:
+    """An admin invites an owner by email: the request is approved at once and the link sent.
+    If the person already asked (e.g. on the landing page), that request is the one approved;
+    if they were invited before, they get a new link and the old one stops working."""
+    normalized = email.strip().lower()
+
+    def invite() -> tuple[UUID, invites_service.CreatedInvite]:
+        if repository.account_exists(db, normalized):
+            raise AccountAlreadyExistsError
+        found = repository.find_owner_request(db, normalized)
+        if found is None:
+            request_id = repository.insert_request(
+                db,
+                role=OWNER,
+                email=normalized,
+                restaurant_id=None,
+                status="approved",
+                requested_by=admin_id,
+                decided_by=admin_id,
+            )
+        else:
+            request_id = found["id"]
+            if found["status"] != "approved":
+                repository.decide(db, request_id, status="approved", decided_by=admin_id)
+        row = repository.lock_request(db, request_id)
+        if row is None:  # pragma: no cover - the row was just written or locked
+            raise AccessRequestNotFoundError
+        return request_id, _issue(db, row)
+
+    request_id, created = _transaction(db, invite)
+    return _sent(db, request_id, created)
+
+
+def _lock_open(db: Session, request_id: UUID) -> dict[str, Any]:
+    row = repository.lock_request(db, request_id)
+    if row is None:
+        raise AccessRequestNotFoundError
+    if row["status"] not in repository.OPEN_STATUSES:
+        raise AlreadyDecidedError
+    return row
+
+
+def approve(db: Session, *, admin_id: UUID, request_id: UUID) -> Decision:
+    """Approves a waiting request and sends the person their invite link."""
+
+    def approve_it() -> invites_service.CreatedInvite:
+        row = _lock_open(db, request_id)
+        if row["role"] == OWNER and repository.account_exists(db, row["email"]):
+            raise AccountAlreadyExistsError
+        repository.decide(db, request_id, status="approved", decided_by=admin_id)
+        return _issue(db, row)
+
+    created = _transaction(db, approve_it)
+    return _sent(db, request_id, created)
+
+
+def decline(db: Session, *, admin_id: UUID, request_id: UUID) -> Decision:
+    """Declines a waiting request and sends a polite email: to the person who asked for an owner
+    account, or to the owner whose kitchen-manager invite it was."""
+
+    def decline_it() -> dict[str, Any]:
+        row = _lock_open(db, request_id)
+        repository.decide(db, request_id, status="declined", decided_by=admin_id)
+        return row
+
+    row = _transaction(db, decline_it)
+    request = _read(db, request_id)
+    if row["role"] == OWNER:
+        sent = send_email(request.email, "access_declined", {})
+        return Decision(request=request, email_sent=sent)
+    owner_email = repository.user_email(db, row["requested_by"]) if row["requested_by"] else None
+    if owner_email is None:
+        return Decision(request=request, email_sent=False)
+    data = {"invitee_email": request.email, "restaurant_name": request.restaurant_name}
+    return Decision(request=request, email_sent=send_email(owner_email, "invite_declined", data))
+
+
+def resend(db: Session, *, request_id: UUID) -> Decision:
+    """Sends an approved request a new link; the old one stops working."""
+
+    def resend_it() -> invites_service.CreatedInvite:
+        row = repository.lock_request(db, request_id)
+        if row is None:
+            raise AccessRequestNotFoundError
+        if row["status"] != "approved":
+            raise NotApprovedError
+        if row["invite_accepted_at"] is not None:
+            raise InviteAlreadyUsedError
+        return _issue(db, row)
+
+    created = _transaction(db, resend_it)
+    return _sent(db, request_id, created)

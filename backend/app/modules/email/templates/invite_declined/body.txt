@@ -1,0 +1,6 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+Your invite for {{ invitee_email }} to join {{ restaurant_name }} as a kitchen manager was
+not approved, so no email was sent to them.
+
+If you think this is a mistake, reply to this email.
