@@ -204,3 +204,59 @@ class Kitchen:
             {"restaurant_id": self.restaurant_id},
         )
         return {(r.business_date, r.menu_item_id, r.ingredient_id): r.quantity for r in rows}
+
+    def forecast_run(self, training_end: date) -> UUID:
+        """A finished forecast run whose forecasts start the day after training_end."""
+        run_id: UUID = self.db.execute(
+            text(
+                "INSERT INTO forecast_runs (restaurant_id, provider, status, model_version, "
+                "hyperparameters, training_start, training_end, finished_at) VALUES "
+                "(:restaurant_id, :provider, 'done', 'xgb-quantile-1', '{}', :start, :end, now()) "
+                "RETURNING id"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "provider": TOAST,
+                "start": date(2024, 1, 1),
+                "end": training_end,
+            },
+        ).scalar_one()
+        return run_id
+
+    def dish_forecast(
+        self, run_id: UUID, pos_item_id: str, day: date, quantiles: tuple[str, str, str]
+    ) -> None:
+        p10, p50, p90 = (Decimal(value) for value in quantiles)
+        self.db.execute(
+            text(
+                "INSERT INTO dish_forecasts (restaurant_id, forecast_run_id, pos_item_id, "
+                "item_name, business_date, p10, p50, p90) VALUES (:restaurant_id, :run_id, "
+                ":pos_item_id, :pos_item_id, :day, :p10, :p50, :p90)"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "run_id": run_id,
+                "pos_item_id": pos_item_id,
+                "day": day,
+                "p10": p10,
+                "p50": p50,
+                "p90": p90,
+            },
+        )
+
+    def ingredient_forecast(self, run_id: UUID) -> dict[tuple[date, UUID], tuple[str, ...]]:
+        """Saved ingredient forecast: (day, ingredient) -> (P10, P50, P90), without trailing
+        zeros so tests can compare them as written."""
+        rows = self.db.execute(
+            text(
+                "SELECT business_date, ingredient_id, p10, p50, p90 FROM ingredient_forecasts "
+                "WHERE restaurant_id = :restaurant_id AND forecast_run_id = :run_id"
+            ),
+            {"restaurant_id": self.restaurant_id, "run_id": run_id},
+        )
+        return {
+            (r.business_date, r.ingredient_id): tuple(
+                f"{value.normalize():f}" for value in (r.p10, r.p50, r.p90)
+            )
+            for r in rows
+        }
