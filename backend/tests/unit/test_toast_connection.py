@@ -4,6 +4,7 @@
 
 import base64
 from collections.abc import Iterator
+from dataclasses import asdict
 from typing import Any
 from unittest.mock import Mock
 from uuid import uuid4
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pos import toast_connection
 from app.core import encryption
-from app.core.auth import CurrentUser
+from app.core.auth import CurrentUser, SignedInUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import create_session_token
@@ -68,7 +69,7 @@ class FakeDatabase:
         sql = " ".join(str(query).split())
         result = Mock()
         if "restaurant_memberships" in sql:
-            result.first.return_value = self.user
+            result.first.return_value = SignedInUser(**asdict(self.user))
         else:
             if self.pos_error is not None:
                 raise self.pos_error

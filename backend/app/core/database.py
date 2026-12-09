@@ -83,6 +83,23 @@ END $$
 """
 # Undo db/16_forecasting.sql.
 DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS dish_forecasts, forecast_runs"
+# Undo db/17_access_requests.sql. Owner invites have no restaurant, so they are deleted before
+# restaurant_id is required again. IF EXISTS keeps a second down from failing.
+UNDO_ACCESS_REQUESTS = (
+    "DROP TABLE IF EXISTS access_requests",
+    "DROP INDEX IF EXISTS idx_invites_owner_email",
+    """
+DO $$
+BEGIN
+    IF to_regclass('invites') IS NOT NULL THEN
+        DELETE FROM invites WHERE restaurant_id IS NULL;
+        ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_restaurant_unless_owner;
+        ALTER TABLE invites ALTER COLUMN restaurant_id SET NOT NULL;
+    END IF;
+END $$
+""",
+    "ALTER TABLE IF EXISTS users DROP COLUMN IF EXISTS is_platform_admin",
+)
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
@@ -134,10 +151,12 @@ def migrate_up(engine: Engine) -> None:
 
 def migrate_down(engine: Engine) -> None:
     """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
-    db/13_user_profile.sql, db/14_restaurant_profile.sql, db/15_pos_connection_credentials.sql
-    and db/16_forecasting.sql: drops their tables and columns and everything in them, except
-    the POS logins, which go back to pos_credentials."""
+    db/13_user_profile.sql, db/14_restaurant_profile.sql, db/15_pos_connection_credentials.sql,
+    db/16_forecasting.sql and db/17_access_requests.sql: drops their tables and columns and
+    everything in them, except the POS logins, which go back to pos_credentials."""
     with engine.begin() as connection:
+        for statement in UNDO_ACCESS_REQUESTS:
+            connection.execute(text(statement))
         connection.execute(text(DROP_FORECAST_TABLES))
         connection.execute(text(UNDO_POS_CONNECTION_CREDENTIALS))
         connection.execute(text(UNDO_RESTAURANT_PROFILE))

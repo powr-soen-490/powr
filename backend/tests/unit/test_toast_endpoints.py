@@ -6,6 +6,7 @@ import importlib.util
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal
 from pathlib import Path
@@ -22,7 +23,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.pos import toast as toast_api
-from app.core.auth import CurrentUser
+from app.core.auth import CurrentUser, SignedInUser
 from app.core.config import Settings
 from app.core.database import get_db
 from app.core.security import create_session_token
@@ -88,7 +89,7 @@ def owner_client(
         if "restaurant_memberships" not in str(query):
             raise AssertionError(f"Unexpected query: {query}")
         result = Mock()
-        result.first.return_value = user
+        result.first.return_value = SignedInUser(**asdict(user))
         return result
 
     db.execute.side_effect = execute

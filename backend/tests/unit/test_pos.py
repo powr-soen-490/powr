@@ -3,6 +3,7 @@
 """POS credentials HTTP contracts with real session authentication and a stubbed database."""
 
 import base64
+from dataclasses import asdict
 from typing import Any
 from unittest.mock import Mock
 from uuid import uuid4
@@ -18,7 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core import encryption
-from app.core.auth import CurrentUser
+from app.core.auth import CurrentUser, SignedInUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import create_session_token, revoke_session_token
@@ -73,7 +74,7 @@ def authenticate(
     client: TestClient, settings: Settings, db: Mock, role: str = "owner"
 ) -> CurrentUser:
     user = CurrentUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
-    db.execute.return_value.first.return_value = user
+    db.execute.return_value.first.return_value = SignedInUser(**asdict(user))
     client.cookies.set(settings.session_cookie_name, session_token(settings, user))
     return user
 

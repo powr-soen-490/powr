@@ -36,7 +36,8 @@ class AcceptInviteRequest(BaseModel):
 
 class AcceptInviteResponse(BaseModel):
     user_id: UUID
-    restaurant_id: UUID
+    # Null for an owner invite: the owner adds their restaurant after logging in.
+    restaurant_id: UUID | None
     email: EmailStr
     role: str
     message: str = "Account created. You can now log in."

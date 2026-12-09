@@ -11,6 +11,9 @@ need the account (e.g. /api/auth/me) take SignedInUserDep, whose restaurant may 
 
 An archived restaurant is never a current restaurant: its data stays in the database, but no
 endpoint taking CurrentUserDep or OwnerDep can reach it.
+
+Platform admins are powr team members (users.is_platform_admin, set by a script). Admin endpoints
+take PlatformAdminDep, which answers 404 to everyone else so the endpoints stay hidden.
 """
 
 from dataclasses import dataclass
@@ -31,6 +34,7 @@ KITCHEN_MANAGER = "kitchen_manager"
 UNAUTHENTICATED_ERROR = "Not authenticated."
 FORBIDDEN_ERROR = "You do not have permission to do this."
 NO_RESTAURANT_ERROR = "Choose a restaurant to continue."
+NOT_FOUND_ERROR = "Not Found"
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,7 @@ class SignedInUser:
     restaurant_id: UUID | None
     restaurant_name: str | None
     role: str | None
+    is_platform_admin: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,8 +101,8 @@ def get_signed_in_user(
     row = db.execute(
         text(
             """
-            SELECT u.id AS user_id, u.email, r.id AS restaurant_id, r.name AS restaurant_name,
-                   rm.role
+            SELECT u.id AS user_id, u.email, u.is_platform_admin, r.id AS restaurant_id,
+                   r.name AS restaurant_name, rm.role
             FROM users u
             LEFT JOIN (
                 restaurant_memberships rm
@@ -117,6 +122,7 @@ def get_signed_in_user(
         restaurant_id=row.restaurant_id,
         restaurant_name=row.restaurant_name,
         role=row.role,
+        is_platform_admin=row.is_platform_admin,
     )
 
 
@@ -148,6 +154,17 @@ def require_owner(user: CurrentUserDep) -> CurrentUser:
 
 
 OwnerDep = Annotated[CurrentUser, Depends(require_owner)]
+
+
+def require_platform_admin(user: SignedInUserDep) -> SignedInUser:
+    """Lets only platform admins through. Anyone else gets 404, as if the endpoint didn't exist;
+    an admin needs no current restaurant."""
+    if not user.is_platform_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_ERROR)
+    return user
+
+
+PlatformAdminDep = Annotated[SignedInUser, Depends(require_platform_admin)]
 
 
 def get_client_ip(request: Request) -> str:
