@@ -87,6 +87,9 @@ END $$
 """
 # Undo db/16_forecasting.sql and db/18_forecast_schedules.sql.
 DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS forecast_schedules, dish_forecasts, forecast_runs"
+# Undo db/19_ingredient_usage.sql. Runs first: its tables point at forecast_runs and recipes'
+# ingredients.
+DROP_INGREDIENT_USAGE_TABLES = "DROP TABLE IF EXISTS ingredient_forecasts, ingredient_usage"
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
@@ -139,9 +142,11 @@ def migrate_up(engine: Engine) -> None:
 def migrate_down(engine: Engine) -> None:
     """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
     db/13_auth_security_state.sql, db/13_user_profile.sql, db/14_restaurant_profile.sql,
-    db/15_pos_connection_credentials.sql and db/16_forecasting.sql: drops their tables and columns
-    and everything in them, except the POS logins, which go back to pos_credentials."""
+    db/15_pos_connection_credentials.sql, db/16_forecasting.sql and db/19_ingredient_usage.sql:
+    drops their tables and columns and everything in them, except the POS logins, which go back
+    to pos_credentials."""
     with engine.begin() as connection:
+        connection.execute(text(DROP_INGREDIENT_USAGE_TABLES))
         connection.execute(text(DROP_FORECAST_TABLES))
         connection.execute(text(UNDO_POS_CONNECTION_CREDENTIALS))
         connection.execute(text(UNDO_RESTAURANT_PROFILE))
