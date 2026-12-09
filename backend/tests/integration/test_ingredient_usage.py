@@ -7,10 +7,14 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.modules.usage.service import ALL_DAYS, recompute_usage
+from app.modules.usage.service import (
+    ALL_DAYS,
+    recompute_dish_after_recipe_change,
+    recompute_usage,
+)
 from tests.integration.helpers import add_restaurant
 from tests.integration.usage_helpers import Kitchen
 
@@ -189,6 +193,51 @@ def test_recomputing_one_dish_leaves_the_other_dishes_alone(kitchen: Kitchen) ->
     assert kitchen.usage() == {
         (DEC_4, salad, feta): Decimal("50"),
         (DEC_4, gyro, feta): Decimal("15"),  # not recomputed yet
+    }
+
+
+def test_a_new_first_version_redoes_the_dishs_whole_history(kitchen: Kitchen) -> None:
+    salad = kitchen.dish("salad")
+    feta = kitchen.ingredient("Feta")
+    mapped_today = datetime(2026, 12, 9, tzinfo=UTC)
+    kitchen.version(salad, mapped_today, {feta: "40"})
+    kitchen.sell("salad", datetime(2025, 3, 1, 12, tzinfo=UTC))
+
+    recompute_dish_after_recipe_change(
+        kitchen.db,
+        restaurant_id=kitchen.restaurant_id,
+        menu_item_id=salad,
+        version_start=mapped_today,
+    )
+
+    assert kitchen.usage() == {(date(2025, 3, 1), salad, feta): Decimal("40")}
+
+
+def test_a_recipe_change_redoes_only_the_days_from_its_start(kitchen: Kitchen) -> None:
+    salad = kitchen.dish("salad")
+    feta = kitchen.ingredient("Feta")
+    kitchen.version(salad, LONG_AGO, {feta: "40"})
+    kitchen.sell("salad", datetime(2026, 12, 1, 12, tzinfo=UTC))
+    kitchen.sell("salad", datetime(2026, 12, 6, 12, tzinfo=UTC))
+    recompute_all(kitchen)
+    # Mark Dec 1, so the test can see whether it was redone.
+    kitchen.db.execute(
+        text("UPDATE ingredient_usage SET quantity = 999 WHERE business_date = '2026-12-01'")
+    )
+    change_starts = datetime(2026, 12, 5, 15, tzinfo=UTC)
+    kitchen.version(salad, change_starts, {feta: "50"})
+
+    result = recompute_dish_after_recipe_change(
+        kitchen.db,
+        restaurant_id=kitchen.restaurant_id,
+        menu_item_id=salad,
+        version_start=change_starts,
+    )
+
+    assert result.start == date(2026, 12, 3)  # two days of margin for late-night sales
+    assert kitchen.usage() == {
+        (date(2026, 12, 1), salad, feta): Decimal("999"),  # left alone
+        (date(2026, 12, 6), salad, feta): Decimal("50"),
     }
 
 

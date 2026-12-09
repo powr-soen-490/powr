@@ -8,7 +8,7 @@ ones, so running it twice gives the same result. The rules for working usage out
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ from app.modules.usage import repository
 
 # Every day a sale can have: recomputing this range redoes the whole history.
 ALL_DAYS = (date.min, date.max)
+BUSINESS_DAY_MARGIN = timedelta(days=2)
 
 
 @dataclass(frozen=True)
@@ -49,3 +50,25 @@ def recompute_usage(
         db, restaurant_id=restaurant_id, start=start, end=end, menu_item_id=menu_item_id
     )
     return Recomputed(start=start, end=end, menu_item_id=menu_item_id, rows=rows)
+
+
+def recompute_dish_after_recipe_change(
+    db: Session, *, restaurant_id: UUID, menu_item_id: UUID, version_start: datetime
+) -> Recomputed:
+    """Redo one dish's usage after a recipe version starting at version_start was saved.
+
+    Sales before the version keep the older version, so only the days from its start are
+    redone, unless it is now the dish's first version: the first version also covers every
+    earlier sale, so the dish's whole history is redone. Does not commit.
+    """
+    if repository.has_version_before(
+        db, restaurant_id=restaurant_id, menu_item_id=menu_item_id, moment=version_start
+    ):
+        # A sale's business day can be a day before its UTC date (a late-night sale, a
+        # restaurant west of UTC); two days of margin cover both.
+        start = version_start.date() - BUSINESS_DAY_MARGIN
+    else:
+        start = ALL_DAYS[0]
+    return recompute_usage(
+        db, restaurant_id=restaurant_id, start=start, end=ALL_DAYS[1], menu_item_id=menu_item_id
+    )

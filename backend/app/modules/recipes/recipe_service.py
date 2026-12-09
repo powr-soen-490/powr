@@ -6,6 +6,8 @@ A recipe is a list of versions. Each version is in effect from its effective_fro
 next one starts, so a sale uses the version in effect when its order was opened, and editing
 a recipe never changes the ingredients worked out for past sales. A new version starts now or
 later, never in the past; it replaces any version scheduled to start at or after it.
+Saving a version also redoes that dish's ingredient usage from the version's start (its whole
+history when it is the dish's first version), in the same transaction.
 """
 
 from collections.abc import Callable, Iterable, Sequence
@@ -23,6 +25,7 @@ from app.modules.recipes import recipe_repository as repository
 from app.modules.recipes.ingredient_repository import Ingredient
 from app.modules.recipes.ingredient_service import to_base
 from app.modules.recipes.recipe_repository import Line, MenuItem, Modifier, ModifierLine, Version
+from app.modules.usage import service as usage_service
 
 # A date "now" sent by a client whose clock is a little behind is still accepted.
 CLOCK_TOLERANCE = timedelta(minutes=5)
@@ -238,7 +241,10 @@ def save_recipe(
         lines=[asdict(line) for line in new_lines],
         modifier_lines=[asdict(line) for line in new_modifier_lines],
     )
-    db.commit()
+    usage_service.recompute_dish_after_recipe_change(
+        db, restaurant_id=restaurant_id, menu_item_id=menu_item_id, version_start=start
+    )
+    db.commit()  # the version and the usage it changes together, or neither
     return get_recipe(db, restaurant_id=restaurant_id, menu_item_id=menu_item_id, at=start), True
 
 

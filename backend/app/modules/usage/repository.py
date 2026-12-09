@@ -18,7 +18,7 @@ dish quantity again. A line never uses less than none of an ingredient. A chosen
 no lines in the version adds nothing; the menu mapping page flags it for review.
 """
 
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import text
@@ -45,6 +45,25 @@ def insert_usage(
         {"restaurant_id": restaurant_id, "start": start, "end": end, "item": menu_item_id},
     )
     return int(result.rowcount)  # type: ignore[attr-defined]
+
+
+def has_version_before(
+    db: Session, *, restaurant_id: UUID, menu_item_id: UUID, moment: datetime
+) -> bool:
+    """Whether the dish has a recipe version that started before the moment."""
+    found = db.execute(
+        text("""
+            SELECT EXISTS (
+                SELECT 1 FROM recipes AS r
+                JOIN recipe_versions AS v
+                  ON v.recipe_id = r.id AND v.restaurant_id = r.restaurant_id
+                WHERE r.restaurant_id = :restaurant_id AND r.menu_item_id = :item
+                  AND v.effective_from < :moment
+            )
+        """),
+        {"restaurant_id": restaurant_id, "item": menu_item_id, "moment": moment},
+    ).scalar_one()
+    return bool(found)
 
 
 _DELETE_USAGE = text("""
