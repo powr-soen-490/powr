@@ -7,17 +7,26 @@ ones, so running it twice gives the same result. The rules for working usage out
 ``repository``.
 """
 
+import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.logging_config import describe_database_error
 from app.modules.usage import repository
+
+logger = logging.getLogger(__name__)
 
 # Every day a sale can have: recomputing this range redoes the whole history.
 ALL_DAYS = (date.min, date.max)
 BUSINESS_DAY_MARGIN = timedelta(days=2)
+
+
+class UsageStorageError(Exception):
+    """Ingredient usage could not be read or saved."""
 
 
 @dataclass(frozen=True)
@@ -50,6 +59,21 @@ def recompute_usage(
         db, restaurant_id=restaurant_id, start=start, end=end, menu_item_id=menu_item_id
     )
     return Recomputed(start=start, end=end, menu_item_id=menu_item_id, rows=rows)
+
+
+def recompute_all_usage(db: Session, *, restaurant_id: UUID) -> Recomputed:
+    """Redo the restaurant's whole ingredient usage and save it. For owners who want to start
+    clean; imports and recipe saves already keep it up to date."""
+    start, end = ALL_DAYS
+    try:
+        result = recompute_usage(db, restaurant_id=restaurant_id, start=start, end=end)
+        db.commit()
+    except SQLAlchemyError as error:
+        db.rollback()
+        logger.error("Could not recompute ingredient usage: %s", describe_database_error(error))
+        raise UsageStorageError from error
+    logger.info("Ingredient usage recomputed: %s rows", result.rows)
+    return result
 
 
 def recompute_dish_after_recipe_change(
