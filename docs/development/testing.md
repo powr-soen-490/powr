@@ -28,6 +28,7 @@ Run from `frontend/` after `npm ci`. CI runs the same checks.
 |---|---|
 | `npm test` | Runs the unit tests |
 | `npm run lint` | Lints with ESLint |
+| `npm run format:check` | Checks formatting with Prettier (`npm run format` fixes it) |
 | `npx tsc -b` | Type checks |
 
 ## Backend Tests and code quality
