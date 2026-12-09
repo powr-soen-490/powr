@@ -173,6 +173,12 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   )
 }
 
+// Who goes through the setup flow: an account without a restaurant yet, which must add one first,
+// and an owner who hasn't finished or skipped it.
+function needsSetup(user: AuthUser): boolean {
+  return user.restaurant_id === null || (user.role === 'owner' && !readSetupFinished(user.user_id))
+}
+
 // Bookmarks and links from before the move keep working, including any page they asked to open.
 function RedirectToApp() {
   const { pathname, search, hash, state } = useLocation()
@@ -198,11 +204,11 @@ function App() {
     else setPlugging(true)
   }, [navigate])
 
-  // Where signing up or logging in lands: the setup flow for an owner who hasn't been through it.
+  // Where signing up or logging in lands (see needsSetup).
   const [landing, setLanding] = useState(APP_PATH)
 
   const signIn = (title: string) => (nextUser: AuthUser) => {
-    setLanding(nextUser.role === 'owner' && !readSetupFinished(nextUser.user_id) ? SETUP_PATH : APP_PATH)
+    setLanding(needsSetup(nextUser) ? SETUP_PATH : APP_PATH)
     if (prefersReducedMotion()) setUser(nextUser)
     else setWelcome({ user: nextUser, title })
   }
@@ -243,9 +249,12 @@ function App() {
           path={APP_PATH}
           element={
             user ? (
-              // Mounted as soon as the welcome screen covers the login, so the dashboard loads
-              // behind it instead of waiting for it to lift.
-              <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+              // Every page needs a restaurant, so an account without one adds it first.
+              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+                // Mounted as soon as the welcome screen covers the login, so the dashboard loads
+                // behind it instead of waiting for it to lift.
+                <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+              )
             ) : (
               <Navigate to="/login" replace />
             )
@@ -254,8 +263,11 @@ function App() {
         <Route
           path={SETUP_PATH}
           element={
-            // Only the owner sets the restaurant up; anyone else goes to the dashboard.
-            user ? (user.role === 'owner' ? <SetupFlow key={user.user_id} user={user} /> : <Navigate to={APP_PATH} replace />)
+            // A new account adds its restaurant here, and the owner sets it up; anyone else (a
+            // kitchen manager) goes to the dashboard.
+            user ? (user.role === 'owner' || user.restaurant_id === null ? (
+              <SetupFlow key={user.user_id} user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
+            ) : <Navigate to={APP_PATH} replace />)
               : <Navigate to="/login" replace />
           }
         />
@@ -263,7 +275,9 @@ function App() {
           path={POS_SETTINGS_PATH}
           element={
             user ? (
-              <ToastSettings key={user.restaurant_id} user={user} />
+              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+                <ToastSettings key={user.restaurant_id} user={user} />
+              )
             ) : (
               <Navigate to="/login" replace />
             )

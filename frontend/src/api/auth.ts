@@ -117,6 +117,15 @@ export async function signup(request: SignupRequest): Promise<AuthUser> {
   throw new AuthError(SERVER_ERROR)
 }
 
+// Makes one of the user's restaurants the session's current one; returns the user with it.
+export async function setCurrentRestaurant(restaurantId: string): Promise<AuthUser> {
+  const response = await send('PUT', '/api/auth/current-restaurant', { restaurant_id: restaurantId }, authError)
+  if (response.ok) {
+    return (await response.json()) as AuthUser
+  }
+  throw new AuthError(SERVER_ERROR)
+}
+
 // Ends the session on the server and clears the cookie.
 export async function logout(): Promise<void> {
   const response = await send('POST', '/api/auth/logout', undefined, authError)

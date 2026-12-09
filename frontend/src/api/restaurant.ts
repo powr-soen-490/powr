@@ -59,6 +59,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await response.json()) as T
 }
 
+// Creates a restaurant owned by the signed-in user. The session doesn't switch to it on its own:
+// call setCurrentRestaurant (api/auth) with its id.
+export function createRestaurant(details: { name: string; time_zone: string; currency: string }): Promise<Restaurant> {
+  return request<Restaurant>('POST', '/api/restaurants', details)
+}
+
 export function getRestaurant(): Promise<Restaurant> {
   return request<Restaurant>('GET', '/api/restaurant')
 }

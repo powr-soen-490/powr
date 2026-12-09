@@ -56,7 +56,7 @@ describe('Sign-up page', () => {
     const steps = within(screen.getByRole('list', { name: 'Set-up steps' })).getAllByRole('listitem')
     expect(steps.map((step) => step.querySelector('strong')?.textContent)).toEqual([
       'Create your account',
-      'Tell us your name',
+      'Add your restaurant',
       'Connect Toast',
       'Add your address',
       'Add a vendor',
