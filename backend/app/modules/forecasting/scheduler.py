@@ -4,16 +4,17 @@
 
 import logging
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import create_session_factory
 from app.core.logging_config import configure_logging, describe_database_error
+from app.modules.forecasting import repository
 from app.modules.forecasting.service import run_forecast
+from app.modules.pos import import_service
 
 logger = logging.getLogger(__name__)
 POLL_SECONDS = 60
@@ -32,62 +33,18 @@ def due(frequency: str, start_day: int, now: datetime, last_attempt: datetime | 
 
 
 def _restaurants(db: Session) -> list[UUID]:
-    rows = db.execute(
-        text("""
-            SELECT DISTINCT job.restaurant_id
-            FROM sync_jobs AS job
-            JOIN restaurants AS restaurant ON restaurant.id = job.restaurant_id
-            WHERE restaurant.archived_at IS NULL AND job.provider = :provider
-              AND job.last_completed_date IS NOT NULL
-            ORDER BY job.restaurant_id
-        """),
-        {"provider": PROVIDER},
-    )
-    return list(rows.scalars())
+    return import_service.list_restaurants_with_completed_imports(db)
 
 
 def _claim(db: Session, restaurant_id: UUID, now: datetime) -> bool:
-    db.execute(
-        text("""
-            INSERT INTO forecast_schedules (restaurant_id)
-            VALUES (:restaurant_id)
-            ON CONFLICT (restaurant_id) DO NOTHING
-        """),
-        {"restaurant_id": restaurant_id},
-    )
-    row = db.execute(
-        text("""
-            SELECT frequency, start_day, last_attempt_at FROM forecast_schedules
-            WHERE restaurant_id = :restaurant_id FOR UPDATE
-        """),
-        {"restaurant_id": restaurant_id},
-    ).one()
-    if not due(row.frequency, row.start_day, now, row.last_attempt_at):
+    repository.ensure_schedule(db, restaurant_id)
+    frequency, start_day, last_attempt = repository.get_schedule_for_update(db, restaurant_id)
+    if not due(frequency, start_day, now, last_attempt):
         db.commit()
         return False
-    db.execute(
-        text("""
-            UPDATE forecast_schedules SET last_attempt_at = :now
-            WHERE restaurant_id = :restaurant_id
-        """),
-        {"restaurant_id": restaurant_id, "now": now},
-    )
+    repository.mark_attempt(db, restaurant_id, now)
     db.commit()
     return True
-
-
-def _training_start(db: Session, restaurant_id: UUID, end: date) -> date:
-    first: date | None = db.execute(
-        text("""
-            SELECT min(start_date) FROM sync_jobs
-            WHERE restaurant_id = :restaurant_id AND provider = :provider
-              AND last_completed_date IS NOT NULL AND start_date <= :end
-        """),
-        {"restaurant_id": restaurant_id, "provider": PROVIDER, "end": end},
-    ).scalar_one()
-    if first is None:
-        raise ValueError("No imported sales are available before the forecast date.")
-    return first
 
 
 def run_due(session_factory: sessionmaker[Session], now: datetime | None = None) -> None:
@@ -100,13 +57,16 @@ def run_due(session_factory: sessionmaker[Session], now: datetime | None = None)
                 attempt_time = now or datetime.now(UTC)
                 if not _claim(db, restaurant_id, attempt_time):
                     continue
-                end = attempt_time.date() - timedelta(days=1)
+                bounds = import_service.get_training_bounds(db, restaurant_id=restaurant_id)
+                if bounds is None:
+                    raise ValueError("No imported sales are available.")
+                training_start, training_end = bounds
                 run_forecast(
                     db,
                     restaurant_id=restaurant_id,
                     provider=PROVIDER,
-                    training_start=_training_start(db, restaurant_id, end),
-                    training_end=end,
+                    training_start=training_start,
+                    training_end=training_end,
                 )
             except SQLAlchemyError as error:
                 db.rollback()
@@ -116,6 +76,9 @@ def run_due(session_factory: sessionmaker[Session], now: datetime | None = None)
                     describe_database_error(error),
                 )
             except ValueError:
+                db.rollback()
+                logger.exception("Scheduled forecast failed for restaurant %s", restaurant_id)
+            except Exception:
                 db.rollback()
                 logger.exception("Scheduled forecast failed for restaurant %s", restaurant_id)
 

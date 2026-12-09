@@ -48,7 +48,34 @@ def test_runs_only_due_restaurants_once_per_day(
     assert [call.kwargs["restaurant_id"] for call in calls].count(daily) == 2
     assert all(call.kwargs["restaurant_id"] != archived for call in calls)
     assert calls[0].kwargs["training_start"] == date(2026, 1, 1)
-    assert calls[0].kwargs["training_end"] == date(2026, 12, 6)
+    assert calls[0].kwargs["training_end"] == date(2026, 12, 7)
+
+
+def test_unexpected_restaurant_error_does_not_stop_other_restaurants(
+    migrated_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = sessionmaker(bind=migrated_engine)
+    with factory() as db:
+        failing = add_restaurant(db, "Failing")
+        succeeding = add_restaurant(db, "Succeeding")
+        add_import_coverage(db, failing, date(2026, 1, 1), date(2026, 12, 7))
+        add_import_coverage(db, succeeding, date(2026, 1, 1), date(2026, 12, 7))
+        db.commit()
+
+    calls: list[UUID] = []
+
+    def flaky_run(
+        db: Session, *, restaurant_id: UUID, provider: str, training_start: date, training_end: date
+    ) -> None:
+        calls.append(restaurant_id)
+        if restaurant_id == failing:
+            raise RuntimeError("unexpected forecast failure")
+
+    monkeypatch.setattr(scheduler, "run_forecast", flaky_run)
+    scheduler.run_due(factory, datetime(2026, 12, 7, tzinfo=UTC))
+
+    assert failing in calls
+    assert succeeding in calls
 
 
 def test_scheduled_attempt_trains_and_saves_forecasts(

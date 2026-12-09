@@ -285,6 +285,38 @@ def save_schedule(db: Session, restaurant_id: UUID, frequency: str, start_day: i
     )
 
 
+def ensure_schedule(db: Session, restaurant_id: UUID) -> None:
+    db.execute(
+        text("""
+            INSERT INTO forecast_schedules (restaurant_id)
+            VALUES (:restaurant_id)
+            ON CONFLICT (restaurant_id) DO NOTHING
+        """),
+        {"restaurant_id": restaurant_id},
+    )
+
+
+def get_schedule_for_update(db: Session, restaurant_id: UUID) -> tuple[str, int, datetime | None]:
+    row = db.execute(
+        text("""
+            SELECT frequency, start_day, last_attempt_at FROM forecast_schedules
+            WHERE restaurant_id = :restaurant_id FOR UPDATE
+        """),
+        {"restaurant_id": restaurant_id},
+    ).one()
+    return row.frequency, row.start_day, row.last_attempt_at
+
+
+def mark_attempt(db: Session, restaurant_id: UUID, now: datetime) -> None:
+    db.execute(
+        text("""
+            UPDATE forecast_schedules SET last_attempt_at = :now
+            WHERE restaurant_id = :restaurant_id
+        """),
+        {"restaurant_id": restaurant_id, "now": now},
+    )
+
+
 def latest_run(db: Session, restaurant_id: UUID) -> SavedRun | None:
     run = db.execute(
         text("""
