@@ -50,7 +50,10 @@ describe('Vendors page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /2 items missing details/ }))
 
-    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual(['Grape leaves', 'Lemon'])
+    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Grape leaves',
+      'Lemon',
+    ])
   })
 
   it('offers to add each missing detail and opens the item to fill it in', () => {

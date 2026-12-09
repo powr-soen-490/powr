@@ -9,14 +9,23 @@ export function DrawnCheck({ size = 24 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="drawn-check">
       <motion.circle
-        cx="12" cy="12" r="11" className="drawn-check-fill"
-        initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        cx="12"
+        cy="12"
+        r="11"
+        className="drawn-check-fill"
+        initial={{ scale: 0.4, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 520, damping: 22 }}
       />
       <motion.path
-        d="M7 12.5l3.2 3.2L17 9" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+        d="M7 12.5l3.2 3.2L17 9"
+        fill="none"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         className="drawn-check-mark"
-        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
         transition={{ delay: 0.12, duration: 0.3, ease: 'easeOut' }}
       />
     </svg>

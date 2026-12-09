@@ -26,8 +26,10 @@ function renderBoth() {
 }
 
 const tile = (container: HTMLElement) => container.querySelector('.mm-dish-picture') as HTMLElement
-const shownIcon = (container: HTMLElement) => tile(container).querySelector('svg')?.getAttribute('data-icon')
-const fileInput = (container: HTMLElement) => container.querySelector('input[type="file"]') as HTMLInputElement
+const shownIcon = (container: HTMLElement) =>
+  tile(container).querySelector('svg')?.getAttribute('data-icon')
+const fileInput = (container: HTMLElement) =>
+  container.querySelector('input[type="file"]') as HTMLInputElement
 
 describe('dish pictures', () => {
   it('shows a placeholder until a photo is added', () => {
@@ -41,11 +43,17 @@ describe('dish pictures', () => {
     const { container } = renderBoth()
 
     await act(async () => {
-      fireEvent.change(fileInput(container), { target: { files: [new File(['x'], 'gyro.jpg', { type: 'image/jpeg' })] } })
+      fireEvent.change(fileInput(container), {
+        target: { files: [new File(['x'], 'gyro.jpg', { type: 'image/jpeg' })] },
+      })
     })
 
-    expect(tile(container).querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,PHOTO')
-    expect(localStorage.getItem('powr.picture.menu-item.item-1')).toBe('data:image/jpeg;base64,PHOTO')
+    expect(tile(container).querySelector('img')?.getAttribute('src')).toBe(
+      'data:image/jpeg;base64,PHOTO',
+    )
+    expect(localStorage.getItem('powr.picture.menu-item.item-1')).toBe(
+      'data:image/jpeg;base64,PHOTO',
+    )
   })
 
   it('removes the photo and goes back to the placeholder', () => {
@@ -53,15 +61,19 @@ describe('dish pictures', () => {
     const { container } = renderBoth()
     expect(tile(container).querySelector('img')).not.toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove the photo of Beef and lamb gyro pita' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove the photo of Beef and lamb gyro pita' }),
+    )
 
     expect(shownIcon(container)).toBe('Hamburger')
     expect(localStorage.getItem('powr.picture.menu-item.item-1')).toBeNull()
   })
 
-  it('keeps each dish\'s photo separate', () => {
+  it("keeps each dish's photo separate", () => {
     localStorage.setItem('powr.picture.menu-item.item-1', 'data:image/jpeg;base64,GYRO')
-    const { container } = render(<DishPicture itemId="item-2" name="GREEK VILLAGE SALAD" size="small" />)
+    const { container } = render(
+      <DishPicture itemId="item-2" name="GREEK VILLAGE SALAD" size="small" />,
+    )
 
     expect(shownIcon(container)).toBe('Leaf')
   })

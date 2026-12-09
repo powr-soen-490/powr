@@ -21,18 +21,30 @@ export function ImportProgress({ job }: { job: SalesImportJob }) {
       />
       {job.status === 'running' && (
         <p className="label">
-          Day {number.format(job.days_completed)} of {number.format(job.total_days)}.
-          Keep this page open until the import finishes.
+          Day {number.format(job.days_completed)} of {number.format(job.total_days)}. Keep this page
+          open until the import finishes.
         </p>
       )}
     </section>
   )
 }
 
-function Stat({ icon, label, value, detail }: { icon: ReactNode; label: string; value: string; detail?: string }) {
+function Stat({
+  icon,
+  label,
+  value,
+  detail,
+}: {
+  icon: ReactNode
+  label: string
+  value: string
+  detail?: string
+}) {
   return (
     <div className="card si-stat">
-      <span className="si-stat-icon" aria-hidden="true">{icon}</span>
+      <span className="si-stat-icon" aria-hidden="true">
+        {icon}
+      </span>
       <span className="label">{label}</span>
       <strong>{value}</strong>
       {detail && <span className="label">{detail}</span>}
@@ -50,8 +62,16 @@ export function ImportSummary({ job }: { job: SalesImportJob }) {
         Import complete · {span}
       </p>
       <div className="si-stats">
-        <Stat icon={<Receipt size={22} weight="duotone" />} label="Orders imported" value={number.format(job.orders_imported)} />
-        <Stat icon={<ForkKnife size={22} weight="duotone" />} label="Items imported" value={number.format(job.items_imported)} />
+        <Stat
+          icon={<Receipt size={22} weight="duotone" />}
+          label="Orders imported"
+          value={number.format(job.orders_imported)}
+        />
+        <Stat
+          icon={<ForkKnife size={22} weight="duotone" />}
+          label="Items imported"
+          value={number.format(job.items_imported)}
+        />
         <Stat
           icon={<CalendarBlank size={22} weight="duotone" />}
           label="Date span"

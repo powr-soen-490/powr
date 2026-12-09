@@ -40,6 +40,10 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: Check frontend formatting (Prettier)
+        working-directory: frontend
+        run: npm run format:check
+
       # tsc -b follows the project references; plain tsc --noEmit checks nothing here
       - name: Typecheck frontend
         working-directory: frontend

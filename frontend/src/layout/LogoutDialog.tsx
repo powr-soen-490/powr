@@ -45,16 +45,22 @@ export function LogoutDialog({
       onClose={close}
       actions={
         <>
-          <Button onClick={close} disabled={loggingOut}>Cancel</Button>
+          <Button onClick={close} disabled={loggingOut}>
+            Cancel
+          </Button>
           <Button variant="primary" onClick={() => void handleLogout()} disabled={loggingOut}>
             {loggingOut ? 'Logging out…' : 'Log out'}
           </Button>
         </>
       }
     >
-      {logoutError
-        ? <p role="alert" className="logout-error">Could not reach the server, so you are still logged in. Try again.</p>
-        : <p>You will need your email and password to log back in.</p>}
+      {logoutError ? (
+        <p role="alert" className="logout-error">
+          Could not reach the server, so you are still logged in. Try again.
+        </p>
+      ) : (
+        <p>You will need your email and password to log back in.</p>
+      )}
     </Dialog>
   )
 }

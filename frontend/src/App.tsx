@@ -84,7 +84,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const enabledPages = new Set(navigation.map(({ id }) => id))
   const selectedPage = navigation.some((item) => item.id === page)
     ? page
-    : navigation[0]?.id ?? null
+    : (navigation[0]?.id ?? null)
 
   // Moving to a page always shows its main view, even after a link opened Import directly.
   // Clicking the page you're already on does nothing, so unsaved edits on it are kept.
@@ -111,10 +111,14 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
         user={user}
         onNavigate={goTo}
         enabledPages={enabledPages}
-        onOpenSalesImport={enabledPages.has('settings') ? () => {
-          setSettingsView('pos')
-          setPage('settings')
-        } : undefined}
+        onOpenSalesImport={
+          enabledPages.has('settings')
+            ? () => {
+                setSettingsView('pos')
+                setPage('settings')
+              }
+            : undefined
+        }
         onOpenAddress={enabledPages.has('settings') ? openAddress : undefined}
         onContinueSetup={(step) => void navigate(SETUP_PATH, { state: step ? { step } : null })}
       />
@@ -122,9 +126,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     orders: <RecommendedOrders />,
     forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
-    inventory: (
-      <Inventory onOpenRestaurantDetails={openAddress} />
-    ),
+    inventory: <Inventory onOpenRestaurantDetails={openAddress} />,
     settings: <Settings initialView={settingsView} user={user} />,
   }
 
@@ -138,9 +140,21 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
         <div className={phone ? 'app app-phone' : 'app'}>
           {/* The sidebar on wider screens; a top bar and bottom tabs on a phone. */}
           {phone ? (
-            <MobileNav page={selectedPage} items={navigation} onNavigate={openPage} user={user} onLoggedOut={onLoggedOut} />
+            <MobileNav
+              page={selectedPage}
+              items={navigation}
+              onNavigate={openPage}
+              user={user}
+              onLoggedOut={onLoggedOut}
+            />
           ) : (
-            <Sidebar page={selectedPage} items={navigation} onNavigate={openPage} user={user} onLoggedOut={onLoggedOut} />
+            <Sidebar
+              page={selectedPage}
+              items={navigation}
+              onNavigate={openPage}
+              user={user}
+              onLoggedOut={onLoggedOut}
+            />
           )}
           <main className="content">
             {/* A gold line runs across the top each time the page changes. */}
@@ -150,16 +164,23 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
               aria-hidden="true"
               initial={{ scaleX: 0, opacity: 1 }}
               animate={{ scaleX: 1, opacity: 0 }}
-              transition={{ scaleX: { duration: 0.5, ease: 'easeOut' }, opacity: { delay: 0.45, duration: 0.3 } }}
+              transition={{
+                scaleX: { duration: 0.5, ease: 'easeOut' },
+                opacity: { delay: 0.45, duration: 0.3 },
+              }}
             />
             {loading?.error && (
-              <p role="alert">Feature flags could not be refreshed. Disabled pages remain hidden.</p>
+              <p role="alert">
+                Feature flags could not be refreshed. Disabled pages remain hidden.
+              </p>
             )}
             {/* The old page slides up and fades while the new one slides in (popLayout: the new
                 page is on screen at once, the old one leaves on top of it). */}
             <AnimatePresence mode="popLayout" initial={false}>
               <PageView key={`${selectedPage ?? 'none'}-${visit}`}>
-                {selectedPage ? pages[selectedPage] : (
+                {selectedPage ? (
+                  pages[selectedPage]
+                ) : (
                   <section className="card" role="status">
                     No pages are enabled for this environment.
                   </section>
@@ -237,20 +258,30 @@ function App() {
       <Routes>
         <Route
           path="/login"
-          element={user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
+          element={
+            user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />
+          }
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword onReset={() => setUser(null)} />} />
         <Route
           path="/signup"
-          element={user ? <Navigate to={landing} replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
+          element={
+            user ? (
+              <Navigate to={landing} replace />
+            ) : (
+              <Signup onSignedUp={signIn('Welcome to POWR')} />
+            )
+          }
         />
         <Route
           path={APP_PATH}
           element={
             user ? (
               // Every page needs a restaurant, so an account without one adds it first.
-              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+              user.restaurant_id === null ? (
+                <Navigate to={SETUP_PATH} replace />
+              ) : (
                 // Mounted as soon as the welcome screen covers the login, so the dashboard loads
                 // behind it instead of waiting for it to lift.
                 <Dashboard user={user} onLoggedOut={() => setUser(null)} />
@@ -265,17 +296,29 @@ function App() {
           element={
             // A new account adds its restaurant here, and the owner sets it up; anyone else (a
             // kitchen manager) goes to the dashboard.
-            user ? (user.role === 'owner' || user.restaurant_id === null ? (
-              <SetupFlow key={user.user_id} user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
-            ) : <Navigate to={APP_PATH} replace />)
-              : <Navigate to="/login" replace />
+            user ? (
+              user.role === 'owner' || user.restaurant_id === null ? (
+                <SetupFlow
+                  key={user.user_id}
+                  user={user}
+                  onUserChange={setUser}
+                  onLoggedOut={() => setUser(null)}
+                />
+              ) : (
+                <Navigate to={APP_PATH} replace />
+              )
+            ) : (
+              <Navigate to="/login" replace />
+            )
           }
         />
         <Route
           path={POS_SETTINGS_PATH}
           element={
             user ? (
-              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+              user.restaurant_id === null ? (
+                <Navigate to={SETUP_PATH} replace />
+              ) : (
                 <ToastSettings key={user.restaurant_id} user={user} />
               )
             ) : (

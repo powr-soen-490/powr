@@ -23,7 +23,11 @@ export type SetupStatus = {
 // whether Toast is connected for everyone, to tell example numbers from real ones.
 // A user without a restaurant yet (restaurantId null) has nothing set up, and nothing is read
 // until the restaurant is added.
-export function useSetupStatus({ owner, vendorsEnabled, restaurantId }: {
+export function useSetupStatus({
+  owner,
+  vendorsEnabled,
+  restaurantId,
+}: {
   owner: boolean
   vendorsEnabled: boolean
   restaurantId: string | null | undefined
@@ -35,9 +39,13 @@ export function useSetupStatus({ owner, vendorsEnabled, restaurantId }: {
   useEffect(() => {
     if (restaurantId === null) return
     let cancelled = false
-    const settle = <T,>(set: (value: Check<T>) => void) => ({
-      ok: (value: T) => { if (!cancelled) set(value) },
-      fail: () => { if (!cancelled) set(null) },
+    const settle = <T>(set: (value: Check<T>) => void) => ({
+      ok: (value: T) => {
+        if (!cancelled) set(value)
+      },
+      fail: () => {
+        if (!cancelled) set(null)
+      },
     })
     const toast = settle(setToastConnected)
     const address = settle(setAddressAdded)
@@ -61,7 +69,11 @@ export function useSetupStatus({ owner, vendorsEnabled, restaurantId }: {
   }, [owner, vendorsEnabled, restaurantId])
 
   if (restaurantId === null) {
-    return { toastConnected: false, addressAdded: owner ? false : null, vendorCount: vendorsEnabled ? 0 : null }
+    return {
+      toastConnected: false,
+      addressAdded: owner ? false : null,
+      vendorCount: vendorsEnabled ? 0 : null,
+    }
   }
   return {
     toastConnected,
@@ -80,41 +92,58 @@ export type SetupStep = {
 
 // The steps in the order a new restaurant does them, or undefined while any is still loading
 // (so the card appears once, complete, instead of filling in step by step).
-export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined, name: Check<boolean>): SetupStep[] | undefined {
+export function setupSteps(
+  status: SetupStatus,
+  menu: MenuGap | null | undefined,
+  name: Check<boolean>,
+): SetupStep[] | undefined {
   const { toastConnected, addressAdded, vendorCount } = status
   if ([toastConnected, addressAdded, vendorCount, menu, name].includes(undefined)) return undefined
   const steps: (SetupStep | null)[] = [
-    toastConnected == null ? null : {
-      id: 'toast',
-      title: STEP_TEXT.toast.reminder,
-      detail: toastConnected ? 'Your sales come in from Toast' : 'POWR reads your sales from Toast to forecast what you use',
-      done: toastConnected,
-      action: 'Connect Toast',
-    },
-    addressAdded == null ? null : {
-      id: 'address',
-      title: STEP_TEXT.address.reminder,
-      detail: addressAdded ? 'Vendors know where to deliver' : 'The marketplace shows the vendors that deliver to you',
-      done: addressAdded,
-      action: 'Add address',
-    },
+    toastConnected == null
+      ? null
+      : {
+          id: 'toast',
+          title: STEP_TEXT.toast.reminder,
+          detail: toastConnected
+            ? 'Your sales come in from Toast'
+            : 'POWR reads your sales from Toast to forecast what you use',
+          done: toastConnected,
+          action: 'Connect Toast',
+        },
+    addressAdded == null
+      ? null
+      : {
+          id: 'address',
+          title: STEP_TEXT.address.reminder,
+          detail: addressAdded
+            ? 'Vendors know where to deliver'
+            : 'The marketplace shows the vendors that deliver to you',
+          done: addressAdded,
+          action: 'Add address',
+        },
     menu == null ? null : menuStep(menu),
-    vendorCount == null ? null : {
-      id: 'vendors',
-      title: STEP_TEXT.vendors.reminder,
-      detail: vendorCount > 0
-        ? `${vendorCount} ${vendorCount === 1 ? 'vendor' : 'vendors'} added`
-        : 'Who you buy from, so POWR can suggest orders',
-      done: vendorCount > 0,
-      action: 'Add vendors',
-    },
-    name == null ? null : {
-      id: 'name',
-      title: NAME_REMINDER,
-      detail: name ? 'POWR greets you by name' : 'So POWR can greet you',
-      done: name,
-      action: 'Add name',
-    },
+    vendorCount == null
+      ? null
+      : {
+          id: 'vendors',
+          title: STEP_TEXT.vendors.reminder,
+          detail:
+            vendorCount > 0
+              ? `${vendorCount} ${vendorCount === 1 ? 'vendor' : 'vendors'} added`
+              : 'Who you buy from, so POWR can suggest orders',
+          done: vendorCount > 0,
+          action: 'Add vendors',
+        },
+    name == null
+      ? null
+      : {
+          id: 'name',
+          title: NAME_REMINDER,
+          detail: name ? 'POWR greets you by name' : 'So POWR can greet you',
+          done: name,
+          action: 'Add name',
+        },
   ]
   return steps.filter((step): step is SetupStep => step !== null)
 }
@@ -123,6 +152,7 @@ function menuStep(menu: MenuGap): SetupStep {
   const done = menu.total > 0 && menu.unmapped === 0
   let detail = 'Every dish counts in the forecast'
   if (menu.total === 0) detail = 'Your dishes come in from Toast, then you say what goes into each'
-  else if (!done) detail = `${menu.unmapped} menu ${menu.unmapped === 1 ? 'item' : 'items'} not mapped. ${describeGap(menu)}`
+  else if (!done)
+    detail = `${menu.unmapped} menu ${menu.unmapped === 1 ? 'item' : 'items'} not mapped. ${describeGap(menu)}`
   return { id: 'menu', title: 'Map your menu', detail, done, action: 'Map menu' }
 }

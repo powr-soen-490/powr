@@ -18,8 +18,14 @@ import { ModifierDialog } from './menu-mapping/ModifierDialog'
 import { ModifiersCard } from './menu-mapping/ModifiersCard'
 import { NewIngredientDialog } from './menu-mapping/NewIngredientDialog'
 import {
-  draftFromRecipe, draftProblem, effectiveFromDate, sameDraft, toSave, visibleModifiers,
-  type Draft, type IngredientRef,
+  draftFromRecipe,
+  draftProblem,
+  effectiveFromDate,
+  sameDraft,
+  toSave,
+  visibleModifiers,
+  type Draft,
+  type IngredientRef,
 } from './menu-mapping/recipeDraft'
 import { loadDetail, useMenu } from './menu-mapping/useMenu'
 import './MenuMapping.css'
@@ -37,7 +43,10 @@ export function MenuMapping() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [editing, setEditing] = useState<MenuModifier | null>(null)
-  const [creating, setCreating] = useState<{ name: string; pick: (i: IngredientRef) => void } | null>(null)
+  const [creating, setCreating] = useState<{
+    name: string
+    pick: (i: IngredientRef) => void
+  } | null>(null)
   const [showAllModifiers, setShowAllModifiers] = useState(false)
   const editorRef = useRef<HTMLDivElement>(null)
   // Matches the 900px rule in MenuMapping.css that stacks the editor under the list.
@@ -47,7 +56,9 @@ export function MenuMapping() {
     return (
       <>
         <PageHeader title="Menu mapping" subtitle={SUBTITLE} />
-        <p className="field-error" role="alert">{menu.loadError}</p>
+        <p className="field-error" role="alert">
+          {menu.loadError}
+        </p>
       </>
     )
   }
@@ -56,7 +67,9 @@ export function MenuMapping() {
       <LoadingRegion label="Loading the menu…" className="mm-loading">
         <SkeletonCard lines={1} />
         <div className="skeleton-split">
-          <div className="card"><SkeletonRows rows={7} /></div>
+          <div className="card">
+            <SkeletonRows rows={7} />
+          </div>
           <SkeletonCard lines={5} />
         </div>
       </LoadingRegion>
@@ -96,7 +109,9 @@ export function MenuMapping() {
   // tap visibly does something.
   function showEditor() {
     if (!stacked) return
-    requestAnimationFrame(() => editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
+    requestAnimationFrame(() =>
+      editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
+    )
   }
 
   async function save() {
@@ -111,7 +126,11 @@ export function MenuMapping() {
       setDraft(null)
       setStartDate('')
       const name = readableDishName(item.name)
-      showToast(effectiveFrom ? `${name} mapping saved; it applies from ${formatDate(effectiveFrom)}` : `${name} mapping saved`)
+      showToast(
+        effectiveFrom
+          ? `${name} mapping saved; it applies from ${formatDate(effectiveFrom)}`
+          : `${name} mapping saved`,
+      )
     } catch (e) {
       setSaveError(errorMessage(e))
     } finally {
@@ -120,20 +139,34 @@ export function MenuMapping() {
   }
 
   let editor
-  if (item === null) editor = <p className="list-empty">No menu items yet. Import sales from Toast to bring in the menu.</p>
-  else if (menu.detailError) editor = <p className="field-error" role="alert">{menu.detailError}</p>
+  if (item === null)
+    editor = (
+      <p className="list-empty">No menu items yet. Import sales from Toast to bring in the menu.</p>
+    )
+  else if (menu.detailError)
+    editor = (
+      <p className="field-error" role="alert">
+        {menu.detailError}
+      </p>
+    )
   else if (loaded === null) {
     editor = (
       <LoadingRegion label={`Loading ${readableDishName(item.name)}…`}>
         <SkeletonCard lines={4} media />
       </LoadingRegion>
     )
-  }
-  else {
+  } else {
     editor = (
       <>
         <ItemNotes item={item} readOnly={readOnly} />
-        <IngredientsCard item={item} draft={current} groups={groups} readOnly={readOnly} onChange={setDraft} onCreate={onCreate} />
+        <IngredientsCard
+          item={item}
+          draft={current}
+          groups={groups}
+          readOnly={readOnly}
+          onChange={setDraft}
+          onCreate={onCreate}
+        />
         <ModifiersCard
           modifiers={visibleModifiers(loaded.modifiers, current, showAllModifiers)}
           totalCount={loaded.modifiers.length}
@@ -153,7 +186,10 @@ export function MenuMapping() {
           dirty={dirty}
           saving={saving}
           canSave={problem === null}
-          onDiscard={() => { setDraft(null); setSaveError(null) }}
+          onDiscard={() => {
+            setDraft(null)
+            setSaveError(null)
+          }}
           onSave={() => void save()}
         />
       </>
@@ -173,7 +209,9 @@ export function MenuMapping() {
 
       <div className="split">
         <DishPanel items={overview.items} selectedId={selectedId} onSelect={select} />
-        <div ref={editorRef} className="editor mm-editor" aria-label="Selected menu item">{editor}</div>
+        <div ref={editorRef} className="editor mm-editor" aria-label="Selected menu item">
+          {editor}
+        </div>
       </div>
 
       {editing && (
@@ -185,7 +223,13 @@ export function MenuMapping() {
           onClose={() => setEditing(null)}
           onCreate={onCreate}
           onApply={(lines) => {
-            setDraft({ ...current, modifierLines: [...current.modifierLines.filter((l) => l.modifierId !== editing.id), ...lines] })
+            setDraft({
+              ...current,
+              modifierLines: [
+                ...current.modifierLines.filter((l) => l.modifierId !== editing.id),
+                ...lines,
+              ],
+            })
             setEditing(null)
           }}
         />
@@ -208,12 +252,17 @@ export function MenuMapping() {
         open={pendingId !== null}
         title="Leave without saving?"
         onClose={() => setPendingId(null)}
-        actions={<>
-          <Button onClick={() => setPendingId(null)}>Keep editing</Button>
-          <Button variant="danger" onClick={() => pendingId && switchTo(pendingId)}>Discard changes</Button>
-        </>}
+        actions={
+          <>
+            <Button onClick={() => setPendingId(null)}>Keep editing</Button>
+            <Button variant="danger" onClick={() => pendingId && switchTo(pendingId)}>
+              Discard changes
+            </Button>
+          </>
+        }
       >
-        You have unsaved changes to {item ? readableDishName(item.name) : 'this dish'}. If you leave, they'll be lost.
+        You have unsaved changes to {item ? readableDishName(item.name) : 'this dish'}. If you
+        leave, they'll be lost.
       </Dialog>
     </>
   )

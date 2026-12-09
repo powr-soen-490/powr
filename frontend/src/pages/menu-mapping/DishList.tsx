@@ -22,7 +22,11 @@ export function StatusBadge({ item }: { item: MenuItemSummary }) {
   return <Badge tone="warning">To do</Badge>
 }
 
-export function DishList({ items, selectedId, onSelect }: {
+export function DishList({
+  items,
+  selectedId,
+  onSelect,
+}: {
   items: MenuItemSummary[]
   selectedId: string | null
   onSelect: (id: string) => void

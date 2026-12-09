@@ -10,7 +10,14 @@ function renderAt(onClick?: () => void) {
   return render(
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
-        <Route path="/login" element={<TransitionLink to="/signup" onClick={onClick}>Create an account</TransitionLink>} />
+        <Route
+          path="/login"
+          element={
+            <TransitionLink to="/signup" onClick={onClick}>
+              Create an account
+            </TransitionLink>
+          }
+        />
         <Route path="/signup" element={<p>Sign-up page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -26,7 +33,9 @@ afterEach(() => {
 describe('TransitionLink', () => {
   it('navigates inside a view transition when the browser supports it', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
-    const start = vi.fn((update: () => Promise<void>) => { void update() })
+    const start = vi.fn((update: () => Promise<void>) => {
+      void update()
+    })
     Object.assign(document, { startViewTransition: start })
     const onClick = vi.fn()
     renderAt(onClick)

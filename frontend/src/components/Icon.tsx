@@ -50,7 +50,9 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {PATHS[name].map((d) => <path key={d} d={d} />)}
+      {PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   )
 }

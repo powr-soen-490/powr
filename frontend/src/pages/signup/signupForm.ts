@@ -12,7 +12,13 @@ import {
 export type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'eula'
 export type FieldErrors = Record<Field, string | null>
 
-export const NO_ERRORS: FieldErrors = { firstName: null, lastName: null, email: null, password: null, eula: null }
+export const NO_ERRORS: FieldErrors = {
+  firstName: null,
+  lastName: null,
+  email: null,
+  password: null,
+  eula: null,
+}
 
 export interface SignupValues {
   firstName: string

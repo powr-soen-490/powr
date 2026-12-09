@@ -14,7 +14,12 @@ describe('WelcomeScreen', () => {
     render(
       <MotionConfig reducedMotion="always">
         <AnimatePresence>
-          <WelcomeScreen title="Welcome back" name="Mykonos Grill" onCovered={onCovered} onDone={onDone} />
+          <WelcomeScreen
+            title="Welcome back"
+            name="Mykonos Grill"
+            onCovered={onCovered}
+            onDone={onDone}
+          />
         </AnimatePresence>
       </MotionConfig>,
     )

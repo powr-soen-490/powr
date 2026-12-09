@@ -21,7 +21,14 @@ const OWNER: AuthUser = {
 // Just signed up: no restaurant, so no role in one either.
 const NEW_ACCOUNT: AuthUser = { ...OWNER, restaurant_id: null, restaurant_name: null, role: null }
 
-const ADDRESS = { address_line1: '1 Main St', address_line2: null, city: 'Boca Raton', region: 'FL', postal_code: '33431', country: 'US' }
+const ADDRESS = {
+  address_line1: '1 Main St',
+  address_line2: null,
+  city: 'Boca Raton',
+  region: 'FL',
+  postal_code: '33431',
+  country: 'US',
+}
 
 // A restaurant's server: nothing set up by default; each option sets one step as done.
 function server({ toast = false, address = false, vendors = false } = {}) {
@@ -29,23 +36,51 @@ function server({ toast = false, address = false, vendors = false } = {}) {
     const url = String(input)
     const method = init?.method ?? 'GET'
     if (url.endsWith('/api/pos/toast/connection')) {
-      return Promise.resolve(toast ? Response.json({ location_id: 'l1', location_name: 'Main' }) : new Response(null, { status: 404 }))
+      return Promise.resolve(
+        toast
+          ? Response.json({ location_id: 'l1', location_name: 'Main' })
+          : new Response(null, { status: 404 }),
+      )
     }
     if (url.endsWith('/api/restaurant')) {
-      return Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: address ? ADDRESS : null, pos_connected: toast }))
+      return Promise.resolve(
+        Response.json({
+          id: 'restaurant-1',
+          name: 'Mykonos Grill',
+          address: address ? ADDRESS : null,
+          pos_connected: toast,
+        }),
+      )
     }
     if (url.endsWith('/api/restaurants') && method === 'POST') {
-      return Promise.resolve(Response.json({ id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: false }, { status: 201 }))
+      return Promise.resolve(
+        Response.json(
+          { id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: false },
+          { status: 201 },
+        ),
+      )
     }
     if (url.endsWith('/api/auth/current-restaurant')) return Promise.resolve(Response.json(OWNER))
-    if (url.endsWith('/api/auth/logout')) return Promise.resolve(Response.json({ message: 'Logged out successfully.' }))
+    if (url.endsWith('/api/auth/logout'))
+      return Promise.resolve(Response.json({ message: 'Logged out successfully.' }))
     if (url.endsWith('/api/restaurant/countries')) {
-      return Promise.resolve(Response.json([{ code: 'US', name: 'United States', region_label: 'State', postal_label: 'ZIP code', regions: [{ code: 'FL', name: 'Florida' }] }]))
+      return Promise.resolve(
+        Response.json([
+          {
+            code: 'US',
+            name: 'United States',
+            region_label: 'State',
+            postal_label: 'ZIP code',
+            regions: [{ code: 'FL', name: 'Florida' }],
+          },
+        ]),
+      )
     }
     if (url.endsWith('/api/vendors') && method === 'POST') {
       return Promise.resolve(Response.json({ id: 'v1', name: 'Costco' }, { status: 201 }))
     }
-    if (url.endsWith('/api/vendors')) return Promise.resolve(Response.json(vendors ? [{ id: 'v1', name: 'Costco' }] : []))
+    if (url.endsWith('/api/vendors'))
+      return Promise.resolve(Response.json(vendors ? [{ id: 'v1', name: 'Costco' }] : []))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -92,12 +127,16 @@ describe('SetupFlow', () => {
     const fetchMock = server()
     renderFlow(null, NEW_ACCOUNT)
 
-    expect(await screen.findByRole('heading', { name: 'What’s your restaurant called?' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: 'What’s your restaurant called?' }),
+    ).toBeTruthy()
     expect(panelStep('Add your restaurant').getAttribute('aria-current')).toBe('step')
     // Nothing works without the restaurant, so it can't wait.
     expect(screen.queryByRole('button', { name: 'Skip setup for now' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Do this later' })).toBeNull()
-    fireEvent.change(screen.getByLabelText('Restaurant name'), { target: { value: ' Mykonos Grill ' } })
+    fireEvent.change(screen.getByLabelText('Restaurant name'), {
+      target: { value: ' Mykonos Grill ' },
+    })
     fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/Toronto' } })
     fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'CAD' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add restaurant' }))
@@ -105,15 +144,23 @@ describe('SetupFlow', () => {
     // Each step's form slides in once the last one has slid out.
     expect(await screen.findByLabelText('Client ID')).toBeTruthy()
     const created = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/restaurants'))
-    expect(JSON.parse(String(created?.[1]?.body))).toEqual({ name: 'Mykonos Grill', time_zone: 'America/Toronto', currency: 'CAD' })
-    const switched = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/auth/current-restaurant'))
+    expect(JSON.parse(String(created?.[1]?.body))).toEqual({
+      name: 'Mykonos Grill',
+      time_zone: 'America/Toronto',
+      currency: 'CAD',
+    })
+    const switched = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/api/auth/current-restaurant'),
+    )
     expect(JSON.parse(String(switched?.[1]?.body))).toEqual({ restaurant_id: 'restaurant-1' })
     // With the restaurant added, the rest can wait.
     expect(screen.getByRole('button', { name: 'Skip setup for now' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Do this later' }))
 
     expect(await screen.findByRole('heading', { name: 'Where do deliveries go?' })).toBeTruthy()
-    expect(within(panelStep('Connect Toast')).getByText('Skipped · you can do it later')).toBeTruthy()
+    expect(
+      within(panelStep('Connect Toast')).getByText('Skipped · you can do it later'),
+    ).toBeTruthy()
     expect(await screen.findByLabelText('Street address')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Do this later' }))
 
@@ -124,8 +171,13 @@ describe('SetupFlow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add vendor' }))
 
     expect(await screen.findByRole('heading', { name: 'You’re set for now' })).toBeTruthy()
-    const create = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/api/vendors') && init?.method === 'POST')
-    expect(JSON.parse(String(create?.[1]?.body))).toEqual({ name: 'Costco', delivery_weekdays: [0, 3] })
+    const create = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/api/vendors') && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(create?.[1]?.body))).toEqual({
+      name: 'Costco',
+      delivery_weekdays: [0, 3],
+    })
     expect(await screen.findByText('Your restaurant is added')).toBeTruthy()
     expect(screen.getByText('Your first vendor is added')).toBeTruthy()
     expect(screen.getAllByText('Later, from Home')).toHaveLength(2)
@@ -143,7 +195,9 @@ describe('SetupFlow', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add restaurant' }))
     expect(screen.getByText('Enter your restaurant’s name.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'What’s your restaurant called?' })).toBeTruthy()
-    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/restaurants'))).toBe(false)
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/restaurants'))).toBe(
+      false,
+    )
   })
 
   it('lets a new account log out instead of adding a restaurant', async () => {
@@ -234,9 +288,12 @@ describe('SetupFlow', () => {
     const fetchMock = server()
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).endsWith('/api/pos/toast/connection') && init?.method === 'PUT') {
-        return Promise.resolve(Response.json({ detail: 'Toast did not accept these keys.' }, { status: 400 }))
+        return Promise.resolve(
+          Response.json({ detail: 'Toast did not accept these keys.' }, { status: 400 }),
+        )
       }
-      if (String(input).endsWith('/api/pos/toast/connection')) return Promise.resolve(new Response(null, { status: 404 }))
+      if (String(input).endsWith('/api/pos/toast/connection'))
+        return Promise.resolve(new Response(null, { status: 404 }))
       return Promise.resolve(Response.json([]))
     })
     renderFlow({ step: 'toast' })

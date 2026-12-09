@@ -22,7 +22,11 @@ export function useMenuGap(enabled: boolean): MenuGap | null | undefined {
         if (cancelled) return
         const unmapped = countItems(overview.items).unmapped
         const mapped = overview.coverage.revenue_share
-        setGap({ total: overview.items.length, unmapped, salesShare: mapped === null ? null : 1 - Number(mapped) })
+        setGap({
+          total: overview.items.length,
+          unmapped,
+          salesShare: mapped === null ? null : 1 - Number(mapped),
+        })
       })
       .catch(() => {
         // Not allowed or offline: no step rather than a wrong number.
@@ -38,7 +42,8 @@ export function useMenuGap(enabled: boolean): MenuGap | null | undefined {
 
 // "Their sales aren't counted yet" with the share of sales at stake when it is known.
 export function describeGap(gap: MenuGap): string {
-  if (gap.salesShare === null || gap.salesShare <= 0) return "Their sales aren't counted in the forecast yet"
+  if (gap.salesShare === null || gap.salesShare <= 0)
+    return "Their sales aren't counted in the forecast yet"
   const share = Math.round(gap.salesShare * 100)
   return `They make ${share < 1 ? 'under 1' : share}% of your sales, which the forecast can't count yet`
 }

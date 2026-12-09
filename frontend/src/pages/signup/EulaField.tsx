@@ -6,7 +6,12 @@ import { FieldError } from '../../components/auth/AuthLayout'
 import EulaDialog from '../../components/auth/EulaDialog'
 
 // The "I agree to the End User License Agreement" checkbox; its link opens the agreement.
-export function EulaField({ accepted, error, inputRef, onAnswer }: {
+export function EulaField({
+  accepted,
+  error,
+  inputRef,
+  onAnswer,
+}: {
   accepted: boolean
   error: string | null
   inputRef: RefObject<HTMLInputElement | null>
@@ -42,7 +47,11 @@ export function EulaField({ accepted, error, inputRef, onAnswer }: {
       </div>
 
       {open && (
-        <EulaDialog onAccept={() => answer(true)} onDecline={() => answer(false)} onDismiss={() => setOpen(false)} />
+        <EulaDialog
+          onAccept={() => answer(true)}
+          onDecline={() => answer(false)}
+          onDismiss={() => setOpen(false)}
+        />
       )}
     </>
   )

@@ -19,7 +19,13 @@ const EASE = [0.22, 1, 0.36, 1] as const
 // Only the owner changes it, like the other restaurant-wide settings. "Add address" opens the
 // form inside this card, which grows to fit it and closes again with the saved address.
 // startEditing opens the form at once (the marketplace's "Open Restaurant details" link).
-export function AddressCard({ canEdit, startEditing = false }: { canEdit: boolean; startEditing?: boolean }) {
+export function AddressCard({
+  canEdit,
+  startEditing = false,
+}: {
+  canEdit: boolean
+  startEditing?: boolean
+}) {
   // undefined while loading; 'error' when it could not be loaded, which must not look like "Not added"
   const [address, setAddress] = useState<Address | null | 'error' | undefined>(undefined)
   const [editing, setEditing] = useState(startEditing && canEdit)
@@ -29,9 +35,15 @@ export function AddressCard({ canEdit, startEditing = false }: { canEdit: boolea
   useEffect(() => {
     let active = true
     getRestaurant()
-      .then((restaurant) => { if (active) setAddress(restaurant.address) })
-      .catch(() => { if (active) setAddress('error') })
-    return () => { active = false }
+      .then((restaurant) => {
+        if (active) setAddress(restaurant.address)
+      })
+      .catch(() => {
+        if (active) setAddress('error')
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -39,8 +51,17 @@ export function AddressCard({ canEdit, startEditing = false }: { canEdit: boolea
   }, [startEditing])
 
   let text: ReactNode
-  if (address === undefined) text = <><span className="visually-hidden">Loading…</span><Skeleton width={220} /></>
-  else if (address === 'error') text = <span className="st-empty">Couldn't load the address. Refresh the page to try again.</span>
+  if (address === undefined)
+    text = (
+      <>
+        <span className="visually-hidden">Loading…</span>
+        <Skeleton width={220} />
+      </>
+    )
+  else if (address === 'error')
+    text = (
+      <span className="st-empty">Couldn't load the address. Refresh the page to try again.</span>
+    )
   else if (address === null) text = <span className="st-empty">Not added</span>
   else text = formatAddress(address)
 
@@ -65,7 +86,14 @@ export function AddressCard({ canEdit, startEditing = false }: { canEdit: boolea
           </AnimatePresence>
         </div>
         {canOpen && (
-          <button type="button" className="btn btn-secondary" onClick={() => { setJustSaved(false); setEditing(true) }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setJustSaved(false)
+              setEditing(true)
+            }}
+          >
             <MapPin size={18} aria-hidden="true" /> {address ? 'Edit address' : 'Add address'}
           </button>
         )}
@@ -81,7 +109,10 @@ export function AddressCard({ canEdit, startEditing = false }: { canEdit: boolea
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.35, ease: EASE }}
           >
-            <p className="label st-address-help">Where vendors deliver your orders. The vendor marketplace shows the vendors that deliver to its postal code.</p>
+            <p className="label st-address-help">
+              Where vendors deliver your orders. The vendor marketplace shows the vendors that
+              deliver to its postal code.
+            </p>
             <AddressForm
               onCancel={() => setEditing(false)}
               onSaved={(saved) => {

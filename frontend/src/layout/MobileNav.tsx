@@ -34,10 +34,16 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
   const theme = useTheme()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
+  const photo = usePicture(
+    user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined,
+  )
   const tabs = items.filter((item) => item.id !== 'settings')
   const settings = items.find((item) => item.id === 'settings')
-  const avatar = photo ? <img src={photo} alt="" /> : initials(user?.restaurant_name || user?.email || 'POWR')
+  const avatar = photo ? (
+    <img src={photo} alt="" />
+  ) : (
+    initials(user?.restaurant_name || user?.email || 'POWR')
+  )
 
   return (
     <>
@@ -51,7 +57,9 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
             aria-haspopup="dialog"
             aria-label="Account and settings"
           >
-            <span className="sidebar-avatar small" aria-hidden="true">{avatar}</span>
+            <span className="sidebar-avatar small" aria-hidden="true">
+              {avatar}
+            </span>
           </button>
         )}
       </header>
@@ -86,7 +94,9 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
       <AccountSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
         {user?.restaurant_name && (
           <div className="sidebar-restaurant">
-            <span className="sidebar-avatar" aria-hidden="true">{avatar}</span>
+            <span className="sidebar-avatar" aria-hidden="true">
+              {avatar}
+            </span>
             <strong>{user.restaurant_name}</strong>
           </div>
         )}
@@ -107,13 +117,26 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
         {user && <PosStatus />}
         {user && onLoggedOut && (
           <div className="sidebar-session">
-            <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>
-            <p>Logged in as <span className="sidebar-email" title={user.email}>{user.email}</span></p>
-            <button type="button" className="sidebar-logout" onClick={() => {
-              // Close the sheet first, so Esc in the dialog doesn't close both and lose focus.
-              setSheetOpen(false)
-              setConfirming(true)
-            }} aria-label="Log out" title="Log out">
+            <span className="sidebar-avatar small" aria-hidden="true">
+              {initials(user.email)}
+            </span>
+            <p>
+              Logged in as{' '}
+              <span className="sidebar-email" title={user.email}>
+                {user.email}
+              </span>
+            </p>
+            <button
+              type="button"
+              className="sidebar-logout"
+              onClick={() => {
+                // Close the sheet first, so Esc in the dialog doesn't close both and lose focus.
+                setSheetOpen(false)
+                setConfirming(true)
+              }}
+              aria-label="Log out"
+              title="Log out"
+            >
               <SignOut size={20} aria-hidden="true" />
             </button>
           </div>
@@ -136,7 +159,15 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
 
 // A sheet that slides up from the bottom. Esc or a tap on the scrim closes it, and focus moves
 // in when it opens and back to the button when it closes.
-function AccountSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+function AccountSheet({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+}) {
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
 

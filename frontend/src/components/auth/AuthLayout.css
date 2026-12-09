@@ -43,7 +43,7 @@
   font-size: 36px;
   line-height: 44px;
   font-weight: 500;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 
 .auth-subheading {
@@ -337,8 +337,8 @@
   height: 100vh;
   padding: 56px 64px 40px;
   overflow: hidden;
-  background: radial-gradient(circle at 20% 15%, #0B5C47 0%, var(--color-forest) 55%);
-  color: #D5E8DF;
+  background: radial-gradient(circle at 20% 15%, #0b5c47 0%, var(--color-forest) 55%);
+  color: #d5e8df;
 }
 
 .auth-aside-logo {
@@ -356,7 +356,7 @@
   bottom: -70px;
   width: 240px;
   height: auto;
-  opacity: .06;
+  opacity: 0.06;
   pointer-events: none;
 }
 
@@ -368,7 +368,7 @@
 }
 
 .auth-aside-logo-link:hover .auth-aside-logo {
-  opacity: .85;
+  opacity: 0.85;
 }
 
 .auth-aside-logo-link:focus-visible {
@@ -461,8 +461,8 @@
   font-size: 52px;
   line-height: 60px;
   font-weight: 500;
-  letter-spacing: -.03em;
-  color: #FFFFFF;
+  letter-spacing: -0.03em;
+  color: #ffffff;
 }
 
 .auth-tagline em {
@@ -514,7 +514,7 @@
   align-items: center;
   gap: 16px;
   padding: 15px 20px;
-  border: 1px solid rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-8);
   font-size: 15px;
 }
@@ -526,7 +526,7 @@
 
 .auth-step strong {
   font-size: 17px;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .auth-step-number {
@@ -536,15 +536,15 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border: 1.5px solid rgba(255, 255, 255, .5);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
   border-radius: var(--radius-full);
   font-weight: 700;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .auth-step.current {
   border-color: var(--color-mint);
-  background: rgba(255, 255, 255, .06);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .auth-step.current .auth-step-number {
@@ -554,13 +554,17 @@
 }
 
 .auth-step.done .auth-step-number {
-  border-color: #4CAF6A;
-  background: #4CAF6A;
+  border-color: #4caf6a;
+  background: #4caf6a;
 }
 
 /* A step the owner chose to do later (the setup flow's "Do this later"). */
-.auth-step.skipped { opacity: .7; }
-.auth-step.skipped .auth-step-number { border-style: dashed; }
+.auth-step.skipped {
+  opacity: 0.7;
+}
+.auth-step.skipped .auth-step-number {
+  border-style: dashed;
+}
 
 /* Password rules under the sign-up field */
 .password-checks {

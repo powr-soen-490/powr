@@ -50,7 +50,11 @@ function fieldError(message: string): [Field, string] | null {
   return null
 }
 
-export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
+export function AddressForm({
+  onSaved,
+  onCancel,
+  cancelLabel = 'Cancel',
+}: {
   // Called with the address as the server stored it (e.g. "H3A 0G4").
   onSaved: (address: Address) => void
   onCancel: () => void
@@ -118,7 +122,10 @@ export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
 
     setSaving(true)
     try {
-      const saved = await saveAddress({ ...form, address_line2: form.address_line2?.trim() || null })
+      const saved = await saveAddress({
+        ...form,
+        address_line2: form.address_line2?.trim() || null,
+      })
       if (saved.address) {
         // Shows the postal code and state the way the server stored them (e.g. H3A 0G4)
         setForm({ ...saved.address, address_line2: saved.address.address_line2 ?? '' })
@@ -158,7 +165,11 @@ export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
         void save()
       }}
     >
-      {pageError && <div className="address-wide"><Alert title="Something went wrong.">{pageError}</Alert></div>}
+      {pageError && (
+        <div className="address-wide">
+          <Alert title="Something went wrong.">{pageError}</Alert>
+        </div>
+      )}
       {/* First: the state list, the postal code's label and its example all depend on it. */}
       <Select
         className="address-country"
@@ -206,7 +217,9 @@ export function AddressForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: {
         error={errors.postal_code}
       />
       <div className="address-actions">
-        <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
+        <Button variant="secondary" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
         <Button variant="primary" type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save address'}
         </Button>

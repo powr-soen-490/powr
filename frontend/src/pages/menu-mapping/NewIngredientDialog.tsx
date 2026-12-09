@@ -26,7 +26,12 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 // the vendor and pack (what one pack holds and costs) give the recipe its cost. The banner shows
 // the catalog picture for the name as it is typed (lib/food.ts), or a neutral letter when nothing
 // matches; an uploaded photo replaces it and is kept with the ingredient on Create.
-export function NewIngredientDialog({ name: initialName, groups, onCreated, onClose }: {
+export function NewIngredientDialog({
+  name: initialName,
+  groups,
+  onCreated,
+  onClose,
+}: {
   name: string
   groups: UnitGroup[]
   onCreated: (ingredient: IngredientRef) => void
@@ -48,25 +53,36 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
   const [photoError, setPhotoError] = useState<string | null>(null)
 
   useEffect(() => {
-    listVendors().then(setVendors).catch(() => setVendors([]))
+    listVendors()
+      .then(setVendors)
+      .catch(() => setVendors([]))
   }, [])
 
   const kindUnits = groups.find((g) => g.units.includes(unit))?.units ?? [unit]
   const chosenPackUnit = kindUnits.includes(packUnit) ? packUnit : unit
-  const unitOptions = groups.flatMap((g) => g.units.map((u) => ({ value: u, label: `${u} (${g.kind})` })))
-  const incompleteVendor = vendorId === NEW_VENDOR && (vendorName.trim() === '' || deliveryDays.length === 0)
+  const unitOptions = groups.flatMap((g) =>
+    g.units.map((u) => ({ value: u, label: `${u} (${g.kind})` })),
+  )
+  const incompleteVendor =
+    vendorId === NEW_VENDOR && (vendorName.trim() === '' || deliveryDays.length === 0)
 
   async function pickPhoto(file: File) {
     setPhotoError(null)
     try {
       setPhoto(await squarePicture(file, 128))
     } catch (problem) {
-      setPhotoError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+      setPhotoError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
     }
   }
 
   function toggleDay(day: number) {
-    setDeliveryDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()))
+    setDeliveryDays((days) =>
+      days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort(),
+    )
   }
 
   async function create() {
@@ -75,7 +91,10 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
     try {
       let vendor: string | null = vendorId === '' ? null : vendorId
       if (vendorId === NEW_VENDOR) {
-        const created = await createVendor({ name: vendorName.trim(), delivery_weekdays: deliveryDays })
+        const created = await createVendor({
+          name: vendorName.trim(),
+          delivery_weekdays: deliveryDays,
+        })
         setVendors((list) => [...list, created])
         setVendorId(created.id)
         vendor = created.id
@@ -104,14 +123,24 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
       width={520}
       title="New ingredient"
       onClose={onClose}
-      actions={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={saving || name.trim() === '' || incompleteVendor} onClick={() => void create()}>
-          Create ingredient
-        </Button>
-      </>}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={saving || name.trim() === '' || incompleteVendor}
+            onClick={() => void create()}
+          >
+            Create ingredient
+          </Button>
+        </>
+      }
     >
-      {error && <p className="field-error" role="alert">{error}</p>}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
       <TextField label="Name" value={name} onChange={setName} />
       <div className="new-ingredient-banner">
         <FoodPicture
@@ -122,7 +151,9 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
         <div>
           <strong>{bannerTitle(name, photo)}</strong>
           <span className="label">
-            {photo ? 'It replaces the catalog picture once you create the ingredient.' : 'Drop a photo below to use your own instead.'}
+            {photo
+              ? 'It replaces the catalog picture once you create the ingredient.'
+              : 'Drop a photo below to use your own instead.'}
           </span>
         </div>
       </div>
@@ -133,7 +164,11 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
         onPick={(file) => void pickPhoto(file)}
         onRemove={() => setPhoto(null)}
       />
-      {photoError && <p className="field-error" role="alert">{photoError}</p>}
+      {photoError && (
+        <p className="field-error" role="alert">
+          {photoError}
+        </p>
+      )}
       <Select
         label="Measured in"
         help="Recipes can use any unit of the same kind: an ingredient measured in g also takes kg, oz or lb."
@@ -153,13 +188,22 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
       />
       {vendorId === NEW_VENDOR && (
         <>
-          <TextField label="Vendor name" placeholder="e.g. Sysco" value={vendorName} onChange={setVendorName} />
+          <TextField
+            label="Vendor name"
+            placeholder="e.g. Sysco"
+            value={vendorName}
+            onChange={setVendorName}
+          />
           <fieldset className="field">
             <legend className="field-label">Delivers on</legend>
             <div className="field-row">
               {WEEKDAYS.map((label, day) => (
                 <label key={label} className="checkbox">
-                  <input type="checkbox" checked={deliveryDays.includes(day)} onChange={() => toggleDay(day)} />
+                  <input
+                    type="checkbox"
+                    checked={deliveryDays.includes(day)}
+                    onChange={() => toggleDay(day)}
+                  />
                   {label}
                 </label>
               ))}
@@ -168,7 +212,13 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
         </>
       )}
       <div className="field-row">
-        <NumberField className="grow" label="Pack holds (optional)" placeholder="e.g. 5" value={packSize} onChange={setPackSize} />
+        <NumberField
+          className="grow"
+          label="Pack holds (optional)"
+          placeholder="e.g. 5"
+          value={packSize}
+          onChange={setPackSize}
+        />
         <Select
           className="w-100"
           label="Unit"
@@ -176,7 +226,14 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
           options={kindUnits.map((u) => ({ value: u, label: u }))}
           onChange={setPackUnit}
         />
-        <NumberField className="grow" label="Pack price (optional)" unit="$" placeholder="0.00" value={packPrice} onChange={setPackPrice} />
+        <NumberField
+          className="grow"
+          label="Pack price (optional)"
+          unit="$"
+          placeholder="0.00"
+          value={packPrice}
+          onChange={setPackPrice}
+        />
       </div>
     </Dialog>
   )

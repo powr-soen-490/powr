@@ -19,7 +19,10 @@ const countries: Country[] = [
     name: 'United States',
     region_label: 'State',
     postal_label: 'ZIP code',
-    regions: [{ code: 'FL', name: 'Florida' }, { code: 'NY', name: 'New York' }],
+    regions: [
+      { code: 'FL', name: 'Florida' },
+      { code: 'NY', name: 'New York' },
+    ],
   },
   {
     code: 'CA',
@@ -37,10 +40,18 @@ const boca: Address = {
   postal_code: '33431',
   country: 'US',
 }
-const restaurant = (address: Address | null): Restaurant => ({ id: 'r-1', name: 'Mykonos Grill', address, pos_connected: false })
+const restaurant = (address: Address | null): Restaurant => ({
+  id: 'r-1',
+  name: 'Mykonos Grill',
+  address,
+  pos_connected: false,
+})
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 // Answers each "METHOD url" with its queued replies; the last reply repeats.
@@ -54,7 +65,9 @@ function serve(routes: Record<string, Response[]>) {
 }
 
 function sentBody(key: string): unknown {
-  const call = fetchMock.mock.calls.find(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key)
+  const call = fetchMock.mock.calls.find(
+    ([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key,
+  )
   return JSON.parse(String(call?.[1]?.body))
 }
 
@@ -63,7 +76,13 @@ function addressCard() {
 }
 
 function user(role: string) {
-  return { user_id: 'u-1', restaurant_id: 'r-1', restaurant_name: 'Mykonos Grill', email: 'john@example.com', role }
+  return {
+    user_id: 'u-1',
+    restaurant_id: 'r-1',
+    restaurant_name: 'Mykonos Grill',
+    email: 'john@example.com',
+    role,
+  }
 }
 
 function input(label: string) {
@@ -75,7 +94,11 @@ function type(label: string, value: string) {
 }
 
 async function show(onCancel = vi.fn(), onSaved = vi.fn()) {
-  render(<ToastProvider><AddressForm onCancel={onCancel} onSaved={onSaved} /></ToastProvider>)
+  render(
+    <ToastProvider>
+      <AddressForm onCancel={onCancel} onSaved={onSaved} />
+    </ToastProvider>,
+  )
   await screen.findByLabelText('Street address')
 }
 
@@ -152,15 +175,23 @@ describe('Delivery address', () => {
 
   it('hides the form when the address cannot be loaded, and tries again', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    render(<ToastProvider><AddressForm onCancel={vi.fn()} onSaved={vi.fn()} /></ToastProvider>)
-    expect(await screen.findByText(/Couldn't load your address\. Could not reach the server/)).not.toBeNull()
+    render(
+      <ToastProvider>
+        <AddressForm onCancel={vi.fn()} onSaved={vi.fn()} />
+      </ToastProvider>,
+    )
+    expect(
+      await screen.findByText(/Couldn't load your address\. Could not reach the server/),
+    ).not.toBeNull()
     // An empty form here could be saved over the real address the user cannot see
     expect(screen.queryByLabelText('Street address')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save address' })).toBeNull()
 
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect((await screen.findByLabelText<HTMLInputElement>('Street address')).value).toBe('123 Main Street')
+    expect((await screen.findByLabelText<HTMLInputElement>('Street address')).value).toBe(
+      '123 Main Street',
+    )
   })
 
   it('closes the form with Cancel', async () => {
@@ -177,7 +208,11 @@ describe('Delivery address', () => {
       [COUNTRIES]: [json(countries)],
       [SAVE]: [json(restaurant(boca))],
     })
-    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Settings user={user('owner')} />
+      </ToastProvider>,
+    )
     fireEvent.click(await screen.findByRole('button', { name: 'Add address' }))
     await within(addressCard()).findByLabelText('Street address')
     expect(screen.queryByRole('button', { name: 'Add address' })).toBeNull()
@@ -188,7 +223,11 @@ describe('Delivery address', () => {
     type('ZIP code', '33431')
     fireEvent.click(screen.getByRole('button', { name: 'Save address' }))
 
-    await waitFor(() => expect(within(addressCard()).getByText(/123 Main Street, Boca Raton, FL 33431/)).not.toBeNull())
+    await waitFor(() =>
+      expect(
+        within(addressCard()).getByText(/123 Main Street, Boca Raton, FL 33431/),
+      ).not.toBeNull(),
+    )
     expect(within(addressCard()).getByText('Saved')).not.toBeNull()
     await waitFor(() => expect(screen.queryByLabelText('Street address')).toBeNull())
     expect(screen.getByRole('button', { name: 'Edit address' })).not.toBeNull()
@@ -196,20 +235,34 @@ describe('Delivery address', () => {
 
   it('opens the form at once when a link asks for the restaurant details', async () => {
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
-    render(<ToastProvider><Settings user={user('owner')} initialView="restaurant" /></ToastProvider>)
-    expect((await within(addressCard()).findByLabelText<HTMLInputElement>('Street address')).value).toBe('123 Main Street')
+    render(
+      <ToastProvider>
+        <Settings user={user('owner')} initialView="restaurant" />
+      </ToastProvider>,
+    )
+    expect(
+      (await within(addressCard()).findByLabelText<HTMLInputElement>('Street address')).value,
+    ).toBe('123 Main Street')
   })
 
   it('asks for the address in Settings when there is none', async () => {
     serve({ [GET]: [json(restaurant(null))], [COUNTRIES]: [json(countries)] })
-    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Settings user={user('owner')} />
+      </ToastProvider>,
+    )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add address' })).not.toBeNull())
     expect(within(addressCard()).getByText('Not added')).not.toBeNull()
   })
 
   it('lets only the owner change the address in Settings', async () => {
     serve({ [GET]: [json(restaurant(boca))], [COUNTRIES]: [json(countries)] })
-    render(<ToastProvider><Settings user={user('kitchen_manager')} /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Settings user={user('kitchen_manager')} />
+      </ToastProvider>,
+    )
     await waitFor(() => expect(screen.getByText(/Boca Raton, FL 33431/)).not.toBeNull())
     expect(screen.queryByRole('button', { name: 'Edit address' })).toBeNull()
     expect(screen.getByText(/Only the owner can change it/)).not.toBeNull()
@@ -217,7 +270,11 @@ describe('Delivery address', () => {
 
   it('does not mistake a failed load for a missing address in Settings', async () => {
     serve({ [GET]: [json({ detail: 'Could not reach the restaurant details. Try again.' }, 500)] })
-    render(<ToastProvider><Settings user={user('owner')} /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Settings user={user('owner')} />
+      </ToastProvider>,
+    )
     expect(await screen.findByText(/Couldn't load the address/)).not.toBeNull()
     expect(within(addressCard()).queryByText('Not added')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add address' })).toBeNull()

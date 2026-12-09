@@ -43,7 +43,12 @@ async function loadIngredients(vendor: MarketplaceVendor): Promise<Ingredient[]>
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAdded }: {
+export function AddToMyVendorsDialog({
+  vendor,
+  preselectProductId,
+  onClose,
+  onAdded,
+}: {
   vendor: MarketplaceVendor
   preselectProductId?: string // opened from a row of the comparison
   onClose: () => void
@@ -63,13 +68,22 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
     ])
       .then(([found, myItems]) => {
         if (cancelled) return
-        const added = new Set(myItems.map((i) => i.marketplace_product_id).filter((id): id is string => id !== null))
+        const added = new Set(
+          myItems.map((i) => i.marketplace_product_id).filter((id): id is string => id !== null),
+        )
         setIngredients(found)
         setAlreadyAdded(added)
-        setRows(Object.fromEntries(vendor.products.map((p) => [p.id, {
-          checked: p.id === preselectProductId && !added.has(p.id),
-          ingredient: matchingIngredient(p, found)?.id ?? '',
-        }])))
+        setRows(
+          Object.fromEntries(
+            vendor.products.map((p) => [
+              p.id,
+              {
+                checked: p.id === preselectProductId && !added.has(p.id),
+                ingredient: matchingIngredient(p, found)?.id ?? '',
+              },
+            ]),
+          ),
+        )
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(errorMessage(err))
@@ -88,10 +102,14 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
   }
 
   function checkAll(checked: boolean) {
-    setRows((current) => Object.fromEntries(Object.entries(current).map(([id, row]) => [
-      id,
-      { ...row, checked: checked && !alreadyAdded.has(id) },
-    ])))
+    setRows((current) =>
+      Object.fromEntries(
+        Object.entries(current).map(([id, row]) => [
+          id,
+          { ...row, checked: checked && !alreadyAdded.has(id) },
+        ]),
+      ),
+    )
   }
 
   async function add() {
@@ -119,19 +137,31 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
       width={760}
       title={`Add ${vendor.name} to my vendors`}
       onClose={onClose}
-      actions={<>
-        <span className="caption add-count">{chosen.length} of {addable.length} selected</span>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={saving || chosen.length === 0 || missingIngredient} onClick={() => void add()}>
-          {saving ? 'Adding…' : `Add ${chosen.length} product${chosen.length === 1 ? '' : 's'}`}
-        </Button>
-      </>}
+      actions={
+        <>
+          <span className="caption add-count">
+            {chosen.length} of {addable.length} selected
+          </span>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={saving || chosen.length === 0 || missingIngredient}
+            onClick={() => void add()}
+          >
+            {saving ? 'Adding…' : `Add ${chosen.length} product${chosen.length === 1 ? '' : 's'}`}
+          </Button>
+        </>
+      }
     >
       <p className="add-intro">
-        Choose the products you buy from {vendor.name}, and which of your ingredients each one is for.
-        You can add the order minimum and cutoff time afterwards on the My vendors tab.
+        Choose the products you buy from {vendor.name}, and which of your ingredients each one is
+        for. You can add the order minimum and cutoff time afterwards on the My vendors tab.
       </p>
-      {error && <div className="field-error" role="alert">{error}</div>}
+      {error && (
+        <div className="field-error" role="alert">
+          {error}
+        </div>
+      )}
       {ingredients === null ? (
         !error && (
           <LoadingRegion label="Loading your ingredients…">
@@ -141,8 +171,12 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
       ) : (
         <>
           <div className="field-row add-bulk">
-            <Button size="sm" onClick={() => checkAll(true)} disabled={addable.length === 0}>Select all</Button>
-            <Button size="sm" onClick={() => checkAll(false)} disabled={chosen.length === 0}>Deselect all</Button>
+            <Button size="sm" onClick={() => checkAll(true)} disabled={addable.length === 0}>
+              Select all
+            </Button>
+            <Button size="sm" onClick={() => checkAll(false)} disabled={chosen.length === 0}>
+              Deselect all
+            </Button>
           </div>
           <ul className="add-products">
             {vendor.products.map((product) => {
@@ -160,26 +194,39 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
                     />
                     <span>
                       <span className="strong">{product.product_name}</span>
-                      <span className="caption"> · {product.pack_description} · {formatMoney(product.price_per_pack)} ({formatMoney(product.price_per_unit)} / {product.unit})</span>
+                      <span className="caption">
+                        {' '}
+                        · {product.pack_description} · {formatMoney(product.price_per_pack)} (
+                        {formatMoney(product.price_per_unit)} / {product.unit})
+                      </span>
                     </span>
                   </label>
                   {already ? (
                     <Badge tone="success">Already added</Badge>
-                  ) : row.checked && (
-                    <Select
-                      compact
-                      className="add-ingredient"
-                      label={`My ingredient for ${product.product_name}`}
-                      hideLabel
-                      value={row.ingredient}
-                      error={row.ingredient ? undefined : `Choose an ingredient measured by ${MEASURED_BY[product.kind]}`}
-                      options={[
-                        { value: '', label: 'Choose an ingredient…' },
-                        { value: NEW_INGREDIENT, label: `New ingredient: ${product.ingredient_name}` },
-                        ...sameKind.map((i) => ({ value: i.id, label: i.name })),
-                      ]}
-                      onChange={(value) => setRow(product.id, { ingredient: value })}
-                    />
+                  ) : (
+                    row.checked && (
+                      <Select
+                        compact
+                        className="add-ingredient"
+                        label={`My ingredient for ${product.product_name}`}
+                        hideLabel
+                        value={row.ingredient}
+                        error={
+                          row.ingredient
+                            ? undefined
+                            : `Choose an ingredient measured by ${MEASURED_BY[product.kind]}`
+                        }
+                        options={[
+                          { value: '', label: 'Choose an ingredient…' },
+                          {
+                            value: NEW_INGREDIENT,
+                            label: `New ingredient: ${product.ingredient_name}`,
+                          },
+                          ...sameKind.map((i) => ({ value: i.id, label: i.name })),
+                        ]}
+                        onChange={(value) => setRow(product.id, { ingredient: value })}
+                      />
+                    )
                   )}
                 </li>
               )

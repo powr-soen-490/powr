@@ -15,7 +15,12 @@ import { CredentialsForm } from '../toast-settings/ToastParts'
 // onLater when the owner chooses to do it later.
 type StepProps = { onDone: () => void; onLater: () => void }
 
-function Actions({ pending, label, pendingLabel, onLater }: {
+function Actions({
+  pending,
+  label,
+  pendingLabel,
+  onLater,
+}: {
   pending: boolean
   label: string
   pendingLabel: string
@@ -24,7 +29,12 @@ function Actions({ pending, label, pendingLabel, onLater }: {
   return (
     <div className="setup-actions">
       <SubmitButton pending={pending} label={label} pendingLabel={pendingLabel} />
-      <button type="button" className="link-button setup-later" onClick={onLater} disabled={pending}>
+      <button
+        type="button"
+        className="link-button setup-later"
+        onClick={onLater}
+        disabled={pending}
+      >
         Do this later
       </button>
     </div>
@@ -39,7 +49,9 @@ export function AlreadyDone({ children, onDone }: { children: ReactNode; onDone:
         <CheckCircle size={22} weight="duotone" aria-hidden="true" />
         <span>{children}</span>
       </p>
-      <button type="button" className="auth-button" onClick={onDone}>Continue</button>
+      <button type="button" className="auth-button" onClick={onDone}>
+        Continue
+      </button>
     </div>
   )
 }
@@ -68,7 +80,10 @@ const CURRENCIES = [
 ]
 
 // Older names some devices still report, for zones in the list.
-const SAME_ZONE: Record<string, string> = { 'America/Montreal': 'America/Toronto', 'US/Eastern': 'America/New_York' }
+const SAME_ZONE: Record<string, string> = {
+  'America/Montreal': 'America/Toronto',
+  'US/Eastern': 'America/New_York',
+}
 
 // The device's time zone when it is one of the list, Toronto otherwise.
 function deviceTimeZone(): string {
@@ -102,7 +117,11 @@ export function RestaurantStep({ onCreated }: { onCreated: (user: AuthUser) => v
     setPending(true)
     setError(null)
     try {
-      const restaurant = await createRestaurant({ name: name.trim(), time_zone: timeZone, currency })
+      const restaurant = await createRestaurant({
+        name: name.trim(),
+        time_zone: timeZone,
+        currency,
+      })
       onCreated(await setCurrentRestaurant(restaurant.id))
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
@@ -133,8 +152,13 @@ export function RestaurantStep({ onCreated }: { onCreated: (user: AuthUser) => v
 }
 
 const CANADIAN_ZONES = new Set([
-  'America/Vancouver', 'America/Edmonton', 'America/Regina', 'America/Winnipeg', 'America/Toronto',
-  'America/Halifax', 'America/St_Johns',
+  'America/Vancouver',
+  'America/Edmonton',
+  'America/Regina',
+  'America/Winnipeg',
+  'America/Toronto',
+  'America/Halifax',
+  'America/St_Johns',
 ])
 
 // The Toast page's credentials form, with "Do this later" under it.
@@ -175,7 +199,9 @@ export function ToastStep({ onDone, onLater }: StepProps) {
       onSubmit={() => void submit()}
       beforeSubmit={<FieldError id="setup-toast-error" message={error} />}
     >
-      <button type="button" className="link-button setup-later" onClick={onLater}>Do this later</button>
+      <button type="button" className="link-button setup-later" onClick={onLater}>
+        Do this later
+      </button>
     </CredentialsForm>
   )
 }
@@ -189,7 +215,9 @@ export function VendorStep({ onDone, onLater }: StepProps) {
   const [error, setError] = useState<string | null>(null)
 
   function toggle(day: number) {
-    setDays((current) => (current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()))
+    setDays((current) =>
+      current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort(),
+    )
     setError(null)
   }
 
@@ -211,17 +239,30 @@ export function VendorStep({ onDone, onLater }: StepProps) {
 
   return (
     <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
-      <TextField id="setup-vendor-name" label="Vendor name" type="text" autoComplete="organization"
-        placeholder="e.g. Costco" value={name} error={null}
+      <TextField
+        id="setup-vendor-name"
+        label="Vendor name"
+        type="text"
+        autoComplete="organization"
+        placeholder="e.g. Costco"
+        value={name}
+        error={null}
         onChange={(value) => {
           setName(value)
           setError(null)
-        }} />
+        }}
+      />
       <fieldset className="setup-days">
         <legend className="field-label">Delivery days</legend>
         <div className="setup-day-list">
           {WEEKDAYS.map((day, i) => (
-            <button key={day} type="button" className="setup-day" aria-pressed={days.includes(i)} onClick={() => toggle(i)}>
+            <button
+              key={day}
+              type="button"
+              className="setup-day"
+              aria-pressed={days.includes(i)}
+              onClick={() => toggle(i)}
+            >
               {day}
             </button>
           ))}

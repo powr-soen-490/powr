@@ -19,10 +19,14 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
     <div className="si-page">
       <header className="si-header">
         <div>
-          <Button variant="ghost" className="si-back" onClick={onBack}>‹ Back to Settings</Button>
+          <Button variant="ghost" className="si-back" onClick={onBack}>
+            ‹ Back to Settings
+          </Button>
           <p className="si-kicker">Toast POS</p>
           <h1>Import sales history</h1>
-          <p className="subtitle">Bring your Toast orders into POWR so the forecast learns from what you actually sold.</p>
+          <p className="subtitle">
+            Bring your Toast orders into POWR so the forecast learns from what you actually sold.
+          </p>
         </div>
         <ToastConnectLink className="btn btn-primary">Manage Toast connection</ToastConnectLink>
       </header>
@@ -32,9 +36,14 @@ export function SalesImport({ onBack }: { onBack: () => void }) {
       {job?.status === 'failed' && (
         <Alert
           title="The import stopped."
-          action={<Button size="sm" disabled={busy} onClick={() => send(() => retrySalesImport(job.id))}>Retry import</Button>}
+          action={
+            <Button size="sm" disabled={busy} onClick={() => send(() => retrySalesImport(job.id))}>
+              Retry import
+            </Button>
+          }
         >
-          {job.error} {number.format(job.orders_imported)} orders are already saved; retrying continues from there.
+          {job.error} {number.format(job.orders_imported)} orders are already saved; retrying
+          continues from there.
         </Alert>
       )}
 

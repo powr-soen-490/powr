@@ -50,7 +50,9 @@ function toUiVendor(v: ApiVendor): Vendor {
       // "$1,500.00 minimum", written like on the marketplace cards
       v.order_minimum_amount !== null && formatMinimum(v.order_minimum_amount),
       v.order_cutoff_time && `Cutoff ${v.order_cutoff_time}`,
-    ].filter(Boolean).join(' · '),
+    ]
+      .filter(Boolean)
+      .join(' · '),
     fromMarketplace: v.source === 'marketplace',
     needsDetails: needsDetails(v),
   }
@@ -58,7 +60,9 @@ function toUiVendor(v: ApiVendor): Vendor {
 
 // onOpenRestaurantDetails: opens Settings > Restaurant details, where the marketplace's address
 // is entered.
-export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails?: () => void } = {}) {
+export function Inventory({
+  onOpenRestaurantDetails,
+}: { onOpenRestaurantDetails?: () => void } = {}) {
   const { items, vendors, saveItem, saveVendor } = useMockData()
   const { showToast } = useToast()
   const [tab, setTab] = useState(TABS[0])
@@ -135,9 +139,13 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
     <>
       <header className="vd-header">
         <div>
-          <p className="vd-kicker">{plural(items.length, 'ingredient')} · {plural(displayVendors.length, 'vendor')}</p>
+          <p className="vd-kicker">
+            {plural(items.length, 'ingredient')} · {plural(displayVendors.length, 'vendor')}
+          </p>
           <h1>Vendors</h1>
-          <p className="subtitle">How you buy each ingredient, what it costs, and how long it takes to arrive.</p>
+          <p className="subtitle">
+            How you buy each ingredient, what it costs, and how long it takes to arrive.
+          </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setEditingVendor(null)}>
           <Plus size={18} aria-hidden="true" /> Add vendor
@@ -161,19 +169,37 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
 
           <section className="card flush vd-items" aria-label="Vendor items">
             <div className="filter-bar">
-              <SearchField className="w-320" label="Search items" placeholder="e.g. feta" value={query} onChange={setQuery} />
+              <SearchField
+                className="w-320"
+                label="Search items"
+                placeholder="e.g. feta"
+                value={query}
+                onChange={setQuery}
+              />
               <Select
                 className="w-200"
                 label="Vendor"
                 value={vendorId}
-                options={[{ value: 'all', label: 'All vendors' }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]}
+                options={[
+                  { value: 'all', label: 'All vendors' },
+                  ...vendors.map((v) => ({ value: v.id, label: v.name })),
+                ]}
                 onChange={setVendorId}
               />
-              <Select className="w-200" label="Sort by" value={sort} options={SORT_OPTIONS} onChange={(s) => setSort(s as ItemSort)} />
+              <Select
+                className="w-200"
+                label="Sort by"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(s) => setSort(s as ItemSort)}
+              />
             </div>
             {shown.length === 0 ? (
               <p className="list-empty">
-                No items match your filters. <button type="button" className="link" onClick={clearFilters}>Clear filters</button>
+                No items match your filters.{' '}
+                <button type="button" className="link" onClick={clearFilters}>
+                  Clear filters
+                </button>
               </p>
             ) : (
               <ItemsTable items={shown} vendors={vendors} onEdit={setEditingItem} />
@@ -186,14 +212,16 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
               <SkeletonCard lines={3} />
               <SkeletonCard lines={3} />
             </LoadingRegion>
-          ) : <VendorsSection
-            vendors={displayVendors}
-            items={items}
-            onEdit={editVendor}
-            priceChangeCounts={changeCounts}
-            onReviewPrices={setReviewing}
-            onImportCsv={setImportingVendor}
-          />}
+          ) : (
+            <VendorsSection
+              vendors={displayVendors}
+              items={items}
+              onEdit={editVendor}
+              priceChangeCounts={changeCounts}
+              onReviewPrices={setReviewing}
+              onImportCsv={setImportingVendor}
+            />
+          )}
         </>
       )}
 
@@ -247,7 +275,9 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
         <CsvImportDialog
           vendor={importingVendor}
           onClose={() => setImportingVendor(null)}
-          onImported={(count) => showToast(`Imported ${count} vendor item${count === 1 ? '' : 's'}`)}
+          onImported={(count) =>
+            showToast(`Imported ${count} vendor item${count === 1 ? '' : 's'}`)
+          }
         />
       )}
     </>

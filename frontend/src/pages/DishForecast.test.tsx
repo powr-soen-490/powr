@@ -12,8 +12,13 @@ afterEach(() => {
 
 it('renders the API range, holiday markers and low-confidence flag for each dish', async () => {
   const forecasts = Array.from({ length: 14 }, (_, index) => ({
-    item_id: 'gyro', item_name: 'Gyro', business_date: `2026-11-${String(20 + index).padStart(2, '0')}`,
-    p10: '2', p50: '4', p90: '8', holiday: index === 6 ? 'thanksgiving' : null,
+    item_id: 'gyro',
+    item_name: 'Gyro',
+    business_date: `2026-11-${String(20 + index).padStart(2, '0')}`,
+    p10: '2',
+    p50: '4',
+    p90: '8',
+    holiday: index === 6 ? 'thanksgiving' : null,
     low_confidence: true,
   }))
   // Use real consecutive ISO dates over the month boundary.
@@ -21,12 +26,26 @@ it('renders the API range, holiday markers and low-confidence flag for each dish
     point.business_date = new Date(Date.UTC(2026, 10, 20 + index)).toISOString().slice(0, 10)
   })
   forecasts.push({
-    item_id: 'pita', item_name: 'Pita', business_date: '2026-11-20',
-    p10: '1', p50: '3', p90: '5', holiday: null, low_confidence: false,
+    item_id: 'pita',
+    item_name: 'Pita',
+    business_date: '2026-11-20',
+    p10: '1',
+    p50: '3',
+    p90: '5',
+    holiday: null,
+    low_confidence: false,
   })
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
-    run_id: 'run', finished_at: '2026-11-20T00:00:00Z', training_end: '2026-11-19', forecasts,
-  })))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      Response.json({
+        run_id: 'run',
+        finished_at: '2026-11-20T00:00:00Z',
+        training_end: '2026-11-19',
+        forecasts,
+      }),
+    ),
+  )
   render(<DishForecast onBack={() => {}} />)
 
   expect(await screen.findByRole('img', { name: '14-day forecast for Gyro' })).toBeTruthy()
@@ -72,16 +91,32 @@ it('distinguishes no forecasts from a server error', async () => {
 })
 
 it('keeps the selected dish when the period changes its ranking', async () => {
-  const forecasts = ['A', 'B'].flatMap((item) => Array.from({ length: 14 }, (_, index) => {
-    const value = item === 'A' ? '5' : index < 7 ? '8' : '0'
-    return {
-      item_id: item, item_name: item, business_date: new Date(Date.UTC(2026, 10, 20 + index)).toISOString().slice(0, 10),
-      p10: value, p50: value, p90: value, holiday: null, low_confidence: false,
-    }
-  }))
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
-    run_id: 'run', finished_at: '2026-11-20T00:00:00Z', training_end: '2026-11-19', forecasts,
-  })))
+  const forecasts = ['A', 'B'].flatMap((item) =>
+    Array.from({ length: 14 }, (_, index) => {
+      const value = item === 'A' ? '5' : index < 7 ? '8' : '0'
+      return {
+        item_id: item,
+        item_name: item,
+        business_date: new Date(Date.UTC(2026, 10, 20 + index)).toISOString().slice(0, 10),
+        p10: value,
+        p50: value,
+        p90: value,
+        holiday: null,
+        low_confidence: false,
+      }
+    }),
+  )
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      Response.json({
+        run_id: 'run',
+        finished_at: '2026-11-20T00:00:00Z',
+        training_end: '2026-11-19',
+        forecasts,
+      }),
+    ),
+  )
   render(<DishForecast onBack={() => {}} />)
   expect(await screen.findByRole('img', { name: '14-day forecast for A' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '7 days' }))

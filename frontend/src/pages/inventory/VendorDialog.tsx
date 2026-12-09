@@ -8,10 +8,22 @@ import { Select, TextField } from '../../components/fields'
 import { newId } from '../../mocks/helpers'
 import type { Vendor, Weekday } from '../../mocks/types'
 
-const DAYS: Weekday[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const DAYS: Weekday[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+]
 
 // vendor null means "Add vendor".
-export function VendorDialog({ vendor, onSave, onClose }: {
+export function VendorDialog({
+  vendor,
+  onSave,
+  onClose,
+}: {
   vendor: Vendor | null
   onSave: (vendor: Vendor) => void
   onClose: () => void
@@ -41,19 +53,34 @@ export function VendorDialog({ vendor, onSave, onClose }: {
       width={560}
       title={vendor ? `Edit ${vendor.name}` : 'Add vendor'}
       onClose={onClose}
-      actions={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={!name.trim()} onClick={save}>{vendor ? 'Save vendor' : 'Add vendor'}</Button>
-      </>}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!name.trim()} onClick={save}>
+            {vendor ? 'Save vendor' : 'Add vendor'}
+          </Button>
+        </>
+      }
     >
-      <TextField label="Vendor name" placeholder="e.g. Costco" value={name} onChange={setName}
-        help="Shown on orders and the vendor list" />
+      <TextField
+        label="Vendor name"
+        placeholder="e.g. Costco"
+        value={name}
+        onChange={setName}
+        help="Shown on orders and the vendor list"
+      />
       <div className="field-row">
         <TextField className="grow" label="Phone" type="tel" value={phone} onChange={setPhone} />
         <TextField className="grow" label="Email" type="email" value={email} onChange={setEmail} />
       </div>
       <div className="field-row">
-        <TextField className="grow" label="Location" placeholder="City, State" value={location} onChange={setLocation} />
+        <TextField
+          className="grow"
+          label="Location"
+          placeholder="City, State"
+          value={location}
+          onChange={setLocation}
+        />
         <Select
           className="grow"
           label="Order by"
@@ -62,7 +89,12 @@ export function VendorDialog({ vendor, onSave, onClose }: {
           onChange={setOrderByDay}
         />
       </div>
-      <TextField label="Ordering notes" placeholder="e.g. Order by 2 PM for next truck" value={notes} onChange={setNotes} />
+      <TextField
+        label="Ordering notes"
+        placeholder="e.g. Order by 2 PM for next truck"
+        value={notes}
+        onChange={setNotes}
+      />
     </Dialog>
   )
 }

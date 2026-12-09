@@ -18,7 +18,11 @@ const MONEY = /^\d+(\.\d{1,2})?$/
 
 type Errors = { name?: string; days?: string; cutoff?: string; minimum?: string; save?: string }
 
-export function ApiVendorDialog({ vendor, onSaved, onClose }: {
+export function ApiVendorDialog({
+  vendor,
+  onSaved,
+  onClose,
+}: {
   vendor: ApiVendor
   onSaved: (vendor: ApiVendor) => void
   onClose: () => void
@@ -46,7 +50,8 @@ export function ApiVendorDialog({ vendor, onSaved, onClose }: {
     if (!name.trim()) found.name = 'Enter the vendor name.'
     if (days.size === 0) found.days = 'Choose at least one delivery day.'
     if (cutoff.trim() && !CUTOFF.test(cutoff.trim())) found.cutoff = 'Enter a time like 14:00.'
-    if (minimum.trim() && !MONEY.test(minimum.trim())) found.minimum = 'Enter an amount like 250 or 250.00.'
+    if (minimum.trim() && !MONEY.test(minimum.trim()))
+      found.minimum = 'Enter an amount like 250 or 250.00.'
     return found
   }
 
@@ -56,16 +61,20 @@ export function ApiVendorDialog({ vendor, onSaved, onClose }: {
     if (Object.keys(found).length > 0) return
     setSaving(true)
     try {
-      onSaved(await updateVendor(vendor.id, {
-        name: name.trim(),
-        contact_phone: phone.trim() || null,
-        contact_email: email.trim() || null,
-        delivery_weekdays: [...days].sort((a, b) => a - b),
-        order_cutoff_time: cutoff.trim() || null,
-        order_minimum_amount: minimum.trim() || null,
-      }))
+      onSaved(
+        await updateVendor(vendor.id, {
+          name: name.trim(),
+          contact_phone: phone.trim() || null,
+          contact_email: email.trim() || null,
+          delivery_weekdays: [...days].sort((a, b) => a - b),
+          order_cutoff_time: cutoff.trim() || null,
+          order_minimum_amount: minimum.trim() || null,
+        }),
+      )
     } catch (error) {
-      setErrors({ save: error instanceof Error ? error.message : 'Could not save the vendor. Try again.' })
+      setErrors({
+        save: error instanceof Error ? error.message : 'Could not save the vendor. Try again.',
+      })
     } finally {
       setSaving(false)
     }
@@ -77,19 +86,26 @@ export function ApiVendorDialog({ vendor, onSaved, onClose }: {
       width={560}
       title={`Edit ${vendor.name}`}
       onClose={onClose}
-      actions={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={saving} onClick={() => void save()}>
-          {saving ? 'Saving…' : 'Save vendor'}
-        </Button>
-      </>}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={saving} onClick={() => void save()}>
+            {saving ? 'Saving…' : 'Save vendor'}
+          </Button>
+        </>
+      }
     >
       {needsDetails(vendor) && (
         <p className="field-help">
-          Added from the marketplace. Add the order minimum and cutoff time before ordering from this vendor.
+          Added from the marketplace. Add the order minimum and cutoff time before ordering from
+          this vendor.
         </p>
       )}
-      {errors.save && <div className="field-error" role="alert">{errors.save}</div>}
+      {errors.save && (
+        <div className="field-error" role="alert">
+          {errors.save}
+        </div>
+      )}
       <TextField label="Vendor name" value={name} onChange={setName} error={errors.name} />
       <div className="field-row">
         <TextField className="grow" label="Phone" type="tel" value={phone} onChange={setPhone} />
