@@ -4,7 +4,7 @@
 
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -17,12 +17,15 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.security import create_session_token
 from app.modules.usage import repository
+from app.modules.usage.forecast_service import build_ingredient_forecast
+from app.modules.usage.service import ALL_DAYS, recompute_usage
 from tests.integration.usage_helpers import Kitchen
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
 
 YESTERDAY = datetime.now(UTC) - timedelta(days=1)
+LONG_AGO = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def add_kitchen_manager(
@@ -106,3 +109,88 @@ def test_a_database_error_is_reported_without_details(
 
     assert response.status_code == 500
     assert response.json() == {"detail": "Could not recalculate ingredient usage. Try again."}
+
+
+def test_the_overview_is_empty_before_any_sale(
+    make_client: ClientFactory, sign_up_owner: SignUp
+) -> None:
+    owner = make_client()
+    sign_up_owner(owner, "owner@mykonos.example")
+
+    response = owner.get("/api/usage")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "history_start": None,
+        "history_end": None,
+        "run": None,
+        "coverage": None,
+        "ingredients": [],
+    }
+
+
+def test_the_overview_shows_usage_forecast_dishes_and_coverage(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    owner = make_client()
+    restaurant_id = uuid.UUID(sign_up_owner(owner, "owner@mykonos.example")["restaurant_id"])
+    with Session(migrated_engine) as db:
+        kitchen = Kitchen(db, restaurant_id)
+        salad, gyro = kitchen.dish("salad"), kitchen.dish("gyro")
+        kitchen.dish("spanakopita")  # no recipe
+        feta, pita = kitchen.ingredient("Feta"), kitchen.ingredient("Pita", "count", "each")
+        kitchen.version(salad, LONG_AGO, {feta: "40"})
+        kitchen.version(gyro, LONG_AGO, {feta: "15", pita: "1"})
+        kitchen.sell("salad", datetime(2026, 12, 8, 12, tzinfo=UTC), "10", price="90.00")
+        kitchen.sell("gyro", datetime(2026, 12, 9, 12, tzinfo=UTC), "4", price="40.00")
+        kitchen.sell("spanakopita", datetime(2026, 12, 9, 12, tzinfo=UTC), "1", price="10.00")
+        start, end = ALL_DAYS
+        recompute_usage(db, restaurant_id=restaurant_id, start=start, end=end)
+        run_id = kitchen.forecast_run(date(2026, 12, 9))
+        kitchen.dish_forecast(run_id, "salad", date(2026, 12, 10), ("12", "20", "28"))
+        build_ingredient_forecast(db, restaurant_id=restaurant_id, run_id=run_id)
+        db.commit()
+
+    body = owner.get("/api/usage").json()
+
+    assert (body["history_start"], body["history_end"]) == ("2026-11-10", "2026-12-09")
+    assert body["run"]["id"] == str(run_id)
+    assert body["run"]["training_end"] == "2026-12-09"
+    first, second = body["ingredients"]
+    assert (first["name"], first["base_unit"]) == ("Feta", "g")  # forecast need first
+    assert [(d["business_date"], Decimal(d["quantity"])) for d in first["history"]] == [
+        ("2026-12-08", Decimal(400)),
+        ("2026-12-09", Decimal(60)),
+    ]
+    assert [(d["dish_name"], Decimal(d["quantity"])) for d in first["dishes"]] == [
+        ("salad", Decimal(400)),
+        ("gyro", Decimal(60)),
+    ]
+    [day] = first["forecast"]
+    assert day["business_date"] == "2026-12-10"
+    assert [Decimal(day[q]) for q in ("p10", "p50", "p90")] == [480, 800, 1120]
+    assert (second["name"], second["kind"], second["forecast"]) == ("Pita", "count", [])
+    coverage = body["coverage"]
+    assert Decimal(coverage["mapped_share"]) == Decimal("0.9286")  # $130 of $140
+    assert coverage["low_coverage"] is False
+    assert [dish["name"] for dish in coverage["top_unmapped"]] == ["spanakopita"]
+
+
+def test_a_kitchen_manager_can_see_the_overview_but_not_another_restaurants(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    kitchen = mapped_kitchen(make_client(), sign_up_owner, migrated_engine)
+    start, end = ALL_DAYS
+    recompute_usage(kitchen.db, restaurant_id=kitchen.restaurant_id, start=start, end=end)
+    kitchen.db.commit()
+    manager = add_kitchen_manager(make_client, migrated_engine, kitchen.restaurant_id)
+    stranger = make_client()
+    sign_up_owner(stranger, "stranger@other.example")
+
+    assert [i["name"] for i in manager.get("/api/usage").json()["ingredients"]] == ["Feta"]
+    assert stranger.get("/api/usage").json()["ingredients"] == []
+    kitchen.db.close()
+
+
+def test_the_overview_needs_a_session(make_client: ClientFactory) -> None:
+    assert make_client().get("/api/usage").status_code == 401
