@@ -9,19 +9,23 @@ the database running (DATABASE_URL in the repository's .env). From backend/:
 
     python scripts/set_platform_admin.py someone@example.com
     python scripts/set_platform_admin.py someone@example.com --remove
+
+or, with docker compose, from the repository root:
+
+    docker compose exec backend python scripts/set_platform_admin.py someone@example.com
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "backend"))
+# The backend folder (backend/ here, /app in the Docker container), so `app` imports either way.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import text  # noqa: E402
+from sqlalchemy import text
 
-from app.core.config import get_settings  # noqa: E402
-from app.core.database import create_session_factory  # noqa: E402
+from app.core.config import get_settings
+from app.core.database import create_session_factory
 
 
 def main() -> int:
