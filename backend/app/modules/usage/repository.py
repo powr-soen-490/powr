@@ -10,6 +10,12 @@ Which version counts: each version is in effect from its effective_from until th
 starts. A dish's first version also covers every earlier sale, because recipes can only start
 now or later and the imported history comes before any recipe. This rule does not depend on
 today's date, so saved usage never goes stale just because time passed.
+
+Modifiers: an "add" line adds its quantity each time the modifier was chosen, a "remove" line
+takes it away; a substitution is one of each (no pita, add rice). Toast sends a modifier's
+quantity for the whole line (2 plates with extra feta = 2), so it is not multiplied by the
+dish quantity again. A line never uses less than none of an ingredient. A chosen modifier with
+no lines in the version adds nothing; the menu mapping page flags it for review.
 """
 
 from datetime import date
@@ -60,7 +66,8 @@ _INSERT_USAGE = text("""
         WINDOW w AS (PARTITION BY r.menu_item_id ORDER BY v.effective_from)
     ),
     sold AS (
-        SELECT line.business_date, mi.id AS menu_item_id, line.quantity, v.version_id
+        SELECT line.id AS line_id, line.business_date, mi.id AS menu_item_id, line.quantity,
+               line.modifiers, o.provider, v.version_id
         FROM sales_order_lines AS line
         JOIN sales_orders AS o
           ON o.id = line.sales_order_id AND o.restaurant_id = line.restaurant_id
@@ -73,12 +80,33 @@ _INSERT_USAGE = text("""
         WHERE line.restaurant_id = :restaurant_id
           AND line.business_date BETWEEN :start AND :end
           AND NOT line.is_voided AND NOT o.is_mock
+    ),
+    amounts AS (
+        SELECT sold.line_id, sold.business_date, sold.menu_item_id, recipe.ingredient_id,
+               sold.quantity * recipe.quantity AS amount
+        FROM sold
+        JOIN recipe_lines AS recipe ON recipe.recipe_version_id = sold.version_id
+        UNION ALL
+        SELECT sold.line_id, sold.business_date, sold.menu_item_id, change.ingredient_id,
+               CASE change.effect WHEN 'add' THEN 1 ELSE -1 END
+               * CAST(chosen ->> 'quantity' AS numeric) * change.quantity
+        FROM sold
+        CROSS JOIN LATERAL jsonb_array_elements(sold.modifiers) AS chosen
+        JOIN menu_modifiers AS mm
+          ON mm.restaurant_id = :restaurant_id AND mm.provider = sold.provider
+         AND mm.pos_modifier_id = chosen ->> 'pos_item_id'
+        JOIN recipe_modifier_lines AS change
+          ON change.recipe_version_id = sold.version_id AND change.menu_modifier_id = mm.id
+    ),
+    per_line AS (
+        SELECT business_date, menu_item_id, ingredient_id, greatest(sum(amount), 0) AS amount
+        FROM amounts
+        GROUP BY line_id, business_date, menu_item_id, ingredient_id
     )
     INSERT INTO ingredient_usage
         (restaurant_id, business_date, menu_item_id, ingredient_id, quantity)
-    SELECT :restaurant_id, sold.business_date, sold.menu_item_id, line.ingredient_id,
-           round(sum(sold.quantity * line.quantity), 4)
-    FROM sold
-    JOIN recipe_lines AS line ON line.recipe_version_id = sold.version_id
-    GROUP BY sold.business_date, sold.menu_item_id, line.ingredient_id
+    SELECT :restaurant_id, business_date, menu_item_id, ingredient_id, round(sum(amount), 4)
+    FROM per_line
+    GROUP BY business_date, menu_item_id, ingredient_id
+    HAVING sum(amount) > 0
 """)

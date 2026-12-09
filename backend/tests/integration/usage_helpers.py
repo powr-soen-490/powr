@@ -20,7 +20,17 @@ class Sold:
     """A modifier chosen on a sold dish, as the import saves it."""
 
     pos_modifier_id: str
-    quantity: str = "1"
+    quantity: str = "1"  # for the whole line, as Toast sends it: 2 plates with feta = 2
+
+
+@dataclass(frozen=True)
+class ModifierLine:
+    """What a modifier does to one plate of a recipe version."""
+
+    modifier_id: UUID
+    ingredient_id: UUID
+    effect: str  # add or remove
+    quantity: str
 
 
 class Kitchen:
@@ -54,8 +64,30 @@ class Kitchen:
         ).scalar_one()
         return ingredient_id
 
-    def version(self, dish_id: UUID, effective_from: datetime, lines: dict[UUID, str]) -> UUID:
-        """Add a recipe version of the dish: ingredient -> quantity in its base unit."""
+    def modifier(self, pos_modifier_id: str) -> UUID:
+        modifier_id: UUID = self.db.execute(
+            text(
+                "INSERT INTO menu_modifiers (restaurant_id, provider, pos_modifier_id, name, "
+                "group_name) VALUES (:restaurant_id, :provider, :pos_modifier_id, "
+                ":pos_modifier_id, 'Options') RETURNING id"
+            ),
+            {
+                "restaurant_id": self.restaurant_id,
+                "provider": TOAST,
+                "pos_modifier_id": pos_modifier_id,
+            },
+        ).scalar_one()
+        return modifier_id
+
+    def version(
+        self,
+        dish_id: UUID,
+        effective_from: datetime,
+        lines: dict[UUID, str],
+        modifier_lines: tuple[ModifierLine, ...] = (),
+    ) -> UUID:
+        """Add a recipe version of the dish: ingredient -> quantity in its base unit, plus what
+        each modifier adds or removes."""
         recipe_id = self.db.execute(
             text(
                 "INSERT INTO recipes (restaurant_id, menu_item_id) VALUES (:restaurant_id, :dish) "
@@ -88,6 +120,23 @@ class Kitchen:
                     "version_id": version_id,
                     "ingredient_id": ingredient_id,
                     "quantity": Decimal(quantity),
+                },
+            )
+        for line in modifier_lines:
+            self.db.execute(
+                text(
+                    "INSERT INTO recipe_modifier_lines (restaurant_id, recipe_version_id, "
+                    "menu_modifier_id, ingredient_id, effect, quantity, entered_quantity, "
+                    "entered_unit) VALUES (:restaurant_id, :version_id, :modifier_id, "
+                    ":ingredient_id, :effect, :quantity, :quantity, 'g')"
+                ),
+                {
+                    "restaurant_id": self.restaurant_id,
+                    "version_id": version_id,
+                    "modifier_id": line.modifier_id,
+                    "ingredient_id": line.ingredient_id,
+                    "effect": line.effect,
+                    "quantity": Decimal(line.quantity),
                 },
             )
         return version_id
