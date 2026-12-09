@@ -3,6 +3,7 @@
 """Toast connection endpoint tests with signed sessions, a mock database and a fake Toast."""
 
 import base64
+import logging
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import Mock
@@ -201,8 +202,16 @@ def test_nothing_is_saved_when_toast_does_not_accept_the_connection(
     owner.session.commit.assert_not_called()
 
 
+def assert_storage_warning(caplog: pytest.LogCaptureFixture, owner: FakeDatabase) -> None:
+    """The router logs one warning naming the restaurant, never the database error's text."""
+    [warning] = [r for r in caplog.records if r.name == toast_connection.__name__]
+    assert warning.levelno == logging.WARNING
+    assert str(owner.user.restaurant_id) in warning.getMessage()
+    assert SECRET not in caplog.text
+
+
 def test_database_errors_roll_back_and_return_a_safe_500(
-    client: TestClient, owner: FakeDatabase
+    client: TestClient, owner: FakeDatabase, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner.session.commit.side_effect = SQLAlchemyError(SECRET)
 
@@ -211,11 +220,12 @@ def test_database_errors_roll_back_and_return_a_safe_500(
     assert response.status_code == 500
     assert SECRET not in response.text
     owner.session.rollback.assert_called_once()
+    assert_storage_warning(caplog, owner)
 
 
 @pytest.mark.parametrize("method", ["GET", "DELETE"])
 def test_reading_or_disconnecting_returns_a_safe_500_when_the_database_fails(
-    client: TestClient, owner: FakeDatabase, method: str
+    client: TestClient, owner: FakeDatabase, method: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner.pos_error = SQLAlchemyError(SECRET)
 
@@ -225,6 +235,7 @@ def test_reading_or_disconnecting_returns_a_safe_500_when_the_database_fails(
     assert SECRET not in response.text
     owner.session.rollback.assert_called_once()
     owner.session.commit.assert_not_called()
+    assert_storage_warning(caplog, owner)
 
 
 def test_get_returns_the_connected_restaurant_or_404(

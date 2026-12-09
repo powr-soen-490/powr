@@ -3,6 +3,7 @@
 """POS credentials HTTP contracts with real session authentication and a stubbed database."""
 
 import base64
+import logging
 from typing import Any
 from unittest.mock import Mock
 from uuid import uuid4
@@ -262,7 +263,12 @@ def test_single_provider_query_is_validated(
 
 @pytest.mark.parametrize("method, path", ENDPOINTS)
 def test_database_errors_return_safe_500_and_rollback(
-    client: TestClient, owner: CurrentUser, db: Mock, method: str, path: str
+    client: TestClient,
+    owner: CurrentUser,
+    db: Mock,
+    method: str,
+    path: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     db.execute.side_effect = [
         db.execute.return_value,
@@ -275,6 +281,11 @@ def test_database_errors_return_safe_500_and_rollback(
     assert "private" not in response.text
     db.rollback.assert_called_once_with()
     db.commit.assert_not_called()
+    # The router names the restaurant; the error itself can quote saved secrets.
+    [warning] = [r for r in caplog.records if r.name == "app.api.pos.credentials"]
+    assert warning.levelno == logging.WARNING
+    assert str(owner.restaurant_id) in warning.getMessage()
+    assert "private" not in caplog.text
 
 
 def test_openapi_has_dedicated_read_models_and_no_list_request_body(app: FastAPI) -> None:
