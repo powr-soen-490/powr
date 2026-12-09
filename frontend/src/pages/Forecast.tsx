@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
+import { DishForecast } from './DishForecast'
 import { AllIngredients } from './forecast/AllIngredients'
 import { Detail } from './forecast/Detail'
 import { formatAmount, INGREDIENTS, needed, periodLabel, PERIODS, TOP_IDS, type Period } from './forecast/forecastData'
@@ -13,7 +14,6 @@ import './Forecast.css'
 const byId = (id: string) => INGREDIENTS.find((i) => i.id === id) ?? INGREDIENTS[0]
 const periodText = (period: Period) => `${period} days`
 
-// The most used ingredients as cards; picking one shows it in the detail below.
 function TopIngredients({ period, selectedId, onSelect }: {
   period: Period
   selectedId: string
@@ -41,6 +41,9 @@ function TopIngredients({ period, selectedId, onSelect }: {
 export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }) {
   const [period, setPeriod] = useState<Period>(7)
   const [selectedId, setSelectedId] = useState(TOP_IDS[0])
+  const [showDishes, setShowDishes] = useState(false)
+
+  if (showDishes) return <DishForecast onBack={() => setShowDishes(false)} />
 
   return (
     <>
@@ -48,14 +51,20 @@ export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }
         <div>
           <p className="fc-kicker">{periodLabel(period)}</p>
           <h1>Forecast</h1>
-          <p className="subtitle">What your kitchen will use, based on Toast sales and your recipes.</p>
+          <p className="subtitle">An example of what your kitchen may use.</p>
+          <p className="label">Ingredient forecasts are sample data, not your sales.</p>
         </div>
-        <Segmented
-          label="Forecast period"
-          options={PERIODS.map(periodText)}
-          value={periodText(period)}
-          onChange={(option) => setPeriod(Number.parseInt(option, 10) as Period)}
-        />
+        <div className="fc-header-actions">
+          <button type="button" className="btn btn-primary" onClick={() => setShowDishes(true)}>
+            View dish forecasts
+          </button>
+          <Segmented
+            label="Forecast period"
+            options={PERIODS.map(periodText)}
+            value={periodText(period)}
+            onChange={(option) => setPeriod(Number.parseInt(option, 10) as Period)}
+          />
+        </div>
       </header>
 
       <TopIngredients period={period} selectedId={selectedId} onSelect={setSelectedId} />

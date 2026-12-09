@@ -46,7 +46,7 @@ describe('Settings page', () => {
     const toast = await screen.findByRole('region', { name: 'Toast POS' })
     expect(within(toast).getByText('Connected')).toBeTruthy()
     expect(within(toast).getByText('Linked to “Mykonos Grill - Boca” · synced 2 h ago')).toBeTruthy()
-    expect(within(toast).getByRole('link', { name: 'Manage connection' }).getAttribute('href')).toBe('/settings/pos')
+    expect(within(toast).getByRole('link', { name: 'Manage connection' }).getAttribute('href')).toBe('/app/settings/pos')
 
     fireEvent.click(within(toast).getByRole('button', { name: 'Import sales' }))
     expect(await screen.findByRole('heading', { name: /Import sales history/i })).toBeTruthy()

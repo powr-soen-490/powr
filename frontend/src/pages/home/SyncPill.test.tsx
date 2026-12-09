@@ -53,6 +53,6 @@ describe('SyncPill', () => {
     render(<SyncPill />)
 
     expect(await screen.findByText('Toast POS · not connected')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe('/settings/pos')
+    expect(screen.getByRole('link', { name: 'Connect' }).getAttribute('href')).toBe('/app/settings/pos')
   })
 })

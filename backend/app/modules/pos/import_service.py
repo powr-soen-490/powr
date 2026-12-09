@@ -159,6 +159,14 @@ def get_latest_import(db: Session, *, restaurant_id: UUID) -> SyncJob | None:
     return jobs.get_latest_job(db, restaurant_id=restaurant_id, provider=TOAST)
 
 
+def list_restaurants_with_completed_imports(db: Session) -> list[UUID]:
+    return jobs.list_restaurants_with_completed_imports(db, provider=TOAST)
+
+
+def get_training_bounds(db: Session, *, restaurant_id: UUID) -> tuple[date, date] | None:
+    return jobs.get_training_bounds(db, restaurant_id=restaurant_id, provider=TOAST)
+
+
 def run_import(
     session_factory: SessionFactory,
     *,

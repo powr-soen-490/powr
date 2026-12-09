@@ -22,6 +22,8 @@ services:
         sync: false
       - key: SESSION_SECRET_KEY
         generateValue: true
+      - key: FORWARDED_ALLOW_IPS
+        value: "10.0.0.0/8,127.0.0.1,::1"
       - key: FLAGSMITH_SERVER_SIDE_KEY
         sync: false
       # Transactional email. Set EMAIL_PROVIDER=resend together with RESEND_API_KEY and an
@@ -32,3 +34,28 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: FRONTEND_BASE_URL
+        value: https://powr-rho.vercel.app
+
+  - type: worker
+    name: powr-forecast-staging
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./ml/Dockerfile
+    branch: master
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ENVIRONMENT
+        value: staging
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        fromService:
+          name: powr-backend-staging
+          type: web
+          envVarKey: DATABASE_URL
+      - key: SESSION_SECRET_KEY
+        fromService:
+          name: powr-backend-staging
+          type: web
+          envVarKey: SESSION_SECRET_KEY

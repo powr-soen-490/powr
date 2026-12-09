@@ -22,7 +22,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.pos import toast as toast_api
-from app.core.auth import CurrentUser
+from app.core.auth import SignedInUser
 from app.core.config import Settings
 from app.core.database import get_db
 from app.core.security import create_session_token
@@ -75,10 +75,11 @@ def owner_client(
     toast: FakeToast,
     saved_login: dict[str, Any],
 ) -> Iterator[TestClient]:
-    user = CurrentUser(uuid4(), "owner@example.com", uuid4(), "Restaurant", "owner")
+    restaurant_id = uuid4()
+    user = SignedInUser(uuid4(), "owner@example.com", restaurant_id, "Restaurant", "owner")
     connection = PosConnection(
         id=uuid4(),
-        restaurant_id=user.restaurant_id,
+        restaurant_id=restaurant_id,
         provider="TOAST",
         location_id="restaurant-guid-1",
     )

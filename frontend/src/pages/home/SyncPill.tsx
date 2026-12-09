@@ -1,6 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { ToastConnectLink } from '../../components/ToastConnectLink'
 import { describeImport, usePosStatus } from '../../layout/usePosStatus'
 
 // "Toast POS · synced 2 h ago" next to the greeting, so the owner sees at a glance whether the
@@ -14,7 +15,7 @@ export function SyncPill({ onSync }: { onSync?: () => void }) {
       <div className="home-sync off">
         <span className="pos-dot" aria-hidden="true" />
         <span>Toast POS · not connected</span>
-        <a className="home-sync-action" href="/settings/pos">Connect</a>
+        <ToastConnectLink className="home-sync-action">Connect</ToastConnectLink>
       </div>
     )
   }

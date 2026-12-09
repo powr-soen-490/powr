@@ -13,7 +13,7 @@ Phone numbers are personal data: no log line or error message here includes them
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.logging_config import describe_database_error
 from app.core.phone_numbers import is_phone_number
+from app.modules.pos import connection_service, credential_service
 from app.modules.restaurants import repository
 from app.modules.restaurants.regions import COUNTRIES
 from app.modules.restaurants.validation import is_currency_code, is_time_zone
@@ -93,6 +94,10 @@ class Restaurant:
     time_zone: str | None = None
     currency: str | None = None
     onboarding_completed_at: datetime | None = None
+    # Whether the restaurant's POS (Toast for now) is connected. Every member can read it, so
+    # the dashboard knows whether its numbers come from real sales (the POS settings are
+    # owner only).
+    pos_connected: bool = False
 
 
 @dataclass(frozen=True)
@@ -230,8 +235,16 @@ def _found(row: dict[str, Any] | None) -> Restaurant:
     return _restaurant(row)
 
 
+def _with_pos(db: Session, restaurant: Restaurant) -> Restaurant:
+    try:
+        connected = connection_service.get_toast_connection(db, restaurant.id) is not None
+    except credential_service.ConnectionStorageError as exc:
+        raise RestaurantStorageError from exc
+    return replace(restaurant, pos_connected=connected)
+
+
 def get_restaurant(db: Session, restaurant_id: UUID) -> Restaurant:
-    return _found(_read(lambda: repository.get_restaurant(db, restaurant_id)))
+    return _with_pos(db, _found(_read(lambda: repository.get_restaurant(db, restaurant_id))))
 
 
 def create_restaurant(
@@ -262,7 +275,7 @@ def create_restaurant(
 def list_owned_restaurants(db: Session, *, user_id: UUID) -> list[Restaurant]:
     """The user's active restaurants where they are an owner; archived ones are left out."""
     rows = _read(lambda: repository.list_owned_restaurants(db, user_id))
-    return [_restaurant(row) for row in rows]
+    return [_with_pos(db, _restaurant(row)) for row in rows]
 
 
 def _required_name(value: str | None) -> str:
@@ -299,7 +312,8 @@ def update_restaurant(
     values = _checked_details(changes)
     if not values:
         return get_restaurant(db, restaurant_id)
-    return _write(db, lambda: _found(repository.update_details(db, restaurant_id, values)))
+    saved = _write(db, lambda: _found(repository.update_details(db, restaurant_id, values)))
+    return _with_pos(db, saved)
 
 
 def update_address(db: Session, restaurant_id: UUID, address: Address) -> Restaurant:
@@ -313,7 +327,9 @@ def update_address(db: Session, restaurant_id: UUID, address: Address) -> Restau
         "postal_code": clean.postal_code,
         "country": clean.country,
     }
-    return _write(db, lambda: _found(repository.update_address(db, restaurant_id, values)))
+    return _with_pos(
+        db, _write(db, lambda: _found(repository.update_address(db, restaurant_id, values)))
+    )
 
 
 def archive_restaurant(db: Session, restaurant_id: UUID) -> None:

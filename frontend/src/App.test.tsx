@@ -38,9 +38,9 @@ function fakeBackend(input: RequestInfo | URL): Promise<Response> {
 }
 
 // state is what a link sent along, e.g. SALES_IMPORT_LINK from the Toast connection page.
-function renderDashboard(state?: unknown) {
+function renderDashboard(state?: unknown, pathname = '/app') {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: '/', state }]}>
+    <MemoryRouter initialEntries={[{ pathname, state }]}>
       <App />
     </MemoryRouter>,
   )
@@ -64,7 +64,8 @@ describe('feature-flagged dashboard', () => {
 
     renderDashboard()
 
-    expect((await screen.findByRole('status')).textContent).toContain('Loading feature flags…')
+    // The session check shows its own loader first; then the dashboard's.
+    expect(await screen.findByText('Getting your dashboard ready…')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   })
 
@@ -85,9 +86,7 @@ describe('feature-flagged dashboard', () => {
 
     renderDashboard()
 
-    expect((await screen.findByRole('status')).textContent).toContain(
-      'No pages are enabled for this environment.',
-    )
+    expect(await screen.findByText('No pages are enabled for this environment.')).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Main' })).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
   })
@@ -132,6 +131,12 @@ describe('feature-flagged dashboard', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings' })).not.toBeNull()
     expect(screen.queryByRole('heading', { name: 'Import sales history' })).toBeNull()
+  })
+
+  it('keeps the page an old link to / asked for after redirecting to /app', async () => {
+    renderDashboard(SALES_IMPORT_LINK, '/')
+
+    expect(await screen.findByRole('heading', { name: 'Import sales history' })).not.toBeNull()
   })
 
   it('opens Home when a link asks for a page it does not know', async () => {

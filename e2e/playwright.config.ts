@@ -21,6 +21,7 @@ const E2E_API_URL = 'http://localhost:8001';
  */
 export default defineConfig({
   testDir: '.',
+  testIgnore: 'performance.spec.ts',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

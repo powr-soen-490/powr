@@ -71,7 +71,7 @@ describe('PosStatus', () => {
     render(<PosStatus />)
 
     expect(await screen.findByText('Toast POS not connected')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/settings/pos')
+    expect(screen.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/app/settings/pos')
   })
 
   it('updates without a page refresh when the import finishes', async () => {
