@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { CheckCircle, MapPin } from '@phosphor-icons/react'
 import { getRestaurant, type Address } from '../../api/restaurant'
@@ -15,6 +15,44 @@ function formatAddress(address: Address): string {
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
+// undefined while loading; 'error' when it could not be loaded, which must not look like "Not added"
+type LoadedAddress = Address | null | 'error' | undefined
+
+function AddressText({ address }: { address: LoadedAddress }) {
+  if (address === undefined)
+    return (
+      <>
+        <span className="visually-hidden">Loading…</span>
+        <Skeleton width={220} />
+      </>
+    )
+  if (address === 'error')
+    return (
+      <span className="st-empty">Couldn't load the address. Refresh the page to try again.</span>
+    )
+  if (address === null) return <span className="st-empty">Not added</span>
+  return <>{formatAddress(address)}</>
+}
+
+// The "Saved" tick that pops in next to the title after a save.
+function SavedBadge({ show }: { show: boolean }) {
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.span
+          className="st-saved"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 20 }}
+        >
+          <CheckCircle size={16} weight="fill" aria-hidden="true" /> Saved
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
+}
+
 // The restaurant's address (issue #186): the vendor marketplace shows the vendors that deliver to it.
 // Only the owner changes it, like the other restaurant-wide settings. "Add address" opens the
 // form inside this card, which grows to fit it and closes again with the saved address.
@@ -26,8 +64,7 @@ export function AddressCard({
   canEdit: boolean
   startEditing?: boolean
 }) {
-  // undefined while loading; 'error' when it could not be loaded, which must not look like "Not added"
-  const [address, setAddress] = useState<Address | null | 'error' | undefined>(undefined)
+  const [address, setAddress] = useState<LoadedAddress>(undefined)
   const [editing, setEditing] = useState(startEditing && canEdit)
   const [justSaved, setJustSaved] = useState(false)
   const card = useRef<HTMLElement>(null)
@@ -50,40 +87,13 @@ export function AddressCard({
     if (startEditing) card.current?.scrollIntoView?.({ block: 'center' })
   }, [startEditing])
 
-  let text: ReactNode
-  if (address === undefined)
-    text = (
-      <>
-        <span className="visually-hidden">Loading…</span>
-        <Skeleton width={220} />
-      </>
-    )
-  else if (address === 'error')
-    text = (
-      <span className="st-empty">Couldn't load the address. Refresh the page to try again.</span>
-    )
-  else if (address === null) text = <span className="st-empty">Not added</span>
-  else text = formatAddress(address)
-
   const canOpen = canEdit && !editing && address !== undefined && address !== 'error'
   return (
     <section ref={card} className="card st-card" aria-labelledby="st-address">
       <header className="st-card-head">
         <div className="st-address-title">
           <h2 id="st-address">Delivery address</h2>
-          <AnimatePresence>
-            {justSaved && (
-              <motion.span
-                className="st-saved"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-              >
-                <CheckCircle size={16} weight="fill" aria-hidden="true" /> Saved
-              </motion.span>
-            )}
-          </AnimatePresence>
+          <SavedBadge show={justSaved} />
         </div>
         {canOpen && (
           <button
@@ -142,7 +152,7 @@ export function AddressCard({
               <MapPin size={22} weight="duotone" />
             </motion.span>
             <p className="st-address">
-              {text}
+              <AddressText address={address} />
               <span className="label">
                 The vendor marketplace shows the vendors that deliver here.
                 {!canEdit && ' Only the owner can change it.'}

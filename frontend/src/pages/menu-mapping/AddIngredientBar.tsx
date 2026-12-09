@@ -43,6 +43,28 @@ function useIngredientSearch(text: string): { query: string | null; results: Ing
   return search
 }
 
+// The ingredient the typed text names: the one clicked in the list, else an exact match.
+function namedIngredient(
+  chosen: IngredientRef | null,
+  exact: Ingredient | undefined,
+  typed: string,
+): IngredientRef | null {
+  if (chosen && chosen.name.toLowerCase() === typed) return chosen
+  return exact ? refFromIngredient(exact) : null
+}
+
+// The units the picked ingredient can be measured in, and the one in use (its base unit until
+// another is chosen).
+function unitChoice(groups: UnitGroup[], picked: IngredientRef | null, unit: string) {
+  if (!picked) return { units: [], chosenUnit: '' }
+  const units = unitsFor(groups, picked)
+  return { units, chosenUnit: units.includes(unit) ? unit : picked.baseUnit }
+}
+
+function unitOptions(picked: IngredientRef | null, units: string[]) {
+  return picked ? units.map((u) => ({ value: u, label: u })) : [{ value: '', label: '—' }]
+}
+
 export function AddIngredientBar({
   groups,
   disabled,
@@ -66,10 +88,8 @@ export function AddIngredientBar({
 
   const typed = text.trim().toLowerCase()
   const exact = results.find((i) => i.name.toLowerCase() === typed)
-  const picked =
-    chosen && chosen.name.toLowerCase() === typed ? chosen : exact ? refFromIngredient(exact) : null
-  const units = picked ? unitsFor(groups, picked) : []
-  const chosenUnit = units.includes(unit) ? unit : (picked?.baseUnit ?? '')
+  const picked = namedIngredient(chosen, exact, typed)
+  const { units, chosenUnit } = unitChoice(groups, picked, unit)
   const already = picked !== null && excludeIds.includes(picked.id)
   // A custom dropdown rather than a <datalist>: browsers don't reopen a datalist when its
   // options arrive after the keystroke, so server results would stay hidden.
@@ -120,9 +140,7 @@ export function AddIngredientBar({
           label="Unit"
           value={chosenUnit}
           disabled={disabled || !picked}
-          options={
-            picked ? units.map((u) => ({ value: u, label: u })) : [{ value: '', label: '—' }]
-          }
+          options={unitOptions(picked, units)}
           onChange={setUnit}
         />
         <Button

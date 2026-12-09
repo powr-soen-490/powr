@@ -43,6 +43,66 @@ async function loadIngredients(vendor: MarketplaceVendor): Promise<Ingredient[]>
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+type ProductRowProps = {
+  product: MarketplaceVendor['products'][number]
+  row: Row
+  already: boolean
+  ingredients: Ingredient[]
+  onChange: (change: Partial<Row>) => void
+}
+
+// One of the vendor's products: ticked to add it, with the ingredient it is for.
+function ProductRow({ product, row, already, ingredients, onChange }: ProductRowProps) {
+  const sameKind = ingredients.filter((i) => i.kind === product.kind)
+  return (
+    <li className={already ? 'already' : undefined}>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={row.checked}
+          disabled={already}
+          onChange={(e) => onChange({ checked: e.target.checked })}
+        />
+        <span>
+          <span className="strong">{product.product_name}</span>
+          <span className="caption">
+            {' '}
+            · {product.pack_description} · {formatMoney(product.price_per_pack)} (
+            {formatMoney(product.price_per_unit)} / {product.unit})
+          </span>
+        </span>
+      </label>
+      {already ? (
+        <Badge tone="success">Already added</Badge>
+      ) : (
+        row.checked && (
+          <Select
+            compact
+            className="add-ingredient"
+            label={`My ingredient for ${product.product_name}`}
+            hideLabel
+            value={row.ingredient}
+            error={
+              row.ingredient
+                ? undefined
+                : `Choose an ingredient measured by ${MEASURED_BY[product.kind]}`
+            }
+            options={[
+              { value: '', label: 'Choose an ingredient…' },
+              {
+                value: NEW_INGREDIENT,
+                label: `New ingredient: ${product.ingredient_name}`,
+              },
+              ...sameKind.map((i) => ({ value: i.id, label: i.name })),
+            ]}
+            onChange={(value) => onChange({ ingredient: value })}
+          />
+        )
+      )}
+    </li>
+  )
+}
+
 export function AddToMyVendorsDialog({
   vendor,
   preselectProductId,
@@ -179,58 +239,16 @@ export function AddToMyVendorsDialog({
             </Button>
           </div>
           <ul className="add-products">
-            {vendor.products.map((product) => {
-              const row = rows[product.id] ?? { checked: false, ingredient: '' }
-              const already = alreadyAdded.has(product.id)
-              const sameKind = ingredients.filter((i) => i.kind === product.kind)
-              return (
-                <li key={product.id} className={already ? 'already' : undefined}>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={row.checked}
-                      disabled={already}
-                      onChange={(e) => setRow(product.id, { checked: e.target.checked })}
-                    />
-                    <span>
-                      <span className="strong">{product.product_name}</span>
-                      <span className="caption">
-                        {' '}
-                        · {product.pack_description} · {formatMoney(product.price_per_pack)} (
-                        {formatMoney(product.price_per_unit)} / {product.unit})
-                      </span>
-                    </span>
-                  </label>
-                  {already ? (
-                    <Badge tone="success">Already added</Badge>
-                  ) : (
-                    row.checked && (
-                      <Select
-                        compact
-                        className="add-ingredient"
-                        label={`My ingredient for ${product.product_name}`}
-                        hideLabel
-                        value={row.ingredient}
-                        error={
-                          row.ingredient
-                            ? undefined
-                            : `Choose an ingredient measured by ${MEASURED_BY[product.kind]}`
-                        }
-                        options={[
-                          { value: '', label: 'Choose an ingredient…' },
-                          {
-                            value: NEW_INGREDIENT,
-                            label: `New ingredient: ${product.ingredient_name}`,
-                          },
-                          ...sameKind.map((i) => ({ value: i.id, label: i.name })),
-                        ]}
-                        onChange={(value) => setRow(product.id, { ingredient: value })}
-                      />
-                    )
-                  )}
-                </li>
-              )
-            })}
+            {vendor.products.map((product) => (
+              <ProductRow
+                key={product.id}
+                product={product}
+                row={rows[product.id] ?? { checked: false, ingredient: '' }}
+                already={alreadyAdded.has(product.id)}
+                ingredients={ingredients}
+                onChange={(change) => setRow(product.id, change)}
+              />
+            ))}
           </ul>
         </>
       )}

@@ -50,6 +50,68 @@ function fieldError(message: string): [Field, string] | null {
   return null
 }
 
+type FieldsProps = {
+  form: Address
+  countries: Country[]
+  errors: FieldErrors
+  onChange: (field: Field, value: string) => void
+}
+
+// The address fields. The country comes first: the state list, the postal code's label and its
+// example all depend on it.
+function AddressFields({ form, countries, errors, onChange }: FieldsProps) {
+  const country = countries.find((c) => c.code === form.country)
+  return (
+    <>
+      <Select
+        className="address-country"
+        label="Country"
+        value={form.country}
+        options={countries.map((c) => ({ value: c.code, label: c.name }))}
+        onChange={(value) => onChange('country', value)}
+        error={errors.country}
+      />
+      <TextField
+        className="address-street"
+        label="Street address"
+        placeholder="123 Main Street"
+        value={form.address_line1}
+        onChange={(value) => onChange('address_line1', value)}
+        error={errors.address_line1}
+      />
+      <TextField
+        label="Suite or unit (optional)"
+        value={form.address_line2 ?? ''}
+        onChange={(value) => onChange('address_line2', value)}
+        error={errors.address_line2}
+      />
+      <TextField
+        label="City"
+        value={form.city}
+        onChange={(value) => onChange('city', value)}
+        error={errors.city}
+      />
+      <Select
+        label={country?.region_label ?? 'State'}
+        value={form.region}
+        options={[
+          { value: '', label: 'Choose…' },
+          ...(country?.regions ?? []).map((r) => ({ value: r.code, label: r.name })),
+        ]}
+        onChange={(value) => onChange('region', value)}
+        error={errors.region}
+      />
+      <TextField
+        label={country?.postal_label ?? 'Postal code'}
+        placeholder={form.country === 'CA' ? 'H3A 0G4' : '33431'}
+        value={form.postal_code}
+        onChange={(value) => onChange('postal_code', value)}
+        error={errors.postal_code}
+      />
+    </>
+  )
+}
+
 export function AddressForm({
   onSaved,
   onCancel,
@@ -98,8 +160,6 @@ export function AddressForm({
     setLoading(true)
     setAttempt((n) => n + 1)
   }
-
-  const country = countries.find((c) => c.code === form.country)
 
   function update(field: Field, value: string) {
     setForm((current) => ({
@@ -170,52 +230,7 @@ export function AddressForm({
           <Alert title="Something went wrong.">{pageError}</Alert>
         </div>
       )}
-      {/* First: the state list, the postal code's label and its example all depend on it. */}
-      <Select
-        className="address-country"
-        label="Country"
-        value={form.country}
-        options={countries.map((c) => ({ value: c.code, label: c.name }))}
-        onChange={(value) => update('country', value)}
-        error={errors.country}
-      />
-      <TextField
-        className="address-street"
-        label="Street address"
-        placeholder="123 Main Street"
-        value={form.address_line1}
-        onChange={(value) => update('address_line1', value)}
-        error={errors.address_line1}
-      />
-      <TextField
-        label="Suite or unit (optional)"
-        value={form.address_line2 ?? ''}
-        onChange={(value) => update('address_line2', value)}
-        error={errors.address_line2}
-      />
-      <TextField
-        label="City"
-        value={form.city}
-        onChange={(value) => update('city', value)}
-        error={errors.city}
-      />
-      <Select
-        label={country?.region_label ?? 'State'}
-        value={form.region}
-        options={[
-          { value: '', label: 'Choose…' },
-          ...(country?.regions ?? []).map((r) => ({ value: r.code, label: r.name })),
-        ]}
-        onChange={(value) => update('region', value)}
-        error={errors.region}
-      />
-      <TextField
-        label={country?.postal_label ?? 'Postal code'}
-        placeholder={form.country === 'CA' ? 'H3A 0G4' : '33431'}
-        value={form.postal_code}
-        onChange={(value) => update('postal_code', value)}
-        error={errors.postal_code}
-      />
+      <AddressFields form={form} countries={countries} errors={errors} onChange={update} />
       <div className="address-actions">
         <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}

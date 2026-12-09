@@ -22,6 +22,98 @@ function bannerTitle(name: string, photo: string | null): string {
 // Index is the weekday number the vendors API expects (0 = Monday).
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+// The catalog picture for the typed name, or the photo the user dropped in its place.
+function IngredientPhoto({
+  name,
+  photo,
+  onPhoto,
+}: {
+  name: string
+  photo: string | null
+  onPhoto: (photo: string | null) => void
+}) {
+  const [photoError, setPhotoError] = useState<string | null>(null)
+
+  async function pickPhoto(file: File) {
+    setPhotoError(null)
+    try {
+      onPhoto(await squarePicture(file, 128))
+    } catch (problem) {
+      setPhotoError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
+    }
+  }
+
+  return (
+    <>
+      <div className="new-ingredient-banner">
+        <FoodPicture
+          name={name}
+          className={`new-ingredient-picture ${foodFor(name).kind}`}
+          picture={photo ?? undefined}
+        />
+        <div>
+          <strong>{bannerTitle(name, photo)}</strong>
+          <span className="label">
+            {photo
+              ? 'It replaces the catalog picture once you create the ingredient.'
+              : 'Drop a photo below to use your own instead.'}
+          </span>
+        </div>
+      </div>
+      <PictureDropZone
+        subject="picture"
+        hasPicture={photo !== null}
+        removeLabel="Remove your photo and use the catalog picture"
+        onPick={(file) => void pickPhoto(file)}
+        onRemove={() => onPhoto(null)}
+      />
+      {photoError && (
+        <p className="field-error" role="alert">
+          {photoError}
+        </p>
+      )}
+    </>
+  )
+}
+
+// A vendor added along with the ingredient: its name and delivery days.
+function NewVendorFields({
+  name,
+  onName,
+  days,
+  onDays,
+}: {
+  name: string
+  onName: (name: string) => void
+  days: number[]
+  onDays: (days: number[]) => void
+}) {
+  function toggleDay(day: number) {
+    onDays(days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort())
+  }
+
+  return (
+    <>
+      <TextField label="Vendor name" placeholder="e.g. Sysco" value={name} onChange={onName} />
+      <fieldset className="field">
+        <legend className="field-label">Delivers on</legend>
+        <div className="field-row">
+          {WEEKDAYS.map((label, day) => (
+            <label key={label} className="checkbox">
+              <input type="checkbox" checked={days.includes(day)} onChange={() => toggleDay(day)} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  )
+}
+
 // Creates a missing ingredient without leaving the recipe. Only the name and unit are needed;
 // the vendor and pack (what one pack holds and costs) give the recipe its cost. The banner shows
 // the catalog picture for the name as it is typed (lib/food.ts), or a neutral letter when nothing
@@ -50,7 +142,6 @@ export function NewIngredientDialog({
   const [saving, setSaving] = useState(false)
   // An uploaded photo replacing the catalog picture; kept only once the ingredient is created.
   const [photo, setPhoto] = useState<string | null>(null)
-  const [photoError, setPhotoError] = useState<string | null>(null)
 
   useEffect(() => {
     listVendors()
@@ -65,25 +156,6 @@ export function NewIngredientDialog({
   )
   const incompleteVendor =
     vendorId === NEW_VENDOR && (vendorName.trim() === '' || deliveryDays.length === 0)
-
-  async function pickPhoto(file: File) {
-    setPhotoError(null)
-    try {
-      setPhoto(await squarePicture(file, 128))
-    } catch (problem) {
-      setPhotoError(
-        problem instanceof PictureError
-          ? problem.message
-          : 'That picture could not be opened. Try a JPG or PNG.',
-      )
-    }
-  }
-
-  function toggleDay(day: number) {
-    setDeliveryDays((days) =>
-      days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort(),
-    )
-  }
 
   async function create() {
     setSaving(true)
@@ -142,33 +214,7 @@ export function NewIngredientDialog({
         </p>
       )}
       <TextField label="Name" value={name} onChange={setName} />
-      <div className="new-ingredient-banner">
-        <FoodPicture
-          name={name}
-          className={`new-ingredient-picture ${foodFor(name).kind}`}
-          picture={photo ?? undefined}
-        />
-        <div>
-          <strong>{bannerTitle(name, photo)}</strong>
-          <span className="label">
-            {photo
-              ? 'It replaces the catalog picture once you create the ingredient.'
-              : 'Drop a photo below to use your own instead.'}
-          </span>
-        </div>
-      </div>
-      <PictureDropZone
-        subject="picture"
-        hasPicture={photo !== null}
-        removeLabel="Remove your photo and use the catalog picture"
-        onPick={(file) => void pickPhoto(file)}
-        onRemove={() => setPhoto(null)}
-      />
-      {photoError && (
-        <p className="field-error" role="alert">
-          {photoError}
-        </p>
-      )}
+      <IngredientPhoto name={name} photo={photo} onPhoto={setPhoto} />
       <Select
         label="Measured in"
         help="Recipes can use any unit of the same kind: an ingredient measured in g also takes kg, oz or lb."
@@ -187,29 +233,12 @@ export function NewIngredientDialog({
         onChange={setVendorId}
       />
       {vendorId === NEW_VENDOR && (
-        <>
-          <TextField
-            label="Vendor name"
-            placeholder="e.g. Sysco"
-            value={vendorName}
-            onChange={setVendorName}
-          />
-          <fieldset className="field">
-            <legend className="field-label">Delivers on</legend>
-            <div className="field-row">
-              {WEEKDAYS.map((label, day) => (
-                <label key={label} className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={deliveryDays.includes(day)}
-                    onChange={() => toggleDay(day)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </>
+        <NewVendorFields
+          name={vendorName}
+          onName={setVendorName}
+          days={deliveryDays}
+          onDays={setDeliveryDays}
+        />
       )}
       <div className="field-row">
         <NumberField

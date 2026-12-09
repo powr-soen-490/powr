@@ -30,58 +30,52 @@ const ADDRESS = {
   country: 'US',
 }
 
+const COUNTRIES = [
+  {
+    code: 'US',
+    name: 'United States',
+    region_label: 'State',
+    postal_label: 'ZIP code',
+    regions: [{ code: 'FL', name: 'Florida' }],
+  },
+]
+
+type SetUp = { toast: boolean; address: boolean; vendors: boolean }
+
+// What each endpoint answers, by method and path; the setup says which steps are done.
+function routes({ toast, address, vendors }: SetUp): Record<string, () => Response> {
+  return {
+    'GET /api/pos/toast/connection': () =>
+      toast
+        ? Response.json({ location_id: 'l1', location_name: 'Main' })
+        : new Response(null, { status: 404 }),
+    'GET /api/restaurant': () =>
+      Response.json({
+        id: 'restaurant-1',
+        name: 'Mykonos Grill',
+        address: address ? ADDRESS : null,
+        pos_connected: toast,
+      }),
+    'POST /api/restaurants': () =>
+      Response.json(
+        { id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: false },
+        { status: 201 },
+      ),
+    'PUT /api/auth/current-restaurant': () => Response.json(OWNER),
+    'POST /api/auth/logout': () => Response.json({ message: 'Logged out successfully.' }),
+    'GET /api/restaurant/countries': () => Response.json(COUNTRIES),
+    'POST /api/vendors': () => Response.json({ id: 'v1', name: 'Costco' }, { status: 201 }),
+    'GET /api/vendors': () => Response.json(vendors ? [{ id: 'v1', name: 'Costco' }] : []),
+  }
+}
+
 // A restaurant's server: nothing set up by default; each option sets one step as done.
 function server({ toast = false, address = false, vendors = false } = {}) {
+  const answers = routes({ toast, address, vendors })
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    const method = init?.method ?? 'GET'
-    if (url.endsWith('/api/pos/toast/connection')) {
-      return Promise.resolve(
-        toast
-          ? Response.json({ location_id: 'l1', location_name: 'Main' })
-          : new Response(null, { status: 404 }),
-      )
-    }
-    if (url.endsWith('/api/restaurant')) {
-      return Promise.resolve(
-        Response.json({
-          id: 'restaurant-1',
-          name: 'Mykonos Grill',
-          address: address ? ADDRESS : null,
-          pos_connected: toast,
-        }),
-      )
-    }
-    if (url.endsWith('/api/restaurants') && method === 'POST') {
-      return Promise.resolve(
-        Response.json(
-          { id: 'restaurant-1', name: 'Mykonos Grill', address: null, pos_connected: false },
-          { status: 201 },
-        ),
-      )
-    }
-    if (url.endsWith('/api/auth/current-restaurant')) return Promise.resolve(Response.json(OWNER))
-    if (url.endsWith('/api/auth/logout'))
-      return Promise.resolve(Response.json({ message: 'Logged out successfully.' }))
-    if (url.endsWith('/api/restaurant/countries')) {
-      return Promise.resolve(
-        Response.json([
-          {
-            code: 'US',
-            name: 'United States',
-            region_label: 'State',
-            postal_label: 'ZIP code',
-            regions: [{ code: 'FL', name: 'Florida' }],
-          },
-        ]),
-      )
-    }
-    if (url.endsWith('/api/vendors') && method === 'POST') {
-      return Promise.resolve(Response.json({ id: 'v1', name: 'Costco' }, { status: 201 }))
-    }
-    if (url.endsWith('/api/vendors'))
-      return Promise.resolve(Response.json(vendors ? [{ id: 'v1', name: 'Costco' }] : []))
-    return Promise.resolve(new Response(null, { status: 404 }))
+    const path = new URL(String(input), 'http://localhost').pathname
+    const answer = answers[`${init?.method ?? 'GET'} ${path}`]
+    return Promise.resolve(answer ? answer() : new Response(null, { status: 404 }))
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock

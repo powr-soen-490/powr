@@ -41,6 +41,119 @@ function readOpening(state: unknown): FlowStep | null {
   return FLOW_STEPS.find((s) => s === step) ?? null
 }
 
+// The owner's setup status, read with the feature flags that decide which steps exist.
+function useFlowStatus(user: AuthUser) {
+  const flagsLoading = useFlagsmithLoading()?.isLoading ?? false
+  const flags = useFlags(['page_inventory'])
+  const status = useSetupStatus({
+    owner: true,
+    vendorsEnabled: flags.page_inventory?.enabled ?? false,
+    restaurantId: user.restaurant_id,
+  })
+  return { status, flagsLoading }
+}
+
+// How each panel of the steps list looks; panel 1 (the account) is always done.
+function stepStates(
+  available: FlowStep[],
+  isDone: (step: FlowStep) => boolean,
+  skipped: FlowStep[],
+): Partial<Record<number, StepState>> {
+  const states: Partial<Record<number, StepState>> = { 1: 'done' }
+  for (const s of available)
+    states[panelNumber(s)] = isDone(s) ? 'done' : skipped.includes(s) ? 'skipped' : 'todo'
+  return states
+}
+
+// The heading and subtitle above a step, or above the finish screen.
+function stepCopy(step: FlowStep | 'finish', somethingLeft: boolean) {
+  if (step !== 'finish') return STEP_TEXT[step].question
+  return {
+    title: somethingLeft ? 'You’re set for now' : 'POWR is ready',
+    subtitle: 'Here is where things stand. You can finish the rest any time from Home.',
+  }
+}
+
+// Skipping the rest of setup. Without a restaurant there is nothing to skip to, so the way out
+// is logging out.
+function WayOut({
+  hasRestaurant,
+  onSkip,
+  onLoggedOut,
+}: {
+  hasRestaurant: boolean
+  onSkip: () => void
+  onLoggedOut: () => void
+}) {
+  if (hasRestaurant)
+    return (
+      <button type="button" className="link-button auth-link" onClick={onSkip}>
+        Skip setup for now
+      </button>
+    )
+  const logOut = () => {
+    void logout()
+      .catch(() => undefined)
+      .finally(onLoggedOut)
+  }
+  return (
+    <button type="button" className="link-button auth-link" onClick={logOut}>
+      Log out
+    </button>
+  )
+}
+
+const ALREADY_DONE: Record<FlowStep, string> = {
+  restaurant: 'Your restaurant is added.',
+  toast: 'Toast is connected.',
+  address: 'Your address is saved. You can change it in Settings.',
+  vendors: 'Your vendors are in. Add more on the Vendors page.',
+}
+
+type StepBodyProps = {
+  step: FlowStep | 'finish'
+  isDone: (step: FlowStep) => boolean
+  done: (step: FlowStep) => void
+  later: (step: FlowStep) => void
+  onUserChange: (user: AuthUser) => void
+  finishSteps: { id: FlowStep; done: boolean }[]
+  onFinish: () => void
+}
+
+// The form for the current step, a note when it was done before, or the finish screen.
+function StepBody({
+  step,
+  isDone,
+  done,
+  later,
+  onUserChange,
+  finishSteps,
+  onFinish,
+}: StepBodyProps) {
+  if (step === 'finish') return <SetupFinish steps={finishSteps} onFinish={onFinish} />
+  if (isDone(step)) return <AlreadyDone onDone={() => done(step)}>{ALREADY_DONE[step]}</AlreadyDone>
+  if (step === 'restaurant')
+    return (
+      <RestaurantStep
+        onCreated={(next) => {
+          onUserChange(next)
+          done('restaurant')
+        }}
+      />
+    )
+  if (step === 'toast')
+    return <ToastStep onDone={() => done('toast')} onLater={() => later('toast')} />
+  if (step === 'address')
+    return (
+      <AddressForm
+        onSaved={() => done('address')}
+        onCancel={() => later('address')}
+        cancelLabel="Do this later"
+      />
+    )
+  return <VendorStep onDone={() => done('vendors')} onLater={() => later('vendors')} />
+}
+
 // "Get POWR ready": after signing up or logging in, a new account adds its restaurant, and an
 // owner who hasn't been through it sets up Toast, the delivery address and a first vendor, one
 // step at a time, in the same split layout as sign-up. Every step but the restaurant can be done
@@ -58,13 +171,7 @@ export function SetupFlow({
 }) {
   const navigate = useNavigate()
   const opening = readOpening(useLocation().state)
-  const flagsLoading = useFlagsmithLoading()?.isLoading ?? false
-  const flags = useFlags(['page_inventory'])
-  const status = useSetupStatus({
-    owner: true,
-    vendorsEnabled: flags.page_inventory?.enabled ?? false,
-    restaurantId: user.restaurant_id,
-  })
+  const { status, flagsLoading } = useFlowStatus(user)
   const hasRestaurant = user.restaurant_id !== null
   const [current, setCurrent] = useState<FlowStep | 'finish' | null>(null)
   const [doneHere, setDoneHere] = useState<FlowStep[]>([])
@@ -95,13 +202,6 @@ export function SetupFlow({
     void navigate(APP_PATH, { replace: true })
   }
 
-  // Without a restaurant there is nothing to skip to, so the way out is logging out.
-  const logOut = () => {
-    void logout()
-      .catch(() => undefined)
-      .finally(onLoggedOut)
-  }
-
   useEffect(() => {
     if (!nothingToDo) return
     markSetupFinished(user.user_id)
@@ -127,18 +227,12 @@ export function SetupFlow({
   }
   const previous = step === 'finish' ? available.at(-1) : available[available.indexOf(step) - 1]
 
-  const states: Partial<Record<number, StepState>> = { 1: 'done' }
-  for (const s of available)
-    states[panelNumber(s)] = isDone(s) ? 'done' : skipped.includes(s) ? 'skipped' : 'todo'
+  const states = stepStates(available, isDone, skipped)
   const hidden = FLOW_STEPS.filter((s) => !available.includes(s)).map(panelNumber)
-
-  const copy =
-    step === 'finish'
-      ? {
-          title: available.some((s) => !isDone(s)) ? 'You’re set for now' : 'POWR is ready',
-          subtitle: 'Here is where things stand. You can finish the rest any time from Home.',
-        }
-      : STEP_TEXT[step].question
+  const copy = stepCopy(
+    step,
+    available.some((s) => !isDone(s)),
+  )
 
   return (
     <ToastProvider>
@@ -161,14 +255,8 @@ export function SetupFlow({
           )
         }
         footer={
-          step === 'finish' ? null : hasRestaurant ? (
-            <button type="button" className="link-button auth-link" onClick={finish}>
-              Skip setup for now
-            </button>
-          ) : (
-            <button type="button" className="link-button auth-link" onClick={logOut}>
-              Log out
-            </button>
+          step === 'finish' ? null : (
+            <WayOut hasRestaurant={hasRestaurant} onSkip={finish} onLoggedOut={onLoggedOut} />
           )
         }
       >
@@ -181,51 +269,15 @@ export function SetupFlow({
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            {step === 'restaurant' &&
-              (isDone('restaurant') ? (
-                <AlreadyDone onDone={() => done('restaurant')}>
-                  Your restaurant is added.
-                </AlreadyDone>
-              ) : (
-                <RestaurantStep
-                  onCreated={(next) => {
-                    onUserChange(next)
-                    done('restaurant')
-                  }}
-                />
-              ))}
-            {step === 'toast' &&
-              (isDone('toast') ? (
-                <AlreadyDone onDone={() => done('toast')}>Toast is connected.</AlreadyDone>
-              ) : (
-                <ToastStep onDone={() => done('toast')} onLater={() => later('toast')} />
-              ))}
-            {step === 'address' &&
-              (isDone('address') ? (
-                <AlreadyDone onDone={() => done('address')}>
-                  Your address is saved. You can change it in Settings.
-                </AlreadyDone>
-              ) : (
-                <AddressForm
-                  onSaved={() => done('address')}
-                  onCancel={() => later('address')}
-                  cancelLabel="Do this later"
-                />
-              ))}
-            {step === 'vendors' &&
-              (isDone('vendors') ? (
-                <AlreadyDone onDone={() => done('vendors')}>
-                  Your vendors are in. Add more on the Vendors page.
-                </AlreadyDone>
-              ) : (
-                <VendorStep onDone={() => done('vendors')} onLater={() => later('vendors')} />
-              ))}
-            {step === 'finish' && (
-              <SetupFinish
-                steps={available.map((s) => ({ id: s, done: isDone(s) }))}
-                onFinish={finish}
-              />
-            )}
+            <StepBody
+              step={step}
+              isDone={isDone}
+              done={done}
+              later={later}
+              onUserChange={onUserChange}
+              finishSteps={available.map((s) => ({ id: s, done: isDone(s) }))}
+              onFinish={finish}
+            />
           </motion.div>
         </AnimatePresence>
       </AuthLayout>
