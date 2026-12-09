@@ -65,6 +65,7 @@ class Account:
     role: str | None = None
     restaurant_name: str | None = None
     first_name: str | None = None
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -192,6 +193,7 @@ def authenticate(db: Session, *, email: str, password: str) -> Account:
         email=row.email,
         role=row.role,
         first_name=row.first_name,
+        session_version=row.session_version,
     )
 
 

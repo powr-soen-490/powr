@@ -34,3 +34,5 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: FRONTEND_BASE_URL
+        value: https://powr-rho.vercel.app

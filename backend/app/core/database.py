@@ -25,7 +25,8 @@ DB_SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "db"
 # Undo db/02_auth_tables.sql and db/06_pos_sales_import.sql. Kept here instead of in db/,
 # because migrate_up runs every .sql file in that folder.
 DROP_AUTH_TABLES = (
-    "DROP TABLE IF EXISTS failed_login_attempts, revoked_sessions, eula_acceptances, "
+    "DROP TABLE IF EXISTS password_reset_limits, password_reset_tokens, failed_login_attempts, "
+    "revoked_sessions, eula_acceptances, "
     "invites, restaurant_memberships, users"
 )
 DROP_SALES_IMPORT_TABLES = (

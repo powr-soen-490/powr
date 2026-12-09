@@ -84,6 +84,8 @@ def create_session_token(
     restaurant_id: str | None,
     role: str | None = "owner",
     secret_key: str | None = None,
+    *,
+    session_version: int = 0,
 ) -> str:
     """Creates a cryptographically signed session token containing user and restaurant context.
 
@@ -93,6 +95,7 @@ def create_session_token(
         "user_id": str(user_id),
         "restaurant_id": None if restaurant_id is None else str(restaurant_id),
         "role": role,
+        "session_version": session_version,
         "jti": secrets.token_hex(16),
     }
     return _get_serializer(secret_key).dumps(payload)

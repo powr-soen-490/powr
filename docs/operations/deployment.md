@@ -55,6 +55,8 @@ Secrets exist only in the hosts' settings. GitHub stores none.
 | Render | `FLAGSMITH_SERVER_SIDE_KEY` | Flagsmith **Staging** server-side key; secret, entered in the dashboard |
 | Vercel | `FLAGSMITH_ENVIRONMENT_KEY` | Flagsmith **Staging** client-side key; exposed to the browser and baked in at build time, so redeploy after changing it |
 | Render | `ENVIRONMENT=staging`, `COOKIE_SECURE=true` | the app refuses to start otherwise |
+| Render | `FRONTEND_BASE_URL` | public HTTPS frontend origin used in password reset links |
+| Render | `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` | use a sender on a domain verified in Resend for real reset emails |
 | GitHub repository variables (not secrets) | `STAGING_API_URL`, `STAGING_APP_URL` | the two URLs above, without a trailing slash |
 
 Uvicorn only applies forwarded headers when the connecting address matches
@@ -66,10 +68,18 @@ The staging URLs are also written out in files that cannot read the repository v
 or the Vercel project is renamed, update these together with the variables and the table above:
 
 - [frontend/vercel.json](../../frontend/vercel.json): the `/api/*` rewrite destination (the Render URL)
+- [infra/render.yaml](../../infra/render.yaml): the frontend origin used in password reset emails
 - [infra/open_staging.py](../../infra/open_staging.py): the URLs it opens
 - [README.md](../../README.md#deployment): the staging table in the Deployment section
 
 The Render service builds the `master` branch and auto-deploys after CI checks pass.
+
+Before the invite-only rollout, request a password reset on staging for a test account and open
+the link from a real inbox. Verify that the new password works, the link can't be reused, and a
+second browser session for the account receives a 401 on its next authenticated request.
+Verify that Uvicorn receives distinct client addresses through the deployed proxy chain so
+different users have independent IP quotas. If configuring `FORWARDED_ALLOW_IPS`, trust
+only the actual proxies that supply the client address.
 
 ## Deployment record
 

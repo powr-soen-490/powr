@@ -55,6 +55,7 @@ def _start_session(
     user_id: UUID,
     restaurant_id: UUID | None,
     role: str | None,
+    session_version: int = 0,
 ) -> None:
     """Sign the session token for the user and set it as an HTTP-only cookie."""
     token = create_session_token(
@@ -62,6 +63,7 @@ def _start_session(
         restaurant_id=None if restaurant_id is None else str(restaurant_id),
         role=role,
         secret_key=settings.session_secret_key,
+        session_version=session_version,
     )
     response.set_cookie(
         key=settings.session_cookie_name,
@@ -187,6 +189,7 @@ def login(
         user_id=account.user_id,
         restaurant_id=account.restaurant_id,
         role=account.role,
+        session_version=account.session_version,
     )
     logger.info(
         "Login succeeded (user_id=%s, restaurant_id=%s, role=%s)",
@@ -270,6 +273,7 @@ def set_current_restaurant(
         user_id=user.user_id,
         restaurant_id=membership.restaurant_id,
         role=membership.role,
+        session_version=user.session_version,
     )
     logger.info(
         "Current restaurant changed (user_id=%s, restaurant_id=%s, role=%s)",
@@ -283,6 +287,7 @@ def set_current_restaurant(
         restaurant_id=membership.restaurant_id,
         restaurant_name=membership.restaurant_name,
         role=membership.role,
+        session_version=user.session_version,
     )
     return _me_response(db, current)
 
@@ -312,6 +317,11 @@ def logout(
         else:
             logger.info("Logout called with expired or invalid session token")
 
+    clear_session_cookie(response, settings)
+    return LogoutResponse()
+
+
+def clear_session_cookie(response: Response, settings: Settings) -> None:
     response.delete_cookie(
         key=settings.session_cookie_name,
         httponly=True,
@@ -319,4 +329,3 @@ def logout(
         samesite=settings.cookie_samesite,
         path="/",
     )
-    return LogoutResponse()

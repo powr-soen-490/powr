@@ -35,6 +35,8 @@ import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
 import { SetupFlow } from './pages/setup/SetupFlow'
@@ -224,6 +226,8 @@ function App() {
           path="/login"
           element={user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
         />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword onReset={() => setUser(null)} />} />
         <Route
           path="/signup"
           element={user ? <Navigate to={landing} replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}

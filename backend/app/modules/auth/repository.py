@@ -26,6 +26,7 @@ class LoginRow:
     restaurant_id: UUID | None
     role: str | None
     first_name: str | None
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -91,8 +92,8 @@ def find_login(db: Session, email: str) -> LoginRow | None:
     when the user belongs to no restaurant that is still active."""
     row = db.execute(
         text("""
-            SELECT u.id AS user_id, u.email, u.password_hash, u.first_name, rm.restaurant_id,
-                   rm.role
+            SELECT u.id AS user_id, u.email, u.password_hash, u.session_version, u.first_name,
+                   rm.restaurant_id, rm.role
             FROM users u
             LEFT JOIN (
                 restaurant_memberships rm
@@ -113,6 +114,7 @@ def find_login(db: Session, email: str) -> LoginRow | None:
         restaurant_id=row.restaurant_id,
         role=row.role,
         first_name=row.first_name,
+        session_version=row.session_version,
     )
 
 
