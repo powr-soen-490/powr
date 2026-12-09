@@ -116,7 +116,6 @@ export function NewIngredientDialog({ name: initialName, groups, onCreated, onCl
       <div className="new-ingredient-banner">
         <FoodPicture
           name={name}
-          placeholder={foodFor(name).picture}
           className={`new-ingredient-picture ${foodFor(name).kind}`}
           picture={photo ?? undefined}
         />

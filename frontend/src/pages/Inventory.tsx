@@ -23,6 +23,7 @@ import { VendorSummary } from './inventory/VendorSummary'
 import { formatMinimum } from './marketplace/format'
 import { Marketplace } from './marketplace/Marketplace'
 import './Inventory.css'
+import { LoadingRegion, SkeletonCard } from '../components/Skeleton'
 
 const TABS = ['My vendors', 'Marketplace']
 
@@ -63,6 +64,8 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
   const [tab, setTab] = useState(TABS[0])
   // Vendors saved on the server; the mockup's sample vendors are shown while there are none
   const [savedVendors, setSavedVendors] = useState<ApiVendor[] | null>(null)
+  // False until the first answer about the saved vendors, so the vendor cards show skeletons.
+  const [vendorsLoaded, setVendorsLoaded] = useState(false)
   const [editingSaved, setEditingSaved] = useState<ApiVendor | null>(null)
   // Marketplace price changes of copied items, and the vendor whose changes are being reviewed
   const [priceChanges, setPriceChanges] = useState<PriceChange[]>([])
@@ -87,6 +90,9 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
       })
       .catch(() => {
         // Fallback to mock vendors when unauthenticated (e.g. /mockup).
+      })
+      .finally(() => {
+        if (!cancelled) setVendorsLoaded(true)
       })
     listPriceChanges()
       .then((changes) => {
@@ -174,14 +180,20 @@ export function Inventory({ onOpenRestaurantDetails }: { onOpenRestaurantDetails
             )}
           </section>
 
-          <VendorsSection
+          {!vendorsLoaded ? (
+            <LoadingRegion label="Loading your vendors…" className="skeleton-grid">
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+            </LoadingRegion>
+          ) : <VendorsSection
             vendors={displayVendors}
             items={items}
             onEdit={editVendor}
             priceChangeCounts={changeCounts}
             onReviewPrices={setReviewing}
             onImportCsv={setImportingVendor}
-          />
+          />}
         </>
       )}
 

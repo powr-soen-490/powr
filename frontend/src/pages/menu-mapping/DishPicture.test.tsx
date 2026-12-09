@@ -26,13 +26,14 @@ function renderBoth() {
 }
 
 const tile = (container: HTMLElement) => container.querySelector('.mm-dish-picture') as HTMLElement
+const shownIcon = (container: HTMLElement) => tile(container).querySelector('svg')?.getAttribute('data-icon')
 const fileInput = (container: HTMLElement) => container.querySelector('input[type="file"]') as HTMLInputElement
 
 describe('dish pictures', () => {
   it('shows a placeholder until a photo is added', () => {
     const { container } = renderBoth()
 
-    expect(tile(container).textContent).toBe('🥙')
+    expect(shownIcon(container)).toBe('Hamburger')
     expect(tile(container).querySelector('img')).toBeNull()
   })
 
@@ -54,7 +55,7 @@ describe('dish pictures', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove the photo of Beef and lamb gyro pita' }))
 
-    expect(tile(container).textContent).toBe('🥙')
+    expect(shownIcon(container)).toBe('Hamburger')
     expect(localStorage.getItem('powr.picture.menu-item.item-1')).toBeNull()
   })
 
@@ -62,6 +63,6 @@ describe('dish pictures', () => {
     localStorage.setItem('powr.picture.menu-item.item-1', 'data:image/jpeg;base64,GYRO')
     const { container } = render(<DishPicture itemId="item-2" name="GREEK VILLAGE SALAD" size="small" />)
 
-    expect(tile(container).textContent).toBe('🥗')
+    expect(shownIcon(container)).toBe('Leaf')
   })
 })

@@ -92,7 +92,7 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
                 return (
                   <tr key={line.ingredient.id}>
                     <td className="strong nowrap">
-                      <FoodPicture name={name} placeholder={foodFor(name).picture} className={`mm-food ${foodFor(name).kind}`} />
+                      <FoodPicture name={name} className={`mm-food ${foodFor(name).kind}`} />
                       {name}
                       {!line.ingredient.active && <> <Badge tone="warning">Archived</Badge></>}
                     </td>

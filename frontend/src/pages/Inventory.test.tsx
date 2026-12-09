@@ -75,10 +75,11 @@ describe('Vendors page', () => {
     expect(chicken.getByRole('button', { name: 'Edit Chicken thigh, boneless' })).toBeTruthy()
   })
 
-  it('describes each vendor by delivery time and item count', () => {
+  it('describes each vendor by delivery time and item count', async () => {
     renderVendors()
 
-    expect(screen.getByText('Arrives in 2 days · 6 items')).toBeTruthy()
+    // Skeletons show until the saved vendors have answered.
+    expect(await screen.findByText('Arrives in 2 days · 6 items')).toBeTruthy()
     expect(screen.getAllByText('Arrives in 1 day · 3 items')).toHaveLength(2)
   })
 })

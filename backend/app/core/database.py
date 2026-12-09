@@ -25,7 +25,8 @@ DB_SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "db"
 # Undo db/02_auth_tables.sql and db/06_pos_sales_import.sql. Kept here instead of in db/,
 # because migrate_up runs every .sql file in that folder.
 DROP_AUTH_TABLES = (
-    "DROP TABLE IF EXISTS password_reset_limits, password_reset_tokens, eula_acceptances, "
+    "DROP TABLE IF EXISTS password_reset_limits, password_reset_tokens, failed_login_attempts, "
+    "revoked_sessions, eula_acceptances, "
     "invites, restaurant_memberships, users"
 )
 DROP_SALES_IMPORT_TABLES = (
@@ -137,9 +138,9 @@ def migrate_up(engine: Engine) -> None:
 
 def migrate_down(engine: Engine) -> None:
     """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
-    db/13_user_profile.sql, db/14_restaurant_profile.sql, db/15_pos_connection_credentials.sql
-    and db/16_forecasting.sql: drops their tables and columns and everything in them, except
-    the POS logins, which go back to pos_credentials."""
+    db/13_auth_security_state.sql, db/13_user_profile.sql, db/14_restaurant_profile.sql,
+    db/15_pos_connection_credentials.sql and db/16_forecasting.sql: drops their tables and columns
+    and everything in them, except the POS logins, which go back to pos_credentials."""
     with engine.begin() as connection:
         connection.execute(text(DROP_FORECAST_TABLES))
         connection.execute(text(UNDO_POS_CONNECTION_CREDENTIALS))
