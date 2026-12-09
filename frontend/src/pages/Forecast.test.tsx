@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UsageOverview } from '../api/usage'
 import { Forecast } from './Forecast'
-import { OVERVIEW } from './forecast/usageFixture'
+import { LOW_COVERAGE, OVERVIEW } from './forecast/usageFixture'
 
 const detail = () => screen.getByRole('region', { name: /this week|over the next/ })
 const table = () => screen.getByRole('table')
@@ -146,6 +146,33 @@ describe('Forecast page', () => {
     expect(await screen.findByText('Thursday, Dec 10 – Wednesday, Dec 23')).toBeTruthy()
     expect(within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' })).toBeTruthy()
     expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/forecast/latest')
+  })
+
+  it('warns that amounts may be low when recipes cover under 80% of sales, and names the dishes', async () => {
+    serve({ ...OVERVIEW, coverage: LOW_COVERAGE })
+    const onNavigate = vi.fn()
+    await open({ onNavigate })
+    const note = within(screen.getByRole('region', { name: 'Recipe coverage' }))
+    expect(note.getByText('Amounts may be low')).toBeTruthy()
+    expect(note.getByText(/Recipes cover 72% of your sales from Nov 12 to Dec 9/)).toBeTruthy()
+    expect(note.getByText('No recipe yet: Spanakopita (210 sold), Baklava (90 sold)')).toBeTruthy()
+    fireEvent.click(note.getByRole('button', { name: 'Add recipes in Menu Mapping' }))
+    expect(onNavigate).toHaveBeenCalledWith('menu')
+  })
+
+  it('only notes dishes without a recipe when recipes cover most sales', async () => {
+    serve({ ...OVERVIEW, coverage: { ...LOW_COVERAGE, mapped_share: '0.9995', low_coverage: false } })
+    await open()
+    const note = within(screen.getByRole('region', { name: 'Recipe coverage' }))
+    expect(note.getByText('Some dishes have no recipe yet')).toBeTruthy()
+    expect(note.getByText(/Recipes cover 99% of your sales/)).toBeTruthy()
+    expect(screen.queryByText('Amounts may be low')).toBeNull()
+  })
+
+  it('says nothing about coverage when every dish sold has a recipe', async () => {
+    serve({ ...OVERVIEW, coverage: { ...LOW_COVERAGE, unmapped_plates: '0', mapped_share: '1.0000', low_coverage: false, top_unmapped: [] } })
+    await open()
+    expect(screen.queryByRole('region', { name: 'Recipe coverage' })).toBeNull()
   })
 
   it('sends the kitchen to Menu Mapping when no recipe has usage yet', async () => {

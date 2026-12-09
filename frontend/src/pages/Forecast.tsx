@@ -7,6 +7,7 @@ import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
 import { DishForecast } from './DishForecast'
 import { AllIngredients } from './forecast/AllIngredients'
+import { Coverage } from './forecast/Coverage'
 import { Detail } from './forecast/Detail'
 import { Change, FoodTile } from './forecast/parts'
 import { formatAmount, periodLabel, PERIODS, summarize, type Period, type Summary } from './forecast/usageData'
@@ -117,6 +118,9 @@ export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }
 
       {error && <p role="alert">{error}</p>}
       {!error && overview === undefined && <p>Loading the ingredient forecast...</p>}
+      {overview?.coverage && overview.ingredients.length > 0 && (
+        <Coverage coverage={overview.coverage} onNavigate={onNavigate} />
+      )}
       {overview && !selected && <Empty overview={overview} onNavigate={onNavigate} />}
       {selected && (
         <>

@@ -20,6 +20,10 @@
 .fc-change.up { color: var(--color-success); }
 .fc-change.down { color: var(--color-error); }
 
+/* Dishes without a recipe */
+.fc-coverage p { margin: 0; color: var(--color-text-secondary); }
+.fc-coverage-action { align-self: flex-start; }
+
 /* Top ingredient cards */
 .fc-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-12); }
 .fc-dish-top { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

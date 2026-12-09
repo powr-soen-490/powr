@@ -4,7 +4,7 @@
 // A small GET /api/usage reply for the Forecast page's tests. Sales were last imported on
 // Wednesday Dec 9; the forecast runs Thursday Dec 10 to Wednesday Dec 23.
 
-import type { DayForecast, DayUsage, IngredientUsage, UsageOverview } from '../../api/usage'
+import type { DayForecast, DayUsage, IngredientUsage, RecipeCoverage, UsageOverview } from '../../api/usage'
 import { addDays } from './usageData'
 
 const HISTORY_END = '2026-12-09'
@@ -54,5 +54,21 @@ export const OVERVIEW: UsageOverview = {
     ingredient({ id: 'pita', name: 'Pita', kind: 'count', base_unit: 'each', history: used(30, '23'), forecast: forecast(20) }),
     // Not used in the last 30 days: new.
     ingredient({ id: 'lamb', name: 'Lamb leg', forecast: forecast(300, 5) }),
+  ],
+}
+
+// Recipes cover 72% of the 28 days' revenue; two dishes have none.
+export const LOW_COVERAGE: RecipeCoverage = {
+  start: '2026-11-12',
+  end: HISTORY_END,
+  plates: '1200',
+  unmapped_plates: '300',
+  revenue: '20000.00',
+  unmapped_revenue: '5600.00',
+  mapped_share: '0.7200',
+  low_coverage: true,
+  top_unmapped: [
+    { name: 'Spanakopita', plates: '210', revenue: '4200.00' },
+    { name: 'Baklava', plates: '90', revenue: '1400.00' },
   ],
 }
