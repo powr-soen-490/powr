@@ -3,16 +3,40 @@
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UsageOverview } from '../api/usage'
 import { Forecast } from './Forecast'
+import { OVERVIEW } from './forecast/usageFixture'
 
 const detail = () => screen.getByRole('region', { name: /this week|over the next/ })
 const table = () => screen.getByRole('table')
 const tableNames = () =>
   within(table()).getAllByRole('row').slice(1).map((row) => row.querySelector('strong')?.textContent)
 const stat = (label: string) => within(detail()).getByText(label).nextElementSibling?.textContent
+const row = (name: string) =>
+  within(table()).getAllByRole('row').find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
+
+// The backend: GET /api/usage answers with `overview`; the dish forecast has none yet.
+function serve(overview: UsageOverview | 'error' = OVERVIEW) {
+  const fetch = vi.fn((url: string) => {
+    if (url === '/api/usage') {
+      return Promise.resolve(overview === 'error'
+        ? Response.json({ detail: 'boom' }, { status: 500 })
+        : Response.json(overview))
+    }
+    return Promise.resolve(Response.json(null))
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+async function open(props: Parameters<typeof Forecast>[0] = {}) {
+  render(<Forecast {...props} />)
+  await screen.findByRole('region', { name: /this week|over the next/ })
+}
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  serve()
 })
 afterEach(() => {
   cleanup()
@@ -21,98 +45,115 @@ afterEach(() => {
 })
 
 describe('Forecast page', () => {
-  it('opens on the most used ingredient for this week and labels sample data', () => {
-    render(<Forecast />)
-    expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 18')).toBeTruthy()
-    expect(screen.getByText(/Ingredient forecasts are sample data/)).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Eggs this week' })).toBeTruthy()
-    expect(stat('Forecast')).toBe('81 each')
-    expect(stat('vs last week')).toBe('+13%')
-    expect(stat('Expected busiest day')).toBe('Saturday')
-    expect(stat('Order by')).toBe('Monday')
+  it('opens on the most needed ingredient for the week after the last import', async () => {
+    await open()
+    expect(screen.getByText('Thursday, Dec 10 – Wednesday, Dec 16')).toBeTruthy()
+    expect(screen.queryByText(/sample data/)).toBeNull()
+    expect(within(detail()).getByRole('heading', { name: 'Feta this week' })).toBeTruthy()
+    expect(stat('Forecast')).toBe('8 kg')
+    expect(stat('vs last 7 days')).toBe('+14%')
+    expect(stat('Last 7 days')).toBe('7 kg')
+    expect(stat('Expected busiest day')).toBe('Sunday')
+    expect(within(detail()).getByText(/Horiatiki salad 24 kg · Gyro plate 6 kg/)).toBeTruthy()
   })
 
-  it('never shows stock on hand', () => {
-    render(<Forecast />)
-    expect(screen.queryByText(/in stock|on hand|short by|runs out|out of stock/i)).toBeNull()
+  it('shows grams as kg, millilitres as L and counts as each, and never stock or suppliers', async () => {
+    await open()
+    expect(within(row('Olive oil')).getByText('4 L')).toBeTruthy()
+    expect(within(row('Pita')).getByText('160 each')).toBeTruthy()
+    expect(screen.queryByText(/in stock|on hand|short by|runs out|order by/i)).toBeNull()
   })
 
-  it('switches ingredients from the top cards', () => {
-    render(<Forecast />)
-    fireEvent.click(within(screen.getByRole('group', { name: 'Most used ingredients' })).getByRole('button', { name: /Tomatoes/ }))
-    expect(within(detail()).getByRole('heading', { name: 'Tomatoes this week' })).toBeTruthy()
-    expect(stat('Forecast')).toBe('30 kg')
+  it('switches ingredients from the top cards', async () => {
+    await open()
+    const cards = within(screen.getByRole('group', { name: 'Most used ingredients' }))
+    expect(cards.getAllByRole('button')).toHaveLength(4)
+    fireEvent.click(cards.getByRole('button', { name: /Lamb leg/ }))
+    expect(within(detail()).getByRole('heading', { name: 'Lamb leg this week' })).toBeTruthy()
+    expect(stat('vs last 7 days')).toBe('New')
+    expect(stat('Expected busiest day')).toBe('Tuesday')
+    expect(cards.getByText('New: none used last 7 days')).toBeTruthy()
   })
 
-  it('recomputes the numbers and dates for 14 and 30 days', () => {
-    render(<Forecast />)
+  it('offers 7 and 14 days and recomputes the numbers and dates', async () => {
+    await open()
+    expect(screen.queryByRole('button', { name: '30 days' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '14 days' }))
-    expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 25')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' })).toBeTruthy()
-    expect(stat('Forecast')).toBe('162 each')
-    fireEvent.click(screen.getByRole('button', { name: '30 days' }))
-    expect(screen.getByText('Monday, Oct 12 – Tuesday, Nov 10')).toBeTruthy()
-    expect(screen.getByRole('img', { name: /for 30 days/ })).toBeTruthy()
+    expect(screen.getByText('Thursday, Dec 10 – Wednesday, Dec 23')).toBeTruthy()
+    expect(within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' })).toBeTruthy()
+    expect(stat('Forecast')).toBe('15 kg')
+    expect(stat('vs last 14 days')).toBe('+7%')
+    expect(screen.getByRole('img', { name: /for 14 days/ })).toBeTruthy()
   })
 
-  it('opens the supplier order when one is available', () => {
-    const onNavigate = vi.fn()
-    render(<Forecast onNavigate={onNavigate} />)
-    fireEvent.click(screen.getByRole('button', { name: 'View Costco order' }))
-    expect(onNavigate).toHaveBeenCalledWith('orders')
-  })
-
-  it('lists every ingredient, biggest increase first, and filters them', () => {
-    render(<Forecast />)
-    expect(tableNames()).toHaveLength(12)
-    expect(tableNames()[0]).toBe('Eggs')
-    fireEvent.click(screen.getByRole('button', { name: 'Going up 5' }))
-    expect(tableNames()).toEqual(['Eggs', 'Chicken thigh, boneless', 'Grape leaves', 'Pita', 'Greek yogurt'])
-    fireEvent.click(screen.getByRole('button', { name: 'Steady 4' }))
-    expect(tableNames()).toEqual(['Lamb leg', 'Tomatoes', 'Red onion', 'Ground beef'])
-    fireEvent.click(screen.getByRole('button', { name: 'Going down 3' }))
-    expect(tableNames()).toEqual(['Cucumbers', 'Rice', 'Feta, block'])
+  it('lists every ingredient, biggest increase first, and filters them', async () => {
+    await open()
+    expect(tableNames()).toEqual(['Lamb leg', 'Feta', 'Pita', 'Olive oil'])
+    fireEvent.click(screen.getByRole('button', { name: 'Going up 2' }))
+    expect(tableNames()).toEqual(['Lamb leg', 'Feta'])
+    fireEvent.click(screen.getByRole('button', { name: 'Steady 1' }))
+    expect(tableNames()).toEqual(['Pita'])
+    fireEvent.click(screen.getByRole('button', { name: 'Going down 1' }))
+    expect(tableNames()).toEqual(['Olive oil'])
     fireEvent.click(screen.getByRole('button', { name: /^All/ }))
-    fireEvent.change(screen.getByLabelText('Search ingredients'), { target: { value: '  LAMB ' } })
-    expect(tableNames()).toEqual(['Lamb leg'])
+    fireEvent.change(screen.getByLabelText('Search ingredients'), { target: { value: '  FETA ' } })
+    expect(tableNames()).toEqual(['Feta'])
     fireEvent.change(screen.getByLabelText('Search ingredients'), { target: { value: 'caviar' } })
     expect(screen.getByText(/No ingredients match/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
-    expect(tableNames()).toHaveLength(12)
+    expect(tableNames()).toHaveLength(4)
   })
 
-  it('shows an ingredient from the table in the detail card', () => {
-    render(<Forecast />)
-    fireEvent.click(screen.getByRole('button', { name: 'Show the forecast for Greek yogurt' }))
-    expect(within(detail()).getByRole('heading', { name: 'Greek yogurt this week' })).toBeTruthy()
+  it('shows an ingredient from the table in the detail card', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the forecast for Pita' }))
+    expect(within(detail()).getByRole('heading', { name: 'Pita this week' })).toBeTruthy()
     expect(window.scrollTo).toHaveBeenCalled()
   })
 
-  it('compares each ingredient with last week, green when up and red when down', () => {
-    render(<Forecast />)
-    const row = (name: string) =>
-      within(table()).getAllByRole('row').find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
-    const yogurt = within(row('Greek yogurt'))
-    expect(yogurt.getByText('20.7 kg')).toBeTruthy()
-    expect(yogurt.getByText('22 kg')).toBeTruthy()
-    expect(yogurt.getByText('▲ 1.3 kg').className).toContain('up')
-    expect(yogurt.getByText('Going up')).toBeTruthy()
-    const feta = within(row('Feta, block'))
-    expect(feta.getByText('▼ 0.5 kg').className).toContain('down')
-    expect(feta.getByText('Going down')).toBeTruthy()
-    expect(within(row('Ground beef')).getByText('Steady')).toBeTruthy()
+  it('compares each ingredient with the last days, green when up and red when down', async () => {
+    await open()
+    const feta = within(row('Feta'))
+    expect(feta.getByText('▲ 1 kg').className).toContain('up')
+    expect(feta.getByText('Going up')).toBeTruthy()
+    const oil = within(row('Olive oil'))
+    expect(oil.getByText('4.2 L')).toBeTruthy()
+    expect(oil.getByText('▼ 0.2 L').className).toContain('down')
+    expect(oil.getByText('Going down')).toBeTruthy()
+    expect(within(row('Pita')).getByText('Steady')).toBeTruthy()
   })
 
   it('opens dish forecasts and returns without losing the ingredient view', async () => {
-    const fetch = vi.fn().mockResolvedValue(Response.json(null))
-    vi.stubGlobal('fetch', fetch)
-    render(<Forecast />)
+    const fetch = serve()
+    await open()
     fireEvent.click(screen.getByRole('button', { name: '14 days' }))
     fireEvent.click(screen.getByRole('button', { name: 'View dish forecasts' }))
     expect(await screen.findByText(/No forecasts are available/)).toBeTruthy()
-    expect(fetch).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Back to ingredients' }))
-    expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 25')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' })).toBeTruthy()
+    expect(await screen.findByText('Thursday, Dec 10 – Wednesday, Dec 23')).toBeTruthy()
+    expect(within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' })).toBeTruthy()
+    expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/forecast/latest')
+  })
+
+  it('sends the kitchen to Menu Mapping when no recipe has usage yet', async () => {
+    serve({ ...OVERVIEW, run: null, ingredients: [] })
+    const onNavigate = vi.fn()
+    render(<Forecast onNavigate={onNavigate} />)
+    expect(await screen.findByRole('heading', { name: 'No ingredient usage yet' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Menu Mapping' }))
+    expect(onNavigate).toHaveBeenCalledWith('menu')
+  })
+
+  it('says when usage is ready but no forecast has run', async () => {
+    serve({ ...OVERVIEW, run: null })
+    render(<Forecast />)
+    expect(await screen.findByRole('heading', { name: 'No ingredient forecast yet' })).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('says when the forecast could not be loaded', async () => {
+    serve('error')
+    render(<Forecast />)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Couldn't load the ingredient forecast/)
   })
 })
