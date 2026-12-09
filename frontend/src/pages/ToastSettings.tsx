@@ -6,6 +6,7 @@ import type { AuthUser } from '../api/auth'
 import AuthLayout from '../components/auth/AuthLayout'
 import { SetupSteps } from '../components/auth/SetupSteps'
 import { SETTINGS_LINK } from '../layout/navigation'
+import { APP_PATH } from '../lib/routes'
 import {
   CredentialsForm, DisconnectControl, ErrorBox, ImportNextStep, StatusBanner,
 } from './toast-settings/ToastParts'
@@ -21,9 +22,9 @@ export function ToastSettings({ user }: { user: AuthUser }) {
     <AuthLayout title="Toast connection"
       subtitle="Paste your Toast API keys. POWR finds your restaurant and imports your sales."
       aside={<SetupSteps current={3} />}
-      logoHref="/"
+      logoHref={APP_PATH}
       error={null} footer={null}
-      backLink={<TransitionLink className="btn btn-ghost" to="/" state={SETTINGS_LINK}>
+      backLink={<TransitionLink className="btn btn-ghost" to={APP_PATH} state={SETTINGS_LINK}>
         ‹ Back to Settings
       </TransitionLink>}>
       {!owner ? <p>Only restaurant owners can view or change POS credentials.</p> : <>

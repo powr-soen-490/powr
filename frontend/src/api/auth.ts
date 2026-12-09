@@ -33,8 +33,34 @@ export class AuthError extends Error {
 
 const authError = (message: string) => new AuthError(message)
 
+export class InvalidResetLinkError extends AuthError {}
+
 function postJson(path: string, body: unknown): Promise<Response> {
   return send('POST', path, body, authError)
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const response = await postJson('/api/auth/forgot-password', { email })
+  if (response.ok) {
+    const { message } = (await response.json()) as { message: string }
+    return message
+  }
+  if (response.status === 422) {
+    throw new AuthError('Enter a valid email address.')
+  }
+  throw new AuthError(SERVER_ERROR)
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  const response = await postJson('/api/auth/reset-password', { token, password })
+  if (response.ok) return
+  if (response.status === 400) {
+    throw new InvalidResetLinkError('This reset link is invalid or has expired.')
+  }
+  if (response.status === 422 || response.status === 429) {
+    throw new AuthError((await readDetail(response)) ?? 'Check the form and try again.')
+  }
+  throw new AuthError(SERVER_ERROR)
 }
 
 // Log in with email and password, then the backend sets the session cookie after successful authentication.

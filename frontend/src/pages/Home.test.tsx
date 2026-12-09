@@ -259,7 +259,7 @@ describe('Home setup checklist', () => {
     expect(card.getByRole('img', { name: '0 of 5 steps done' })).toBeTruthy()
     expect(stepsLeft()).toEqual(['Connect Toast', 'Add your delivery address', 'Map your menu', 'Add your vendors', 'Add your first name'])
     // Without the setup flow, Connect Toast goes to the Toast page.
-    expect(card.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/settings/pos')
+    expect(card.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/app/settings/pos')
     expect(card.queryByRole('button', { name: 'Continue setup' })).toBeNull()
   })
 
@@ -333,7 +333,7 @@ describe('Home setup checklist', () => {
     render(<Home user={OWNER} onNavigate={vi.fn()} enabledPages={ALL_PAGES} onOpenAddress={vi.fn()} />)
 
     const preview = await screen.findByRole('region', { name: 'Your numbers show up here' })
-    expect(within(preview).getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/settings/pos')
+    expect(within(preview).getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/app/settings/pos')
     expect(screen.getByText('Finish setting up and Home fills in with your own numbers.')).toBeTruthy()
     // The example is hidden from screen readers, and the sample tasks are left out.
     expect(screen.queryByRole('heading', { name: 'How POWR is doing' })).toBeNull()

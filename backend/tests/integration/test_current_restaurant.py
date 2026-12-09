@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from app.core.config import get_settings
+from app.modules.auth import service
 from tests.conftest import TEST_PASSWORD, signup_payload
 from tests.integration.helpers import add_membership, add_restaurant
 
@@ -126,6 +127,26 @@ def test_switching_revokes_the_previous_session_token(
     replay.cookies.set(cookie_name, old_token)
     assert replay.get("/api/auth/me").status_code == 401
     assert client.get("/api/auth/me").status_code == 200
+
+
+def test_switch_fails_closed_when_revocation_cannot_be_saved(
+    make_client: ClientFactory, john: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = make_client()
+    log_in(client)
+    cookie_name = get_settings().session_cookie_name
+    old_token = client.cookies[cookie_name]
+
+    def fail_revocation(*_args: object, **_kwargs: object) -> None:
+        raise service.AuthStorageError
+
+    monkeypatch.setattr(service, "revoke_session", fail_revocation)
+    response = pick(client, john["athens"])
+
+    assert response.status_code == 500
+    assert "set-cookie" not in response.headers
+    assert client.cookies[cookie_name] == old_token
+    assert client.get("/api/auth/me").json()["restaurant_id"] == john["mykonos"]
 
 
 def test_picking_a_restaurant_needs_a_session(

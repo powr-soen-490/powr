@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/Skeleton'
 import { TransitionLink } from '../../components/TransitionLink'
 import type { PosError } from '../../api/pos'
 import { SALES_IMPORT_LINK } from '../../layout/navigation'
+import { APP_PATH } from '../../lib/routes'
 import './ToastParts.css'
 
 function statusText(connected: boolean, needsReconnect: boolean): string {
@@ -156,7 +157,7 @@ export function DisconnectControl({ busy, disabled, onConfirm }: {
 // The next onboarding step once Toast is connected.
 export function ImportNextStep() {
   return (
-    <TransitionLink className="toast-next" to="/" state={SALES_IMPORT_LINK}>
+    <TransitionLink className="toast-next" to={APP_PATH} state={SALES_IMPORT_LINK}>
       <span className="toast-next-icon" aria-hidden="true"><ArrowsClockwise size={22} /></span>
       <span>
         <strong>Next: import your sales history</strong>
