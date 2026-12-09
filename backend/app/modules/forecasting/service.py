@@ -28,6 +28,7 @@ from app.modules.forecasting.model import (
     train_and_forecast,
     train_dish_models,
 )
+from app.modules.usage import forecast_service as usage_forecast_service
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,8 @@ def run_forecast(
     """Backtest, train on [training_start, training_end] and save the next 14 days' forecasts.
 
     The run is committed as running first, so a failure is still recorded, as failed with its
-    reason. The forecasts and the finished run (with its metrics) are then committed together.
+    reason. The dish forecasts, the ingredient forecast built from them and the finished run
+    (with its metrics) are then committed together.
     """
     if training_start > training_end:
         raise ValueError("The training start must be on or before the training end.")
@@ -264,12 +266,16 @@ def _train_and_save(
     saved = repository.save_forecasts(
         db, restaurant_id=restaurant_id, run_id=run_id, forecasts=trained.forecasts
     )
+    ingredient_rows = usage_forecast_service.build_ingredient_forecast(
+        db, restaurant_id=restaurant_id, run_id=run_id
+    )
     metrics: dict[str, object] = {
         **backtest.as_metrics(),
         "training": {
             "items": len(trained.models),
             "low_confidence_items": trained.low_confidence_items,
             "forecast_rows": saved,
+            "ingredient_forecast_rows": ingredient_rows,
             "holiday_effects": {
                 event: str(effect) for event, effect in sorted(trained.holiday_effects.items())
             },

@@ -3,7 +3,7 @@
 """A forecast run on imported fixture sales saves its run record and its forecasts."""
 
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -20,6 +20,7 @@ from tests.integration.helpers import (
     add_restaurant,
     add_sale,
 )
+from tests.integration.usage_helpers import Kitchen
 
 FIRST_DAY = date(2026, 7, 1)
 DAYS = 100
@@ -84,6 +85,7 @@ def test_a_run_saves_its_settings_metrics_and_forecasts(db: Session) -> None:
         "items": 2,
         "low_confidence_items": 1,
         "forecast_rows": 2 * FORECAST_HORIZON_DAYS,
+        "ingredient_forecast_rows": 0,  # no dish has a recipe
         "holiday_effects": {},  # no event in the forecast days has an earlier year
     }
     assert run["finished_at"] is not None
@@ -103,6 +105,28 @@ def test_a_run_saves_its_settings_metrics_and_forecasts(db: Session) -> None:
         assert [row.business_date for row in item_rows] == expected_days
         assert all(row.low_confidence is low_confidence for row in item_rows)
         assert all(Decimal(0) <= row.p10 <= row.p50 <= row.p90 for row in item_rows)
+
+
+def test_a_run_also_saves_the_ingredient_forecast(db: Session) -> None:
+    restaurant_id = add_restaurant(db)
+    add_history(db, restaurant_id)
+    kitchen = Kitchen(db, restaurant_id)
+    gyro = db.execute(text("SELECT id FROM menu_items WHERE pos_item_id = 'gyro'")).scalar_one()
+    pita = kitchen.ingredient("Pita", "count", "each")
+    kitchen.version(gyro, datetime(2026, 1, 1, tzinfo=UTC), {pita: "1"})
+    db.commit()
+
+    result = forecast(db, restaurant_id)
+
+    metrics = db.execute(text("SELECT metrics FROM forecast_runs")).scalar_one()
+    assert metrics["training"]["ingredient_forecast_rows"] == FORECAST_HORIZON_DAYS
+    saved = kitchen.ingredient_forecast(result.run_id)
+    gyro_days = {row.business_date: row for row in result.forecasts if row.item_id == "gyro"}
+    assert set(saved) == {(day, pita) for day in gyro_days}
+    for (day, _pita), (p10, p50, p90) in saved.items():
+        # One pita a plate: the pita forecast is the gyro forecast, rounded as saved.
+        assert Decimal(p50) == round(gyro_days[day].p50, 4)
+        assert Decimal(p10) <= Decimal(p50) <= Decimal(p90)
 
 
 def test_a_failed_run_is_saved_as_failed_without_forecasts(db: Session) -> None:
