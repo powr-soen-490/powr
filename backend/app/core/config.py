@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The repository-root .env is shared with docker-compose. Inside the container this path
@@ -77,11 +77,49 @@ class Settings(BaseSettings):
     invite_accept_max_failed_attempts: int = 10
     invite_accept_window_seconds: int = 900
 
+    password_reset_email_limit: int = Field(default=3, gt=0)
+    password_reset_request_ip_limit: int = Field(default=20, gt=0)
+    password_reset_request_window_seconds: int = Field(default=3600, gt=0)
+    password_reset_submit_ip_limit: int = Field(default=10, gt=0)
+    password_reset_submit_window_seconds: int = Field(default=900, gt=0)
+    frontend_base_url: HttpUrl | None = None
+
+    @model_validator(mode="after")
+    def _validate_frontend_base_url(self) -> Self:
+        url = self.frontend_base_url
+        if url is None:
+            return self
+        if url.username or url.password or url.path != "/" or url.query or url.fragment:
+            raise ValueError("FRONTEND_BASE_URL must be a frontend origin")
+        if self.environment in DEPLOYED_ENVIRONMENTS and url.scheme != "https":
+            raise ValueError("FRONTEND_BASE_URL must use HTTPS in staging and production")
+        return self
+
     # EULA version a new account must accept; keep in sync with EULA_VERSION in
     # frontend/src/lib/eula.ts
     current_eula_version: str = "1.1"
 
+    # Transactional email (app/modules/email). "fake" records emails instead of sending them,
+    # for local development and tests; "resend" sends through Resend (resend.com).
+    email_provider: Literal["fake", "resend"] = "fake"
+    # Never logged: SecretStr prints as '**********'.
+    resend_api_key: SecretStr | None = None
+    # Sender shown to recipients, e.g. "powr <no-reply@mail.example.com>". With Resend, its
+    # domain must be verified in the Resend dashboard.
+    email_from: str | None = None
+
     git_commit: str | None = Field(default=None, validation_alias="RENDER_GIT_COMMIT")
+
+    @model_validator(mode="after")
+    def _require_resend_settings(self) -> Self:
+        """Refuse to start with Resend selected but no API key or sender to send with."""
+        if self.email_provider != "resend":
+            return self
+        if self.resend_api_key is None or not self.resend_api_key.get_secret_value():
+            raise ValueError("RESEND_API_KEY must be set when EMAIL_PROVIDER=resend")
+        if not self.email_from:
+            raise ValueError("EMAIL_FROM must be set when EMAIL_PROVIDER=resend")
+        return self
 
     @model_validator(mode="after")
     def _require_safe_settings_when_deployed(self) -> Self:

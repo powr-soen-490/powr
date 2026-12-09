@@ -30,6 +30,7 @@ backend/
     schemas/           Pydantic request and response models, one file per area
     integrations/      provider-independent contracts with external systems
       pos/             PosAdapter interface and internal POS models; <provider>/ per POS
+      email/           EmailSender interface, the Resend sender and a fake that records emails
     modules/           one package per business area: service.py, repository.py and,
                        for newer modules, their own router.py
       auth/            sign-up (the user only, no restaurant), login, the session's current
@@ -40,6 +41,7 @@ backend/
                        encrypted login), Toast token reuse, sales import
       restaurants/     create and list the user's restaurants; the current restaurant's
                        details, address, members and archiving (router, service, repository)
+      email/           send_email(to, template, data) and the email templates (templates/<name>/)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
                        (docs/integrations/vendor-marketplace.md)
       forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still

@@ -2,7 +2,7 @@
 # AI contribution: 50% or more AI-generated
 """Sign-up, login and current-restaurant rules, independent of HTTP handling.
 
-Rate limiting, cookies and session tokens stay in the router: they depend on the request.
+The router handles cookies and token encoding; this service persists login-limit state.
 
 Phone numbers and addresses are personal data: no log line or error message here includes them.
 """
@@ -65,6 +65,7 @@ class Account:
     role: str | None = None
     restaurant_name: str | None = None
     first_name: str | None = None
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -192,6 +193,7 @@ def authenticate(db: Session, *, email: str, password: str) -> Account:
         email=row.email,
         role=row.role,
         first_name=row.first_name,
+        session_version=row.session_version,
     )
 
 
@@ -225,3 +227,57 @@ def get_profile(db: Session, *, user_id: UUID) -> Profile:
         phone_number=row.phone_number,
         address=row.address,
     )
+
+
+def login_is_rate_limited(
+    db: Session, *, client_ip: str, email: str, max_attempts: int, window_seconds: int
+) -> bool:
+    """Serializes attempts for this key and checks its persisted sliding-window count."""
+    normalized_email = normalize_email(email)
+    try:
+        repository.acquire_login_attempt_lock(db, client_ip, normalized_email)
+        count = repository.count_recent_failed_logins(
+            db, client_ip, normalized_email, window_seconds
+        )
+        return count >= max_attempts
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("Database error checking login rate limit")
+        raise AuthStorageError from exc
+
+
+def record_failed_login(db: Session, *, client_ip: str, email: str, window_seconds: int) -> int:
+    """Persists a failed login within the active attempt-lock transaction."""
+    try:
+        repository.insert_failed_login(db, client_ip, normalize_email(email), window_seconds)
+        count = repository.count_recent_failed_logins(
+            db, client_ip, normalize_email(email), window_seconds
+        )
+        db.commit()
+        return count
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("Database error recording failed login")
+        raise AuthStorageError from exc
+
+
+def clear_failed_logins(db: Session, *, client_ip: str, email: str) -> None:
+    """Clears persistent failures after a successful login."""
+    try:
+        repository.clear_failed_logins(db, client_ip, normalize_email(email))
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("Database error clearing failed logins")
+        raise AuthStorageError from exc
+
+
+def revoke_session(db: Session, *, token: str, max_age_seconds: int) -> None:
+    """Stores a hash of the revoked bearer token until its maximum expiry."""
+    try:
+        repository.revoke_session(db, token, max_age_seconds)
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("Database error revoking session")
+        raise AuthStorageError from exc

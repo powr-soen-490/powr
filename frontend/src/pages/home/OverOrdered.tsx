@@ -3,26 +3,26 @@
 
 import { FoodPicture } from '../../components/FoodPicture'
 
-// A picture per ingredient, as in the mockup: emoji, which Windows draws as Fluent Emoji (the
-// style picked in docs/design/brand), as placeholders until a picture is uploaded (FoodPicture).
+// A picture per ingredient, as in the mockup: its icon from lib/food.ts until a picture is
+// uploaded (FoodPicture).
 // The tile colour shows the kind of ingredient.
 type Category = 'meat' | 'dairy' | 'produce'
 
 // Ordered but not used last month, sorted by the money lost.
-type OverOrderedItem = { ingredient: string; emoji: string; category: Category; kg: number; cost: number }
+type OverOrderedItem = { ingredient: string; category: Category; kg: number; cost: number }
 
 const OVER_ORDERED = ([
-  { ingredient: 'Lamb leg', emoji: '🍖', category: 'meat', kg: 11, cost: 121 },
-  { ingredient: 'Feta', emoji: '🧀', category: 'dairy', kg: 8, cost: 96 },
-  { ingredient: 'Ground beef', emoji: '🥩', category: 'meat', kg: 5, cost: 40 },
-  { ingredient: 'Greek yogurt', emoji: '🥣', category: 'dairy', kg: 4, cost: 24 },
-  { ingredient: 'Tomatoes', emoji: '🍅', category: 'produce', kg: 7, cost: 18 },
+  { ingredient: 'Lamb leg', category: 'meat', kg: 11, cost: 121 },
+  { ingredient: 'Feta', category: 'dairy', kg: 8, cost: 96 },
+  { ingredient: 'Ground beef', category: 'meat', kg: 5, cost: 40 },
+  { ingredient: 'Greek yogurt', category: 'dairy', kg: 4, cost: 24 },
+  { ingredient: 'Tomatoes', category: 'produce', kg: 7, cost: 18 },
 ] satisfies OverOrderedItem[]).sort((a, b) => b.cost - a.cost)
 
 function OverOrderedRow({ item, maxCost, onOpen }: { item: OverOrderedItem; maxCost: number; onOpen?: () => void }) {
   const content = (
     <>
-      <FoodPicture name={item.ingredient} placeholder={item.emoji} className={`home-over-icon ${item.category}`} />
+      <FoodPicture name={item.ingredient} className={`home-over-icon ${item.category}`} />
       <span className="home-over-name">{item.ingredient}</span>
       <span className="home-over-track" aria-hidden="true">
         <span style={{ width: `${(item.cost / maxCost) * 100}%` }} />

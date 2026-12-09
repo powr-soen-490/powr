@@ -20,6 +20,8 @@ function asPosError(error: unknown): PosError {
 // The restaurant's Toast connection: loads it for an owner, and connects, updates or removes it.
 export function useToastConnection(owner: boolean) {
   const [saved, setSaved] = useState<PosCredentials | null>(null)
+  // True right after a successful connect, so the plug icon clicks into place once.
+  const [justConnected, setJustConnected] = useState(false)
   const [connection, setConnection] = useState<ToastConnection | null>(null)
   const [clientId, setClientId] = useState('')
   const [clientSecret, setClientSecret] = useState('')
@@ -91,11 +93,13 @@ export function useToastConnection(owner: boolean) {
       // The connect API does not return the credential metadata, so read it separately.
       setLoaded(false)
       await reload()
+      setJustConnected(true)
     })
   }
 
   async function disconnect() {
     if (!owner || working.current) return
+    setJustConnected(false)
     await run(async () => {
       await disconnectToast()
       setSaved(null)
@@ -112,6 +116,6 @@ export function useToastConnection(owner: boolean) {
 
   return {
     connection, connected, needsReconnect, clientId, setClientId, clientSecret, setClientSecret,
-    loading, loaded, busy, error, notice, reload, connect, disconnect,
+    loading, loaded, busy, error, notice, reload, connect, disconnect, justConnected,
   }
 }

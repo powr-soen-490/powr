@@ -2,7 +2,8 @@
 // AI contribution: 50% or more AI-generated
 
 import { useRef, useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { TransitionLink } from '../components/TransitionLink'
 import { ChartLineUp, ClipboardText, Plug } from '@phosphor-icons/react'
 import { AuthError, login, type AuthUser } from '../api/auth'
 import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayout'
@@ -25,6 +26,7 @@ interface LoginProps {
 }
 
 export function Login({ onLoggedIn }: LoginProps) {
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -67,10 +69,13 @@ export function Login({ onLoggedIn }: LoginProps) {
       error={formError ? { title: 'Could not sign in', message: formError } : null}
       footer={
         <>
-          New to POWR? <Link to="/signup" className="auth-link">Create an account</Link>
+          New to POWR? <TransitionLink to="/signup" className="auth-link">Create an account</TransitionLink>
         </>
       }
     >
+      {location.state?.passwordReset === true && (
+        <p role="status">Password updated. Log in with your new password.</p>
+      )}
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField
           id="email"

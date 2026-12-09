@@ -1,6 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -50,6 +50,133 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+describe('Password recovery', () => {
+  const CONFIRMATION = "If an account exists for that email, we'll send you a password reset link."
+  const VALID_PASSWORD = 'New!Password123'
+
+  it('opens the request form from login and displays generic confirmation', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/login')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Forgot password?' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'chef@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+
+    expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/forgot-password', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ email: 'chef@example.com' }),
+    }))
+  })
+
+  it('validates the new password and returns an already-signed-in user to login', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(USER), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=token-from-email')
+
+    const password = await screen.findByLabelText('New password', { exact: true })
+    const confirmation = screen.getByLabelText('Confirm new password')
+    const submit = screen.getByRole('button', { name: 'Reset password' })
+    fireEvent.change(password, { target: { value: 'weak' } })
+    fireEvent.click(submit)
+    expect(screen.getByText('Use at least 8 characters.')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(password, { target: { value: VALID_PASSWORD } })
+    fireEvent.change(confirmation, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(await screen.findByText('Password updated. Log in with your new password.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/reset-password', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ token: 'token-from-email', password: VALID_PASSWORD }),
+    }))
+  })
+
+  it('offers a fresh link when the submitted link has expired', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=expired-token')
+
+    fireEvent.change(await screen.findByLabelText('New password', { exact: true }), {
+      target: { value: VALID_PASSWORD },
+    })
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: VALID_PASSWORD },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
+
+    expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Request a new link' }).getAttribute('href')).toBe('/forgot-password')
+  })
+
+  it('validates the email locally and lets the user retry a rejected request', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 422 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/forgot-password')
+
+    const email = await screen.findByLabelText('Email')
+    const submit = screen.getByRole('button', { name: 'Send reset link' })
+    fireEvent.click(submit)
+    expect(screen.getByText('Enter your email address.')).toBeTruthy()
+    expect(document.activeElement).toBe(email)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(email, { target: { value: 'chef@example.com' } })
+    fireEvent.click(submit)
+    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy()
+
+    fireEvent.change(email, { target: { value: 'cook@example.com' } })
+    fireEvent.click(submit)
+    expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
+    expect(screen.queryByText('Enter a valid email address.')).toBeNull()
+  })
+
+  it('offers a fresh link when the reset URL has no token', async () => {
+    const fetchMock = mockMe(new Response(null, { status: 401 }))
+    renderAt('/reset-password')
+
+    expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Request a new link' }))
+    expect(await screen.findByRole('button', { name: 'Send reset link' })).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks matching passwords and displays the server rate limit message', async () => {
+    const detail = 'Too many reset attempts. Please try again later.'
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail }), { status: 429 }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/reset-password#token=token-from-email')
+
+    const password = await screen.findByLabelText('New password', { exact: true })
+    const confirmation = screen.getByLabelText('Confirm new password')
+    const submit = screen.getByRole('button', { name: 'Reset password' })
+    fireEvent.change(password, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(screen.getByText('Passwords must match.')).toBeTruthy()
+    expect(document.activeElement).toBe(confirmation)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(confirmation, { target: { value: VALID_PASSWORD } })
+    fireEvent.click(submit)
+    expect(await screen.findByText(detail)).toBeTruthy()
+    expect(screen.queryByText('Passwords must match.')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reset password' })).toBeTruthy()
+  })
 })
 
 describe('App session restore', () => {
@@ -119,5 +246,44 @@ describe('Old dashboard links', () => {
     renderAt('/no-such-page')
 
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/app'))
+  })
+
+  function logIn(user: typeof USER = USER) {
+    // The welcome screen only plays when the user hasn't asked for less motion.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      Promise.resolve(url === '/api/auth/login'
+        ? new Response(JSON.stringify(user), { status: 200 })
+        : new Response(null, { status: 401 })),
+    ))
+    renderAt('/login')
+    return (async () => {
+      fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'chef@example.com' } })
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    })()
+  }
+
+  it('plays the welcome screen after logging in, then shows the dashboard', async () => {
+    localStorage.setItem(`powr.setupFinished.${USER.user_id}`, '1')
+    await logIn()
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Test Bistro' })).toBeTruthy()
+    // The dashboard loads behind the welcome screen, which then lifts.
+    expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+  })
+
+  it('sends an owner who has not set up POWR to the setup flow after logging in', async () => {
+    await logIn()
+
+    expect(await screen.findByRole('heading', { name: 'What should we call you?' }, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('never sends a kitchen manager to the setup flow', async () => {
+    await logIn({ ...USER, role: 'kitchen_manager' })
+
+    expect(await screen.findByRole('navigation', {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'What should we call you?' })).toBeNull()
   })
 })

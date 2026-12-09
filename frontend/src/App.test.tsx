@@ -64,7 +64,8 @@ describe('feature-flagged dashboard', () => {
 
     renderDashboard()
 
-    expect((await screen.findByRole('status')).textContent).toContain('Loading feature flags…')
+    // The session check shows its own loader first; then the dashboard's.
+    expect(await screen.findByText('Getting your dashboard ready…')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   })
 
@@ -85,9 +86,7 @@ describe('feature-flagged dashboard', () => {
 
     renderDashboard()
 
-    expect((await screen.findByRole('status')).textContent).toContain(
-      'No pages are enabled for this environment.',
-    )
+    expect(await screen.findByText('No pages are enabled for this environment.')).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Main' })).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
   })

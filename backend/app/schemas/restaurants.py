@@ -68,6 +68,9 @@ class RestaurantResponse(BaseModel):
     time_zone: str | None = None
     currency: str | None = None
     onboarding_completed_at: datetime | None = None
+    # Whether the POS (Toast for now) is connected, so the dashboard can tell example numbers
+    # from real ones; readable by every member, unlike the owner-only POS settings
+    pos_connected: bool = False
 
 
 class ArchiveRestaurantResponse(BaseModel):
