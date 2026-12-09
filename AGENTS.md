@@ -31,17 +31,16 @@ backend/
     integrations/      provider-independent contracts with external systems
       pos/             PosAdapter interface and internal POS models; <provider>/ per POS
       email/           EmailSender interface, the Resend sender and a fake that records emails
-    modules/           one package per business area: service.py, repository.py and,
-                       for newer modules, their own router.py
+    modules/           one package per business area: its service module(s), repository
+                       module(s) and, for newer modules, their own router.py
       auth/            sign-up (the user only, no restaurant), login, the session's current
                        restaurant (none, or one of the user's memberships)
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
       pos/             each restaurant's POS connections (one per provider, with their
-                       encrypted login), Toast token reuse, sales import; one service per
-                       area instead of service.py: credential_service (stored logins),
-                       connection_service (connect Toast), sales_service, import_service,
-                       transport (how requests reach Toast)
+                       encrypted login), Toast token reuse, sales import: credential_service
+                       (stored logins), connection_service (connect Toast), sales_service,
+                       import_service, transport (how requests reach Toast)
       restaurants/     create and list the user's restaurants; the current restaurant's
                        details, address, members and archiving (router, service, repository)
       email/           send_email(to, template, data) and the email templates (templates/<name>/)
@@ -67,8 +66,10 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
 ## Architecture rules
 
 - Modular monolith: one deployable backend, organised by business area under `app/modules/`.
-- Layers: router -> `service.py` -> `repository.py`. Routers hold no business logic or SQL;
-  services never import FastAPI.
+- Layers: router -> service module -> repository module. A module with one of each names them
+  `service.py` and `repository.py`; once it grows, split it by area into `<area>_service.py`
+  and `<area>_repository.py` (e.g. `pos/credential_service.py`) rather than growing one file
+  past the 500-line limit. Routers hold no business logic or SQL; services never import FastAPI.
 - Modules call each other only through services, never another module's repository.
 - Every restaurant-owned table has a `restaurant_id`, and every query filters by it.
 - Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
