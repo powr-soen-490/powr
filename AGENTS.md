@@ -48,6 +48,8 @@ backend/
                        (docs/integrations/vendor-marketplace.md)
       forecasting/     demand forecasting: per-dish XGBoost models, features, holiday effects,
                        backtest and saved forecast runs (docs/development/forecasting.md)
+      usage/           ingredient usage: dish sales and dish forecasts turned into daily ingredient
+                       quantities, recipe coverage (docs/development/ingredient-usage.md)
   db/                  SQL schema scripts, applied in name order on every start (safe to repeat)
   dev_data/            recorded Toast week for TOAST_USE_RECORDED_DATA
   scripts/             Toast pull/recording scripts, mock menu builder
