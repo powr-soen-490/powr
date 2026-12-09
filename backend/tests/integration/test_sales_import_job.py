@@ -8,6 +8,7 @@ Each test runs in a throwaway database (see ``scratch_engine``).
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 import httpx2
 import pytest
@@ -35,9 +36,11 @@ from app.modules.pos.import_service import (
 )
 from app.modules.pos.sync_job_repository import SyncJob
 from tests.integration.helpers import add_toast_connection
+from tests.integration.usage_helpers import Kitchen
 from tests.unit.toast_fakes import RECORDED_WEEK_DIR, FakeToast
 
 NOV_9 = date(2026, 11, 9)
+NOV_10 = date(2026, 11, 10)
 NOV_11 = date(2026, 11, 11)
 # Late enough that the whole recorded week has finished.
 NOW = datetime(2026, 11, 17, 15, 0, tzinfo=UTC)
@@ -171,6 +174,51 @@ def test_a_failed_import_resumes_from_its_bookmark_without_duplicates(
     assert asked == ["20261110", "20261111"]  # day 1 was not fetched again
     assert job.orders_imported == sum(ORDERS.values())
     assert saved_orders(db, restaurant_id) == sum(ORDERS.values())
+
+
+def sold_quantity(db: Session, restaurant_id: uuid.UUID, pos_item_id: str, day: date) -> Decimal:
+    statement = text(
+        "SELECT coalesce(sum(line.quantity), 0) FROM sales_order_lines AS line "
+        "JOIN sales_orders AS o ON o.id = line.sales_order_id "
+        "WHERE line.restaurant_id = :restaurant_id AND line.pos_item_id = :item "
+        "AND line.business_date = :day AND NOT line.is_voided AND NOT o.is_mock"
+    )
+    params = {"restaurant_id": restaurant_id, "item": pos_item_id, "day": day}
+    quantity: Decimal = db.execute(statement, params).scalar_one()
+    return quantity
+
+
+def test_an_import_works_out_the_ingredient_usage_of_the_days_it_saves(
+    db: Session, sessions: sessionmaker[Session], restaurant_id: uuid.UUID
+) -> None:
+    run(sessions, start(db, restaurant_id, end=NOV_9), fake_toast(recorded_day(NOV_9)))
+    # Map the best seller once its menu item exists, then import the next two days.
+    pos_item_id, dish_id = db.execute(
+        text(
+            "SELECT mi.pos_item_id, mi.id FROM sales_order_lines AS line JOIN menu_items AS mi "
+            "ON mi.restaurant_id = line.restaurant_id AND mi.pos_item_id = line.pos_item_id "
+            "WHERE line.restaurant_id = :restaurant_id GROUP BY mi.pos_item_id, mi.id "
+            "ORDER BY sum(line.quantity) DESC, mi.pos_item_id LIMIT 1"
+        ),
+        {"restaurant_id": restaurant_id},
+    ).one()
+    kitchen = Kitchen(db, restaurant_id)
+    feta = kitchen.ingredient("Feta")
+    kitchen.version(dish_id, datetime(2026, 12, 9, tzinfo=UTC), {feta: "40"})
+    db.commit()
+    later = import_service.start_import(
+        db, restaurant_id=restaurant_id, start_date=NOV_10, end_date=NOV_11, now=NOW
+    )
+
+    run(sessions, later, fake_toast(recorded_day(NOV_10), recorded_day(NOV_11)))
+
+    usage = Kitchen(db, restaurant_id).usage()
+    expected = {
+        (day, dish_id, feta): sold_quantity(db, restaurant_id, pos_item_id, day) * 40
+        for day in (NOV_10, NOV_11)
+    }
+    assert usage == expected  # Nov 9 was imported before the recipe and not imported again
+    assert all(quantity > 0 for quantity in usage.values())
 
 
 def test_the_import_waits_when_toast_asks_it_to_slow_down(

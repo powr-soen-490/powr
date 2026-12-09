@@ -5,7 +5,8 @@
 The sync_jobs row is the source of truth. Each business day is saved in one transaction
 together with the job's bookmark (last_completed_date), so a job that stops for any reason
 (an error, a restart, a disconnect) can be retried and continues from the day after the
-bookmark, without losing or duplicating anything.
+bookmark, without losing or duplicating anything. The day's ingredient usage is worked out
+again in that same transaction, so saved usage always matches the saved sales.
 
 An archived restaurant's sales imports stop: it can't start or retry one, and a running or
 resumed job checks before it calls the POS and before each day, since it runs outside the
@@ -33,6 +34,7 @@ from app.modules.pos import credential_service, import_repository, repository, t
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_mapper import menu_rows, order_rows
 from app.modules.pos.sync_job_repository import SyncJob
+from app.modules.usage import service as usage_service
 
 logger = logging.getLogger(__name__)
 
@@ -247,6 +249,7 @@ def _run(
                 currency=currency,
                 orders=order_rows(lines, restaurant_id),
             )
+            usage_service.recompute_usage(db, restaurant_id=restaurant_id, start=day, end=day)
             jobs.complete_day(
                 db,
                 job_id=job_id,
