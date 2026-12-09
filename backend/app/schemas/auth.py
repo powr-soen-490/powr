@@ -76,3 +76,16 @@ class CurrentRestaurantRequest(BaseModel):
 
 class LogoutResponse(BaseModel):
     message: str = "Logged out successfully."
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordResponse(BaseModel):
+    message: str = "If an account exists for that email, we'll send you a password reset link."
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(repr=False)
+    password: str = Field(max_length=128, repr=False)

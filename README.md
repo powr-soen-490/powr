@@ -37,7 +37,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-This starts PostgreSQL, the backend on <http://localhost:8000> (API docs at
+This starts PostgreSQL, the forecast worker, the backend on <http://localhost:8000> (API docs at
 <http://localhost:8000/docs>), the frontend on <http://localhost:5173> and pgAdmin on
 <http://localhost:5050>. The backend creates the database tables when it starts. Check it with
 `curl http://localhost:8000/health`, which answers `{"status": "ok", "database": "ok"}`.

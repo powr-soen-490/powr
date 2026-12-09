@@ -140,7 +140,7 @@ export function SubmitButton({
 
 interface AuthLayoutProps {
   title: string
-  subtitle: string
+  subtitle?: string
   // Shown in the corner alert when set
   error: { title: string; message: string } | null
   footer: ReactNode
@@ -191,7 +191,7 @@ function AuthLayout({
           {backLink && <div className="auth-back">{backLink}</div>}
           {/* Focusable from code (not by Tab), so a flow can move focus to its new question. */}
           <h1 id="auth-heading" className="auth-heading" tabIndex={-1}>{title}</h1>
-          <p className="auth-subheading">{subtitle}</p>
+          {subtitle && <p className="auth-subheading">{subtitle}</p>}
           {children}
         </section>
 

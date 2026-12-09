@@ -13,7 +13,7 @@ from app.integrations.pos.toast.client import ToastCredentials
 from app.integrations.pos.toast.locations import find_toast_locations
 from app.integrations.pos.toast.recorded import RECORDED_RESTAURANT_NAME, recorded_toast_transport
 from app.integrations.pos.toast.recording import FAKE_RESTAURANT_GUID
-from app.modules.pos import service
+from app.modules.pos import transport
 from tests.unit.toast_fakes import CONNECTION, RECORDED_WEEK_DIR
 
 ANY_LOGIN = ToastCredentials(client_id="anything", client_secret="anything")
@@ -68,6 +68,6 @@ def test_the_setting_picks_recorded_data_or_the_real_toast(
         database_url="postgresql://powr:powr@localhost:5432/powr",
         toast_use_recorded_data=use_recorded_data,
     )
-    monkeypatch.setattr(service, "get_settings", lambda: settings)
+    monkeypatch.setattr(transport, "get_settings", lambda: settings)
 
-    assert (service.toast_transport() is not None) == use_recorded_data
+    assert (transport.toast_transport() is not None) == use_recorded_data

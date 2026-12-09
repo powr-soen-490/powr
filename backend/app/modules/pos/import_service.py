@@ -29,14 +29,14 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import import_repository, repository, service, toast_tokens
+from app.modules.pos import credential_service, import_repository, repository, toast_tokens
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_mapper import menu_rows, order_rows
 from app.modules.pos.sync_job_repository import SyncJob
 
 logger = logging.getLogger(__name__)
 
-TOAST = service.TOAST
+TOAST = credential_service.TOAST
 # Story #52: Mykonos Grill has sales in Toast since 2024.
 DEFAULT_START_DATE = date(2024, 1, 1)
 # A business day ends after closing, often around 4am the next morning. Waiting 36 hours
@@ -157,6 +157,14 @@ def retry_import(db: Session, *, restaurant_id: UUID, job_id: UUID) -> SyncJob:
 
 def get_latest_import(db: Session, *, restaurant_id: UUID) -> SyncJob | None:
     return jobs.get_latest_job(db, restaurant_id=restaurant_id, provider=TOAST)
+
+
+def list_restaurants_with_completed_imports(db: Session) -> list[UUID]:
+    return jobs.list_restaurants_with_completed_imports(db, provider=TOAST)
+
+
+def get_training_bounds(db: Session, *, restaurant_id: UUID) -> tuple[date, date] | None:
+    return jobs.get_training_bounds(db, restaurant_id=restaurant_id, provider=TOAST)
 
 
 def run_import(

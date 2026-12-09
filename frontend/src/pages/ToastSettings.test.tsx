@@ -119,7 +119,7 @@ describe('Toast connection form', () => {
     expect(screen.getByRole('list', { name: 'Set-up steps' }).querySelector('[aria-current="step"]')?.textContent)
       .toContain('Connect Toast')
     expect(screen.getByRole('link', { name: /Next: import your sales history/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'POWR, go to the dashboard' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('link', { name: 'POWR, go to the dashboard' }).getAttribute('href')).toBe('/app')
   })
 
   it('has no next step while Toast is not connected', async () => {
@@ -241,10 +241,10 @@ describe('Back link to Settings', () => {
   it('opens the dashboard on Settings', async () => {
     serve({ [CREDENTIALS]: [json({}, 404)], [CONNECTION]: [json({}, 404)] })
     render(
-      <MemoryRouter initialEntries={['/settings/pos']}>
+      <MemoryRouter initialEntries={['/app/settings/pos']}>
         <Routes>
-          <Route path="/settings/pos" element={<ToastSettings user={owner} />} />
-          <Route path="/" element={<DashboardStandIn />} />
+          <Route path="/app/settings/pos" element={<ToastSettings user={owner} />} />
+          <Route path="/app" element={<DashboardStandIn />} />
         </Routes>
       </MemoryRouter>,
     )

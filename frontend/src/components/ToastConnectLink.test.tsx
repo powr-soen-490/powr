@@ -17,7 +17,7 @@ describe('ToastConnectLink', () => {
     )
     const link = screen.getByRole('link', { name: 'Connect Toast' })
 
-    expect(link.getAttribute('href')).toBe('/settings/pos')
+    expect(link.getAttribute('href')).toBe('/app/settings/pos')
     expect(fireEvent.click(link)).toBe(false)
     expect(open).toHaveBeenCalledTimes(1)
   })

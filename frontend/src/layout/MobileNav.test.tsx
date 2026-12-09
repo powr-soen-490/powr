@@ -100,7 +100,7 @@ describe('the phone layout', () => {
     })
 
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/app']}>
         <FeatureFlagsProvider>
           <App />
         </FeatureFlagsProvider>

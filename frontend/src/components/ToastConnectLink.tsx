@@ -2,7 +2,8 @@
 // AI contribution: 50% or more AI-generated
 
 import { useContext, type MouseEvent, type ReactNode } from 'react'
-import { OpenToastConnection, TOAST_CONNECTION_PATH } from '../lib/toastConnect'
+import { POS_SETTINGS_PATH } from '../lib/routes'
+import { OpenToastConnection } from '../lib/toastConnect'
 
 // Every "Connect Toast" / "Manage connection" link. A plain click plays the plug-in screen on
 // the way to the Toast connection page; Ctrl/Cmd-click, middle-click and the like keep the
@@ -17,5 +18,5 @@ export function ToastConnectLink({ className, children }: { className?: string; 
     open()
   }
 
-  return <a className={className} href={TOAST_CONNECTION_PATH} onClick={handleClick}>{children}</a>
+  return <a className={className} href={POS_SETTINGS_PATH} onClick={handleClick}>{children}</a>
 }

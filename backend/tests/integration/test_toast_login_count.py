@@ -21,7 +21,7 @@ from app.core import encryption
 from app.core.config import Settings
 from app.integrations.pos.toast.client import LOGIN_PATH
 from app.integrations.pos.toast.recorded import recorded_toast_transport
-from app.modules.pos import service
+from app.modules.pos import transport
 
 CONNECTION = "/api/pos/toast/connection"
 IMPORTS = "/api/pos/toast/imports"
@@ -54,7 +54,7 @@ def toast(monkeypatch: pytest.MonkeyPatch) -> CountingToast:
     settings = Settings(_env_file=None, pos_credentials_encryption_key=key)
     monkeypatch.setattr(encryption, "get_settings", lambda: settings)
     counting = CountingToast()
-    monkeypatch.setattr(service, "toast_transport", counting.transport)
+    monkeypatch.setattr(transport, "toast_transport", counting.transport)
     return counting
 
 
@@ -155,7 +155,7 @@ def test_a_rate_limited_login_stops_the_import_without_a_reconnect(
         toast.logins += 1
         return httpx2.Response(429)
 
-    monkeypatch.setattr(service, "toast_transport", lambda: httpx2.MockTransport(limited))
+    monkeypatch.setattr(transport, "toast_transport", lambda: httpx2.MockTransport(limited))
 
     failed = import_a_day(owner)
 

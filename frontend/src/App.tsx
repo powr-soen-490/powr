@@ -11,10 +11,11 @@ import './styles/motion.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
 import { MobileNav } from './layout/MobileNav'
+import { APP_PATH, POS_SETTINGS_PATH, toAppPath } from './lib/routes'
 import { PHONE_QUERY, useMediaQuery } from './lib/useMediaQuery'
 import { useAppliedTheme } from './lib/theme'
 import { prefersReducedMotion } from './lib/motion'
-import { OpenToastConnection, TOAST_CONNECTION_PATH } from './lib/toastConnect'
+import { OpenToastConnection } from './lib/toastConnect'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -35,6 +36,8 @@ import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
 import { Login } from './pages/Login'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
 import { SetupFlow } from './pages/setup/SetupFlow'
@@ -170,6 +173,18 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   )
 }
 
+// Who goes through the setup flow: an account without a restaurant yet, which must add one first,
+// and an owner who hasn't finished or skipped it.
+function needsSetup(user: AuthUser): boolean {
+  return user.restaurant_id === null || (user.role === 'owner' && !readSetupFinished(user.user_id))
+}
+
+// Bookmarks and links from before the move keep working, including any page they asked to open.
+function RedirectToApp() {
+  const { pathname, search, hash, state } = useLocation()
+  return <Navigate to={{ pathname: toAppPath(pathname), search, hash }} state={state} replace />
+}
+
 // After logging in or signing up, the welcome screen covers the form before the dashboard
 // replaces it (see WelcomeScreen). Skipped with "reduce motion".
 interface Welcome {
@@ -185,15 +200,15 @@ function App() {
   const [plugging, setPlugging] = useState(false)
   const navigate = useNavigate()
   const openToastConnection = useCallback(() => {
-    if (prefersReducedMotion()) void navigate(TOAST_CONNECTION_PATH)
+    if (prefersReducedMotion()) void navigate(POS_SETTINGS_PATH)
     else setPlugging(true)
   }, [navigate])
 
-  // Where signing up or logging in lands: the setup flow for an owner who hasn't been through it.
-  const [landing, setLanding] = useState('/')
+  // Where signing up or logging in lands (see needsSetup).
+  const [landing, setLanding] = useState(APP_PATH)
 
   const signIn = (title: string) => (nextUser: AuthUser) => {
-    setLanding(nextUser.role === 'owner' && !readSetupFinished(nextUser.user_id) ? SETUP_PATH : '/')
+    setLanding(needsSetup(nextUser) ? SETUP_PATH : APP_PATH)
     if (prefersReducedMotion()) setUser(nextUser)
     else setWelcome({ user: nextUser, title })
   }
@@ -224,17 +239,22 @@ function App() {
           path="/login"
           element={user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />}
         />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword onReset={() => setUser(null)} />} />
         <Route
           path="/signup"
           element={user ? <Navigate to={landing} replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
         />
         <Route
-          path="/"
+          path={APP_PATH}
           element={
             user ? (
-              // Mounted as soon as the welcome screen covers the login, so the dashboard loads
-              // behind it instead of waiting for it to lift.
-              <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+              // Every page needs a restaurant, so an account without one adds it first.
+              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+                // Mounted as soon as the welcome screen covers the login, so the dashboard loads
+                // behind it instead of waiting for it to lift.
+                <Dashboard user={user} onLoggedOut={() => setUser(null)} />
+              )
             ) : (
               <Navigate to="/login" replace />
             )
@@ -243,22 +263,30 @@ function App() {
         <Route
           path={SETUP_PATH}
           element={
-            // Only the owner sets the restaurant up; anyone else goes to the dashboard.
-            user ? (user.role === 'owner' ? <SetupFlow key={user.user_id} user={user} /> : <Navigate to="/" replace />)
+            // A new account adds its restaurant here, and the owner sets it up; anyone else (a
+            // kitchen manager) goes to the dashboard.
+            user ? (user.role === 'owner' || user.restaurant_id === null ? (
+              <SetupFlow key={user.user_id} user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
+            ) : <Navigate to={APP_PATH} replace />)
               : <Navigate to="/login" replace />
           }
         />
         <Route
-          path={TOAST_CONNECTION_PATH}
+          path={POS_SETTINGS_PATH}
           element={
             user ? (
-              <ToastSettings key={user.restaurant_id} user={user} />
+              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+                <ToastSettings key={user.restaurant_id} user={user} />
+              )
             ) : (
               <Navigate to="/login" replace />
             )
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* / stays here until the landing page takes it over. */}
+        <Route path="/" element={<RedirectToApp />} />
+        <Route path="/settings/pos" element={<RedirectToApp />} />
+        <Route path="*" element={<Navigate to={APP_PATH} replace />} />
       </Routes>
       <AnimatePresence>
         {welcome && (
@@ -275,7 +303,7 @@ function App() {
         {plugging && (
           <PlugInScreen
             key="plug-in"
-            onCovered={() => void navigate(TOAST_CONNECTION_PATH)}
+            onCovered={() => void navigate(POS_SETTINGS_PATH)}
             onDone={() => setPlugging(false)}
           />
         )}

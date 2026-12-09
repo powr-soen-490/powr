@@ -5,16 +5,20 @@
 // them. The setup flow (pages/setup), its steps panel (SetupSteps) and Home's reminder
 // (SetupChecklist, through useSetupStatus) all read them from here.
 
-// Everything Home's reminder can list. Mapping the menu is done on its own page, so only the
-// other steps are in the setup flow.
-export type SetupStepId = 'name' | 'toast' | 'address' | 'vendors' | 'menu'
-export type FlowStep = Exclude<SetupStepId, 'menu'>
+// Everything Home's reminder can list. Mapping the menu is done on its own page, and the first
+// name is asked at sign-up (Settings changes it), so only the other steps are in the setup flow.
+export type SetupStepId = 'name' | 'restaurant' | 'toast' | 'address' | 'vendors' | 'menu'
+export type FlowStep = Exclude<SetupStepId, 'menu' | 'name'>
 
-export const FLOW_STEPS: FlowStep[] = ['name', 'toast', 'address', 'vendors']
+// A new account has no restaurant yet, so adding it comes first: every other step needs it.
+export const FLOW_STEPS: FlowStep[] = ['restaurant', 'toast', 'address', 'vendors']
 
 export function isFlowStep(id: SetupStepId): id is FlowStep {
-  return id !== 'menu'
+  return id !== 'menu' && id !== 'name'
 }
+
+// Home's reminder for an account without a first name (one made before sign-up asked for it).
+export const NAME_REMINDER = 'Add your first name'
 
 type StepText = {
   panel: { title: string; detail: string } // the steps panel beside the flow
@@ -24,11 +28,14 @@ type StepText = {
 }
 
 export const STEP_TEXT: Record<FlowStep, StepText> = {
-  name: {
-    panel: { title: 'Tell us your name', detail: 'So POWR can greet you' },
-    question: { title: 'What should we call you?', subtitle: 'POWR greets you by name on your dashboard.' },
-    summary: { done: 'Your name is in', later: 'Your name' },
-    reminder: 'Add your first name',
+  restaurant: {
+    panel: { title: 'Add your restaurant', detail: 'Its name, time zone and currency' },
+    question: {
+      title: 'What’s your restaurant called?',
+      subtitle: 'POWR keeps your sales, forecast and orders under it.',
+    },
+    summary: { done: 'Your restaurant is added', later: 'Your restaurant' },
+    reminder: 'Add your restaurant',
   },
   toast: {
     panel: { title: 'Connect Toast', detail: 'We import your past sales' },

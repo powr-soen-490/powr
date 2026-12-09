@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
-from app.core.security import verify_session_token
+from app.core.security import hash_session_token, verify_session_token
 
 OWNER = "owner"
 KITCHEN_MANAGER = "kitchen_manager"
@@ -48,6 +48,7 @@ class SignedInUser:
     restaurant_name: str | None
     role: str | None
     is_platform_admin: bool = False
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -101,19 +102,30 @@ def get_signed_in_user(
     row = db.execute(
         text(
             """
-            SELECT u.id AS user_id, u.email, u.is_platform_admin, r.id AS restaurant_id,
-                   r.name AS restaurant_name, rm.role
+            SELECT u.id AS user_id, u.email, u.is_platform_admin, u.session_version,
+                   r.id AS restaurant_id, r.name AS restaurant_name,
+                   rm.role
             FROM users u
             LEFT JOIN (
                 restaurant_memberships rm
                 JOIN restaurants r ON r.id = rm.restaurant_id AND r.archived_at IS NULL
             ) ON rm.user_id = u.id AND rm.restaurant_id = CAST(:restaurant_id AS UUID)
             WHERE u.id = :user_id
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM revoked_sessions rs
+                  WHERE rs.token_hash = :token_hash AND rs.expires_at > CURRENT_TIMESTAMP
+              )
             """
         ),
-        {"user_id": user_id, "restaurant_id": restaurant_id},
+        {
+            "user_id": user_id,
+            "restaurant_id": restaurant_id,
+            "token_hash": hash_session_token(token),
+        },
     ).first()
-    if row is None:
+    session_version = session_data.get("session_version", 0)
+    if row is None or session_version != row.session_version:
         raise _unauthenticated()
 
     return SignedInUser(
@@ -123,6 +135,7 @@ def get_signed_in_user(
         restaurant_name=row.restaurant_name,
         role=row.role,
         is_platform_admin=row.is_platform_admin,
+        session_version=row.session_version,
     )
 
 
@@ -168,10 +181,7 @@ PlatformAdminDep = Annotated[SignedInUser, Depends(require_platform_admin)]
 
 
 def get_client_ip(request: Request) -> str:
-    """The caller's IP address, used to rate-limit login and invite accepts."""
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+    """Returns the ASGI server's client address, never an untrusted request header."""
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

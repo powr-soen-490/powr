@@ -10,6 +10,7 @@ import { describeImport, usePosStatus } from '../layout/usePosStatus'
 import { saveTheme, useTheme } from '../lib/theme'
 import { AddressCard } from './settings/AddressCard'
 import { AccountCard } from './settings/AccountCard'
+import { ForecastSchedule } from './settings/ForecastSchedule'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
 
@@ -112,6 +113,8 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
       {user?.restaurant_id !== null && (
         <AddressCard canEdit={user?.role === 'owner'} startEditing={initialView === 'restaurant'} />
       )}
+
+      {user?.restaurant_id && <ForecastSchedule key={user.restaurant_id} canEdit={user.role === 'owner'} />}
 
       <section className="card st-card" aria-labelledby="st-preferences">
         <h2 id="st-preferences">Preferences</h2>

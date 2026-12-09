@@ -3,8 +3,8 @@
 """Toast connection endpoint tests with signed sessions, a mock database and a fake Toast."""
 
 import base64
+import logging
 from collections.abc import Iterator
-from dataclasses import asdict
 from typing import Any
 from unittest.mock import Mock
 from uuid import uuid4
@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pos import toast_connection
 from app.core import encryption
-from app.core.auth import CurrentUser, SignedInUser
+from app.core.auth import SignedInUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import create_session_token
@@ -56,7 +56,7 @@ def settings() -> Settings:
 class FakeDatabase:
     """A mock session that answers the session lookup and records every POS query."""
 
-    def __init__(self, user: CurrentUser) -> None:
+    def __init__(self, user: SignedInUser) -> None:
         self.user = user
         self.connection: dict[str, Any] | None = None
         self.pos_queries: list[tuple[str, dict[str, Any]]] = []
@@ -69,7 +69,7 @@ class FakeDatabase:
         sql = " ".join(str(query).split())
         result = Mock()
         if "restaurant_memberships" in sql:
-            result.first.return_value = SignedInUser(**asdict(self.user))
+            result.first.return_value = self.user
         else:
             if self.pos_error is not None:
                 raise self.pos_error
@@ -96,7 +96,7 @@ def sign_in(
     toast: FakeToast,
     role: str,
 ) -> FakeDatabase:
-    user = CurrentUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
+    user = SignedInUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
     db = FakeDatabase(user)
     app.dependency_overrides[get_db] = lambda: db.session
     app.dependency_overrides[get_settings] = lambda: settings
@@ -164,7 +164,9 @@ def test_connect_finds_the_guid_and_saves_it_with_the_encrypted_secret(
     assert connection["client_secret"].startswith(encryption.ENVELOPE_PREFIX)
     assert SECRET not in connection["client_secret"]
     assert connection["access_token"].startswith(encryption.ENVELOPE_PREFIX)
-    assert [sql for sql, _ in owner.pos_queries if not sql.startswith("INSERT")] == []
+    # Besides the INSERT, connecting only reads whether a connection existed, for the log.
+    [lookup] = [sql for sql, _ in owner.pos_queries if not sql.startswith("INSERT")]
+    assert lookup.startswith("SELECT location_id, location_name FROM pos_connections")
     owner.session.commit.assert_called_once()
     [login] = toast.requests_to(LOGIN_PATH)
     assert b"my-client" in login.content
@@ -200,8 +202,16 @@ def test_nothing_is_saved_when_toast_does_not_accept_the_connection(
     owner.session.commit.assert_not_called()
 
 
+def assert_storage_warning(caplog: pytest.LogCaptureFixture, owner: FakeDatabase) -> None:
+    """The router logs one warning naming the restaurant, never the database error's text."""
+    [warning] = [r for r in caplog.records if r.name == toast_connection.__name__]
+    assert warning.levelno == logging.WARNING
+    assert str(owner.user.restaurant_id) in warning.getMessage()
+    assert SECRET not in caplog.text
+
+
 def test_database_errors_roll_back_and_return_a_safe_500(
-    client: TestClient, owner: FakeDatabase
+    client: TestClient, owner: FakeDatabase, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner.session.commit.side_effect = SQLAlchemyError(SECRET)
 
@@ -210,11 +220,12 @@ def test_database_errors_roll_back_and_return_a_safe_500(
     assert response.status_code == 500
     assert SECRET not in response.text
     owner.session.rollback.assert_called_once()
+    assert_storage_warning(caplog, owner)
 
 
 @pytest.mark.parametrize("method", ["GET", "DELETE"])
 def test_reading_or_disconnecting_returns_a_safe_500_when_the_database_fails(
-    client: TestClient, owner: FakeDatabase, method: str
+    client: TestClient, owner: FakeDatabase, method: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     owner.pos_error = SQLAlchemyError(SECRET)
 
@@ -224,6 +235,7 @@ def test_reading_or_disconnecting_returns_a_safe_500_when_the_database_fails(
     assert SECRET not in response.text
     owner.session.rollback.assert_called_once()
     owner.session.commit.assert_not_called()
+    assert_storage_warning(caplog, owner)
 
 
 def test_get_returns_the_connected_restaurant_or_404(
@@ -283,3 +295,37 @@ def test_missing_credentials_are_rejected_before_calling_toast(
 ) -> None:
     assert client.put(CONNECTION, json=body).status_code == 422
     assert toast.requests == []
+
+
+LONGEST_CLIENT_ID = "i" * 255
+LONGEST_SECRET = "s" * 1024
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"client_id": LONGEST_CLIENT_ID + "i", "client_secret": SECRET},
+        {"client_id": "my-client", "client_secret": LONGEST_SECRET + "s"},
+    ],
+)
+def test_overlong_credentials_are_rejected_before_calling_toast(
+    client: TestClient, owner: FakeDatabase, toast: FakeToast, body: dict[str, str]
+) -> None:
+    response = client.put(CONNECTION, json=body)
+
+    assert response.status_code == 422
+    # The error names the field, never the value that was sent.
+    assert body["client_id"] not in response.text
+    assert body["client_secret"] not in response.text
+    assert toast.requests == []
+    assert owner.pos_queries == []
+
+
+def test_credentials_at_the_maximum_length_are_accepted(
+    client: TestClient, owner: FakeDatabase, toast: FakeToast
+) -> None:
+    body = {"client_id": LONGEST_CLIENT_ID, "client_secret": LONGEST_SECRET}
+
+    assert client.put(CONNECTION, json=body).status_code == 200
+    [connection] = owner.queries("INSERT INTO pos_connections")
+    assert connection["client_id"] == LONGEST_CLIENT_ID
