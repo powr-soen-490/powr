@@ -28,7 +28,7 @@ from app.core import encryption
 from app.core.config import Settings
 from app.integrations.pos.toast.client import LOGIN_PATH
 from app.integrations.pos.toast.recorded import recorded_toast_transport
-from app.modules.pos import import_service, service, toast_tokens
+from app.modules.pos import import_service, toast_tokens, transport
 from app.modules.pos import sync_job_repository as jobs
 from tests.conftest import restaurant_payload
 
@@ -71,7 +71,7 @@ def toast(monkeypatch: pytest.MonkeyPatch) -> TokenPerLoginToast:
     settings = Settings(_env_file=None, pos_credentials_encryption_key=key)
     monkeypatch.setattr(encryption, "get_settings", lambda: settings)
     fake = TokenPerLoginToast()
-    monkeypatch.setattr(service, "toast_transport", fake.transport)
+    monkeypatch.setattr(transport, "toast_transport", fake.transport)
     return fake
 
 
@@ -260,7 +260,16 @@ def test_an_archived_restaurants_imports_are_refused_and_its_token_never_read(
     assert owner.client.delete("/api/restaurant").status_code == 200
 
     assert owner.client.post(IMPORTS, json=A_DAY).status_code == 403
-    assert owner.client.get(CONNECTION).status_code == 403
+    # Every POS credential and connection route refuses the archived restaurant.
+    for response in (
+        owner.client.get(CONNECTION),
+        owner.client.put(CONNECTION, json={"client_id": "new-client", "client_secret": "new"}),
+        owner.client.delete(CONNECTION),
+        owner.client.get(CREDENTIALS, params={"pos_name": "TOAST"}),
+        owner.client.get(f"{CREDENTIALS}/all"),
+    ):
+        assert response.status_code == 403
+        assert "second-client" not in response.text
 
     import_service.run_import(
         api_app.state.session_factory, job_id=running.id, restaurant_id=second

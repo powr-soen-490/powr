@@ -2,6 +2,7 @@
 # AI contribution: 50% or more AI-generated
 """Translates Toast ordersBulk responses into SaleLine models."""
 
+import logging
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -10,6 +11,8 @@ from typing import Any
 from app.integrations.pos.models import PosConnection, SaleLine, SaleModifier
 from app.integrations.pos.toast.client import ToastApiError, ToastClient
 from app.integrations.pos.toast.menus import MISSING_NAME
+
+logger = logging.getLogger(__name__)
 
 ORDERS_PATH = "/orders/v2/ordersBulk"
 ORDERS_PAGE_SIZE = 100  # Toast's maximum page size for ordersBulk.
@@ -68,11 +71,22 @@ def orders_on_business_date(client: ToastClient, business_date: date) -> Iterato
 def sale_lines_from_order(order: dict[str, Any], connection: PosConnection) -> Iterator[SaleLine]:
     """One SaleLine per sold menu item. Lines in voided or deleted orders, checks or items
     are kept with is_voided=True so the importer can undo them; refunded items are kept as
-    sold because their ingredients were still used."""
+    sold because their ingredients were still used.
+
+    An order without an ID, an opened date or a readable business date is skipped with a
+    warning naming the order and the restaurant, never the value Toast sent.
+    """
     order_id = order.get("guid")
     opened = order.get("openedDate")
     business_date = _business_date(order.get("businessDate"))
-    if not order_id or not opened or business_date is None:
+    reason = _skip_reason(order_id, opened, business_date)
+    if reason is not None:
+        logger.warning(
+            "Skipped a Toast order: %s (order_id=%s, restaurant_id=%s)",
+            reason,
+            order_id or "unknown",
+            connection.restaurant_id,
+        )
         return
     order_voided = _is_voided(order)
     for check in order.get("checks") or []:
@@ -94,6 +108,17 @@ def sale_lines_from_order(order: dict[str, Any], connection: PosConnection) -> I
                 modifiers=tuple(_sale_modifiers(selection.get("modifiers") or [])),
                 is_voided=check_voided or _is_voided(selection),
             )
+
+
+def _skip_reason(order_id: Any, opened: Any, business_date: date | None) -> str | None:
+    """Why the order can't be imported, or None when it can."""
+    if not order_id:
+        return "missing order ID"
+    if not opened:
+        return "missing opened date"
+    if business_date is None:
+        return "unreadable business date"
+    return None
 
 
 def _business_date(value: Any) -> date | None:

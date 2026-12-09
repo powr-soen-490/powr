@@ -3,6 +3,7 @@
 """Authenticated encryption and POS persistence tests without external services."""
 
 import base64
+import logging
 import sqlite3
 from collections.abc import Iterator
 from datetime import datetime
@@ -19,7 +20,7 @@ from app.core.config import Settings
 from app.integrations.pos.models import PosLocation
 from app.integrations.pos.toast.client import ToastCredentials
 from app.integrations.pos.toast.token_store import ToastToken, ToastTokenStore
-from app.modules.pos import service
+from app.modules.pos import connection_service, credential_service
 from app.schemas.pos import PosCredentialsResponse
 
 CONTEXT = "pos_credentials:TOAST:client_secret"
@@ -100,7 +101,7 @@ def connect(
             store.save(ToastToken(access_token=token, expires_at=None))
         return [PosLocation(location_id="guid", name="Mykonos Grill")]
 
-    service.connect_toast(
+    connection_service.connect_toast(
         db,
         restaurant_id=restaurant_id,
         client_id=client_id,
@@ -110,7 +111,7 @@ def connect(
 
 
 def save_token(db: Session, restaurant_id: UUID, client_id: str, token: str) -> bool:
-    return service.save_access_token(
+    return credential_service.save_access_token(
         db,
         restaurant_id=restaurant_id,
         provider="TOAST",
@@ -120,8 +121,8 @@ def save_token(db: Session, restaurant_id: UUID, client_id: str, token: str) -> 
     )
 
 
-def saved(db: Session, restaurant_id: UUID) -> service.SavedLogin:
-    login = service.get_saved_login(db, restaurant_id, "TOAST")
+def saved(db: Session, restaurant_id: UUID) -> credential_service.SavedLogin:
+    login = credential_service.get_saved_login(db, restaurant_id, "TOAST")
     assert login is not None
     return login
 
@@ -198,17 +199,21 @@ def test_connecting_encrypts_the_login_and_summaries_keep_it_secret(
     assert (login.client_secret, login.access_token) == ("secret", "token")
     assert login.connection.restaurant_id == restaurant
     assert "secret" not in repr(login) and "token" not in repr(login)
-    summary = service.get_login_summary(db, restaurant, "TOAST")
+    summary = credential_service.get_login_summary(db, restaurant, "TOAST")
     response = PosCredentialsResponse.model_validate(summary).model_dump()
     assert set(response) == {"id", "pos_name", "client_id", "needs_reconnect"}
-    assert [row["client_id"] for row in service.list_login_summaries(db, restaurant)] == ["client"]
+    assert [
+        row["client_id"] for row in credential_service.list_login_summaries(db, restaurant)
+    ] == ["client"]
 
 
 def test_reconnecting_encrypts_the_new_secret_and_forgets_the_old_login(
     db: Session, restaurant: UUID
 ) -> None:
     connect(db, restaurant, token="token")
-    service.mark_needs_reconnect(db, restaurant_id=restaurant, provider="TOAST", client_id="client")
+    credential_service.mark_needs_reconnect(
+        db, restaurant_id=restaurant, provider="TOAST", client_id="client"
+    )
 
     connect(db, restaurant, client_id="updated", secret="latest")
 
@@ -229,18 +234,18 @@ def test_missing_key_prevents_connecting_but_allows_summaries(
     db: Session, restaurant: UUID, encryption_settings: Settings
 ) -> None:
     encryption_settings.pos_credentials_encryption_key = None
-    with pytest.raises(service.ConnectionStorageError):
+    with pytest.raises(credential_service.ConnectionStorageError):
         connect(db, restaurant)
     assert db.execute(text("SELECT count(*) FROM pos_connections")).scalar_one() == 0
-    assert service.list_login_summaries(db, restaurant) == []
+    assert credential_service.list_login_summaries(db, restaurant) == []
 
 
 def test_tampered_database_values_fail_closed(db: Session, restaurant: UUID) -> None:
     connect(db, restaurant)
     db.execute(text("UPDATE pos_connections SET client_secret = 'plaintext-secret'"))
     db.commit()
-    with pytest.raises(service.ConnectionStorageError):
-        service.get_saved_login(db, restaurant, "TOAST")
+    with pytest.raises(credential_service.ConnectionStorageError):
+        credential_service.get_saved_login(db, restaurant, "TOAST")
 
 
 def test_a_login_token_is_saved_encrypted(db: Session, restaurant: UUID) -> None:
@@ -266,7 +271,7 @@ def test_an_expiry_without_a_time_zone_is_refused(db: Session, restaurant: UUID)
     connect(db, restaurant)
 
     with pytest.raises(ValueError, match="timezone-aware"):
-        service.save_access_token(
+        credential_service.save_access_token(
             db,
             restaurant_id=restaurant,
             provider="TOAST",
@@ -281,7 +286,7 @@ def test_rejected_credentials_need_a_reconnect_and_lose_their_token(
 ) -> None:
     connect(db, restaurant, token="token")
 
-    assert service.mark_needs_reconnect(
+    assert credential_service.mark_needs_reconnect(
         db, restaurant_id=restaurant, provider="TOAST", client_id="client"
     )
 
@@ -295,7 +300,7 @@ def test_replaced_credentials_are_not_flagged_by_an_old_login(
 ) -> None:
     connect(db, restaurant, client_id="new-client")
 
-    assert not service.mark_needs_reconnect(
+    assert not credential_service.mark_needs_reconnect(
         db, restaurant_id=restaurant, provider="TOAST", client_id="old-client"
     )
 
@@ -310,10 +315,12 @@ def test_each_restaurant_only_reads_and_changes_its_own_login(
     connect(db, other, client_id="shared", secret="theirs", token="their-token")
 
     save_token(db, restaurant, "shared", "my-new-token")
-    service.mark_needs_reconnect(db, restaurant_id=restaurant, provider="TOAST", client_id="shared")
-    service.disconnect_toast(db, restaurant_id=restaurant)
+    credential_service.mark_needs_reconnect(
+        db, restaurant_id=restaurant, provider="TOAST", client_id="shared"
+    )
+    connection_service.disconnect_toast(db, restaurant_id=restaurant)
 
-    assert service.get_saved_login(db, restaurant, "TOAST") is None
+    assert credential_service.get_saved_login(db, restaurant, "TOAST") is None
     theirs = saved(db, other)
     assert (theirs.client_secret, theirs.access_token) == ("theirs", "their-token")
     assert not theirs.needs_reconnect
@@ -326,7 +333,39 @@ def test_an_archived_restaurants_login_is_never_read(db: Session, restaurant: UU
     )
     db.commit()
 
-    assert service.get_saved_login(db, restaurant, "TOAST") is None
-    assert service.get_login_summary(db, restaurant, "TOAST") is None
-    assert service.list_login_summaries(db, restaurant) == []
-    assert service.get_toast_connection(db, restaurant) is None
+    assert credential_service.get_saved_login(db, restaurant, "TOAST") is None
+    assert credential_service.get_login_summary(db, restaurant, "TOAST") is None
+    assert credential_service.list_login_summaries(db, restaurant) == []
+    assert connection_service.get_toast_connection(db, restaurant) is None
+
+
+def test_connect_logs_a_first_connect_and_a_reconnect_differently(
+    db: Session, restaurant: UUID, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=connection_service.__name__)
+
+    connect(db, restaurant)
+    connect(db, restaurant, client_id="updated", secret="latest")
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert messages[0].startswith("Toast connected (")
+    assert messages[1].startswith("Toast reconnected, replacing the previous login (")
+    assert all(str(restaurant) in message for message in messages)
+    for private in ("secret", "latest", "client", "updated"):
+        assert not any(private in message for message in messages)
+
+
+def test_disconnect_logs_when_nothing_was_connected(
+    db: Session, restaurant: UUID, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=connection_service.__name__)
+    connect(db, restaurant)
+    caplog.clear()
+
+    connection_service.disconnect_toast(db, restaurant_id=restaurant)
+    connection_service.disconnect_toast(db, restaurant_id=restaurant)
+
+    assert [record.getMessage() for record in caplog.records] == [
+        f"Toast disconnected (restaurant_id={restaurant})",
+        f"Toast disconnect: Toast was not connected (restaurant_id={restaurant})",
+    ]
