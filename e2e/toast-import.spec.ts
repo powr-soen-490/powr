@@ -1,8 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { expect, test, type Page } from '@playwright/test'
-import { newOwner, signUp, signedInAs } from './auth'
+import { expect, test } from '@playwright/test'
+import { addRestaurantAndSkipSetup, newOwner, signUp, signedInAs } from './auth'
 
 // The e2e backend runs with TOAST_USE_RECORDED_DATA (see playwright.config.ts), so Toast is the
 // recorded week in backend/dev_data/toast_week: any client ID and secret are accepted.
@@ -11,26 +11,14 @@ const RECORDED_RESTAURANT = 'Recorded Toast week (Nov 9-15, 2026)'
 const WEEK_ORDERS = '367'
 const WEEK_ITEMS = '743'
 
-// Sign-up creates only the account and there is no page to add a restaurant yet, so create one
-// through the API and pick it as the session's restaurant, as onboarding will.
-async function addRestaurant(page: Page): Promise<void> {
-  const created = await page.request.post('/api/restaurants', {
-    data: { name: 'E2E Grill', time_zone: 'America/Toronto', currency: 'CAD' },
-  })
-  expect(created.status()).toBe(201)
-  const picked = await page.request.put('/api/auth/current-restaurant', {
-    data: { restaurant_id: (await created.json()).id },
-  })
-  expect(picked.status()).toBe(200)
-}
-
 test('an owner connects Toast and imports a week of sales', async ({ page }) => {
   const owner = newOwner()
   await signUp(page, owner)
+  // A new account adds its restaurant in the setup flow first.
+  await addRestaurantAndSkipSetup(page)
   await expect(signedInAs(page, owner.email)).toBeVisible()
-  await addRestaurant(page)
 
-  await page.goto('/settings/pos')
+  await page.goto('/app/settings/pos')
   await expect(page.getByText('Not connected')).toBeVisible()
   await page.getByLabel('Client ID').fill('e2e-client')
   await page.getByLabel('Client secret').fill('e2e-secret')
