@@ -151,8 +151,10 @@ class Kitchen:
         modifiers: tuple[Sold, ...] = (),
         voided: bool = False,
         mock: bool = False,
+        price: str | None = None,
     ) -> None:
-        """One order with one line. The business day defaults to the day the order opened."""
+        """One order with one line. The business day defaults to the day the order opened;
+        price is the line total."""
         order_id = uuid4()
         day = business_date or opened_at.date()
         self.db.execute(
@@ -178,9 +180,9 @@ class Kitchen:
         self.db.execute(
             text(
                 "INSERT INTO sales_order_lines (restaurant_id, sales_order_id, pos_line_id, "
-                "pos_item_id, item_name, quantity, business_date, modifiers, is_voided) VALUES "
-                "(:restaurant_id, :order_id, :line_id, :pos_item_id, :pos_item_id, :quantity, "
-                ":day, CAST(:modifiers AS jsonb), :voided)"
+                "pos_item_id, item_name, quantity, price, business_date, modifiers, is_voided) "
+                "VALUES (:restaurant_id, :order_id, :line_id, :pos_item_id, :pos_item_id, "
+                ":quantity, :price, :day, CAST(:modifiers AS jsonb), :voided)"
             ),
             {
                 "restaurant_id": self.restaurant_id,
@@ -191,6 +193,7 @@ class Kitchen:
                 "day": day,
                 "modifiers": json.dumps(chosen),
                 "voided": voided,
+                "price": None if price is None else Decimal(price),
             },
         )
 
