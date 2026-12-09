@@ -83,9 +83,11 @@ class Decision:
 
 
 def _app_url() -> str:
-    # The frontend's own origin, also allowed for CORS. TODO(#216): use FRONTEND_BASE_URL once
-    # the password-reset change adds it.
-    return get_settings().cors_origins[0].rstrip("/")
+    """The frontend's origin for invite links: FRONTEND_BASE_URL, or else the first CORS origin
+    (the frontend itself; http://localhost:5173 locally)."""
+    settings = get_settings()
+    origin = settings.frontend_base_url or settings.cors_origins[0]
+    return str(origin).rstrip("/")
 
 
 def _request(row: dict[str, Any]) -> AccessRequest:
