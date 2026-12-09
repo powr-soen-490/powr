@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import migrate_up
-from tests.integration.helpers import add_restaurant
+from tests.integration.helpers import add_restaurant, add_toast_connection
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
@@ -44,6 +44,18 @@ def test_owner_saves_and_reads_the_address(
     }
     assert saved.json()["address"] == expected
     assert owner.get("/api/restaurant").json()["address"] == expected
+
+
+def test_every_member_reads_whether_the_pos_is_connected(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    owner = make_client()
+    restaurant_id = sign_up_owner(owner, "owner@mykonos.example")["restaurant_id"]
+    assert owner.get("/api/restaurant").json()["pos_connected"] is False
+
+    with migrated_engine.begin() as db:
+        add_toast_connection(db, restaurant_id)
+    assert owner.get("/api/restaurant").json()["pos_connected"] is True
 
 
 def test_address_can_be_replaced(make_client: ClientFactory, sign_up_owner: SignUp) -> None:

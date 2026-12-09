@@ -80,6 +80,7 @@ def _response(restaurant: service.Restaurant) -> RestaurantResponse:
         time_zone=restaurant.time_zone,
         currency=restaurant.currency,
         onboarding_completed_at=restaurant.onboarding_completed_at,
+        pos_connected=restaurant.pos_connected,
     )
 
 

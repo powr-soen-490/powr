@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.api.pos import toast_connection
 from app.core import encryption
-from app.core.auth import CurrentUser
+from app.core.auth import SignedInUser
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import create_session_token
@@ -55,7 +55,7 @@ def settings() -> Settings:
 class FakeDatabase:
     """A mock session that answers the session lookup and records every POS query."""
 
-    def __init__(self, user: CurrentUser) -> None:
+    def __init__(self, user: SignedInUser) -> None:
         self.user = user
         self.connection: dict[str, Any] | None = None
         self.pos_queries: list[tuple[str, dict[str, Any]]] = []
@@ -95,7 +95,7 @@ def sign_in(
     toast: FakeToast,
     role: str,
 ) -> FakeDatabase:
-    user = CurrentUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
+    user = SignedInUser(uuid4(), "member@example.com", uuid4(), "Test restaurant", role)
     db = FakeDatabase(user)
     app.dependency_overrides[get_db] = lambda: db.session
     app.dependency_overrides[get_settings] = lambda: settings

@@ -50,14 +50,16 @@ afterEach(() => {
 })
 
 describe('Sign-up page', () => {
-  it('shows the three set-up steps with the first one current', () => {
+  it('shows the set-up steps with the first one current', () => {
     renderSignup()
 
     const steps = within(screen.getByRole('list', { name: 'Set-up steps' })).getAllByRole('listitem')
     expect(steps.map((step) => step.querySelector('strong')?.textContent)).toEqual([
       'Create your account',
+      'Tell us your name',
       'Connect Toast',
-      'Map your best sellers',
+      'Add your address',
+      'Add a vendor',
     ])
     expect(steps[0].getAttribute('aria-current')).toBe('step')
     expect(within(steps[0]).getByText('You are here · about 1 minute')).toBeTruthy()

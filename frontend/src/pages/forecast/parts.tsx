@@ -7,7 +7,7 @@ import { changeTone, formatAmount, lastPeriod, needed, weekChange, type Ingredie
 // Small pieces shared by the Forecast page's cards and table.
 
 export function FoodTile({ ingredient, small }: { ingredient: Ingredient; small?: boolean }) {
-  return <FoodPicture name={ingredient.name} placeholder={ingredient.emoji} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
+  return <FoodPicture name={ingredient.name} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
 }
 
 export function Change({ ingredient }: { ingredient: Ingredient }) {

@@ -19,6 +19,7 @@ test('an owner signs up, logs out, and logs back in', async ({ page }) => {
   expect((await page.request.get('/api/auth/me')).status()).toBe(401)
 
   await logIn(page, owner)
+  await expect(page).toHaveURL(/\/app$/)
   await expect(signedInAs(page, owner.email)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeEnabled()
 })

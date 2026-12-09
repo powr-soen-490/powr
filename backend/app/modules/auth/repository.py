@@ -13,6 +13,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_session_token
+
 
 @dataclass(frozen=True)
 class LoginRow:
@@ -24,6 +26,7 @@ class LoginRow:
     restaurant_id: UUID | None
     role: str | None
     first_name: str | None
+    session_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -89,8 +92,8 @@ def find_login(db: Session, email: str) -> LoginRow | None:
     when the user belongs to no restaurant that is still active."""
     row = db.execute(
         text("""
-            SELECT u.id AS user_id, u.email, u.password_hash, u.first_name, rm.restaurant_id,
-                   rm.role
+            SELECT u.id AS user_id, u.email, u.password_hash, u.session_version, u.first_name,
+                   rm.restaurant_id, rm.role
             FROM users u
             LEFT JOIN (
                 restaurant_memberships rm
@@ -111,6 +114,7 @@ def find_login(db: Session, email: str) -> LoginRow | None:
         restaurant_id=row.restaurant_id,
         role=row.role,
         first_name=row.first_name,
+        session_version=row.session_version,
     )
 
 
@@ -169,4 +173,68 @@ def find_profile(db: Session, user_id: UUID) -> ProfileRow | None:
         last_name=row.last_name,
         phone_number=row.phone_number,
         address=row.address,
+    )
+
+
+def acquire_login_attempt_lock(db: Session, client_ip: str, email: str) -> None:
+    key = f"{len(client_ip)}:{client_ip}{email}"
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": key},
+    )
+
+
+def count_recent_failed_logins(db: Session, client_ip: str, email: str, window_seconds: int) -> int:
+    count = db.execute(
+        text("""
+            SELECT count(*)
+            FROM failed_login_attempts
+            WHERE client_ip = :client_ip AND email = :email
+              AND occurred_at > CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
+        """),
+        {"client_ip": client_ip, "email": email, "window_seconds": window_seconds},
+    ).scalar_one()
+    return int(count)
+
+
+def insert_failed_login(db: Session, client_ip: str, email: str, window_seconds: int) -> None:
+    db.execute(
+        text("""
+            DELETE FROM failed_login_attempts
+            WHERE occurred_at <= CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
+        """),
+        {"window_seconds": window_seconds},
+    )
+    db.execute(
+        text("""
+            INSERT INTO failed_login_attempts (client_ip, email)
+            VALUES (:client_ip, :email)
+        """),
+        {"client_ip": client_ip, "email": email},
+    )
+
+
+def clear_failed_logins(db: Session, client_ip: str, email: str) -> None:
+    db.execute(
+        text("""
+            DELETE FROM failed_login_attempts
+            WHERE client_ip = :client_ip AND email = :email
+        """),
+        {"client_ip": client_ip, "email": email},
+    )
+
+
+def revoke_session(db: Session, token: str, max_age_seconds: int) -> None:
+    db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
+    db.execute(
+        text("""
+            INSERT INTO revoked_sessions (token_hash, expires_at)
+            VALUES (:token_hash, CURRENT_TIMESTAMP + (:max_age * INTERVAL '1 second'))
+            ON CONFLICT (token_hash) DO UPDATE SET
+                expires_at = GREATEST(revoked_sessions.expires_at, EXCLUDED.expires_at)
+        """),
+        {
+            "token_hash": hash_session_token(token),
+            "max_age": max_age_seconds,
+        },
     )

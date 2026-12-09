@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The repository-root .env is shared with docker-compose. Inside the container this path
@@ -76,6 +76,24 @@ class Settings(BaseSettings):
     # Failed invite accepts (unknown, expired or used links) allowed per client IP and window
     invite_accept_max_failed_attempts: int = 10
     invite_accept_window_seconds: int = 900
+
+    password_reset_email_limit: int = Field(default=3, gt=0)
+    password_reset_request_ip_limit: int = Field(default=20, gt=0)
+    password_reset_request_window_seconds: int = Field(default=3600, gt=0)
+    password_reset_submit_ip_limit: int = Field(default=10, gt=0)
+    password_reset_submit_window_seconds: int = Field(default=900, gt=0)
+    frontend_base_url: HttpUrl | None = None
+
+    @model_validator(mode="after")
+    def _validate_frontend_base_url(self) -> Self:
+        url = self.frontend_base_url
+        if url is None:
+            return self
+        if url.username or url.password or url.path != "/" or url.query or url.fragment:
+            raise ValueError("FRONTEND_BASE_URL must be a frontend origin")
+        if self.environment in DEPLOYED_ENVIRONMENTS and url.scheme != "https":
+            raise ValueError("FRONTEND_BASE_URL must use HTTPS in staging and production")
+        return self
 
     # EULA version a new account must accept; keep in sync with EULA_VERSION in
     # frontend/src/lib/eula.ts

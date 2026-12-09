@@ -21,6 +21,7 @@ import {
 import { RecipeApiError, searchIngredients, type Ingredient } from '../../api/recipes'
 import { listVendorItems } from '../../api/vendors'
 import { formatMoney, matchingIngredient } from './format'
+import { LoadingRegion, SkeletonRows } from '../../components/Skeleton'
 
 // Value of the ingredient choice that creates a new ingredient named like the product
 export const NEW_INGREDIENT = '__new__'
@@ -132,7 +133,11 @@ export function AddToMyVendorsDialog({ vendor, preselectProductId, onClose, onAd
       </p>
       {error && <div className="field-error" role="alert">{error}</div>}
       {ingredients === null ? (
-        !error && <p className="label" role="status">Loading your ingredients…</p>
+        !error && (
+          <LoadingRegion label="Loading your ingredients…">
+            <SkeletonRows rows={4} />
+          </LoadingRegion>
+        )
       ) : (
         <>
           <div className="field-row add-bulk">

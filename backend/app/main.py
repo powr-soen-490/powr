@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.ingredients import router as ingredients_router
+from app.api.password_reset import router as password_reset_router
 from app.api.pos import router as pos_router
 from app.api.recipes import router as recipes_router
 from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.warning("EMAIL_PROVIDER is fake: emails are recorded, not sent")
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(password_reset_router)
     app.include_router(pos_router)
     app.include_router(invites_router)
     app.include_router(restaurants_router)
