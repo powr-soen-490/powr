@@ -19,7 +19,7 @@ export function useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddr
   onContinueSetup?: (step?: FlowStep) => void
 }) {
   const owner = user?.role === 'owner'
-  const status = useSetupStatus({ owner, vendorsEnabled: enabledPages.has('inventory') })
+  const status = useSetupStatus({ owner, vendorsEnabled: enabledPages.has('inventory'), restaurantId: user?.restaurant_id })
   const menuGap = useMenuGap(enabledPages.has('menu'))
   const named = user && enabledPages.has('settings') ? firstName !== '' : null
   const steps = setupSteps(

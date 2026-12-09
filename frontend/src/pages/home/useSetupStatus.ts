@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { getRestaurant } from '../../api/restaurant'
 import { listVendors } from '../../api/vendors'
-import { STEP_TEXT, type SetupStepId } from '../../lib/setupSteps'
+import { NAME_REMINDER, STEP_TEXT, type SetupStepId } from '../../lib/setupSteps'
 import { describeGap, type MenuGap } from './useMenuGap'
 
 // For each setup check: undefined while loading, null when the user can't see it (not allowed,
@@ -21,12 +21,19 @@ export type SetupStatus = {
 // (which every member can read). Only the owner connects Toast and enters the address, so
 // useSetup leaves those steps out of a kitchen manager's checklist; Home still needs to know
 // whether Toast is connected for everyone, to tell example numbers from real ones.
-export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vendorsEnabled: boolean }): SetupStatus {
+// A user without a restaurant yet (restaurantId null) has nothing set up, and nothing is read
+// until the restaurant is added.
+export function useSetupStatus({ owner, vendorsEnabled, restaurantId }: {
+  owner: boolean
+  vendorsEnabled: boolean
+  restaurantId: string | null | undefined
+}): SetupStatus {
   const [toastConnected, setToastConnected] = useState<Check<boolean>>(undefined)
   const [addressAdded, setAddressAdded] = useState<Check<boolean>>(undefined)
   const [vendorCount, setVendorCount] = useState<Check<number>>(undefined)
 
   useEffect(() => {
+    if (restaurantId === null) return
     let cancelled = false
     const settle = <T,>(set: (value: Check<T>) => void) => ({
       ok: (value: T) => { if (!cancelled) set(value) },
@@ -51,8 +58,11 @@ export function useSetupStatus({ owner, vendorsEnabled }: { owner: boolean; vend
     return () => {
       cancelled = true
     }
-  }, [owner, vendorsEnabled])
+  }, [owner, vendorsEnabled, restaurantId])
 
+  if (restaurantId === null) {
+    return { toastConnected: false, addressAdded: owner ? false : null, vendorCount: vendorsEnabled ? 0 : null }
+  }
   return {
     toastConnected,
     addressAdded: owner ? addressAdded : null,
@@ -100,7 +110,7 @@ export function setupSteps(status: SetupStatus, menu: MenuGap | null | undefined
     },
     name == null ? null : {
       id: 'name',
-      title: STEP_TEXT.name.reminder,
+      title: NAME_REMINDER,
       detail: name ? 'POWR greets you by name' : 'So POWR can greet you',
       done: name,
       action: 'Add name',

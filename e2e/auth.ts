@@ -34,6 +34,17 @@ export async function signUp(page: Page, owner: Owner): Promise<void> {
   await page.getByRole('button', { name: 'Create account' }).click()
 }
 
+// A new account has no restaurant, so the setup flow asks for it first; then skip the rest of
+// the setup to reach the dashboard.
+export async function addRestaurantAndSkipSetup(page: Page, name = 'Mykonos Grill'): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'What’s your restaurant called?' })).toBeVisible()
+  await page.getByLabel('Restaurant name').fill(name)
+  await page.getByLabel('Time zone').selectOption('America/Toronto')
+  await page.getByRole('button', { name: 'Add restaurant' }).click()
+  await expect(page.getByRole('heading', { name: 'Connect Toast' })).toBeVisible()
+  await page.getByRole('button', { name: 'Skip setup for now' }).click()
+}
+
 export async function logIn(page: Page, owner: Owner): Promise<void> {
   await page.goto('/login')
   await page.getByLabel('Email').fill(owner.email)
