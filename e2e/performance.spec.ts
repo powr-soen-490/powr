@@ -43,7 +43,7 @@ test('authenticated dashboard warm-load benchmark', async ({ page }) => {
   const durations: number[] = []
   for (let run = 0; run < RUNS; run += 1) {
     const started = performance.now()
-    await page.goto('/')
+    await page.goto('/app')
     await expect(heading).toBeVisible({ timeout: DASHBOARD_HEADING_TIMEOUT_MS })
     durations.push(Math.round(performance.now() - started))
   }

@@ -11,6 +11,7 @@ import { SetupSteps, type StepState } from '../../components/auth/SetupSteps'
 import { PowrLoader } from '../../components/PowrLoader'
 import { ToastProvider } from '../../components/Toast'
 import { useFirstName } from '../../lib/profile'
+import { APP_PATH } from '../../lib/routes'
 import { markSetupFinished } from '../../lib/setupProgress'
 import { FLOW_STEPS, panelNumber, STEP_TEXT, type FlowStep } from '../../lib/setupSteps'
 import { useSetupStatus, type SetupStatus } from '../home/useSetupStatus'
@@ -72,13 +73,13 @@ export function SetupFlow({ user }: { user: AuthUser }) {
 
   const finish = () => {
     markSetupFinished(user.user_id)
-    void navigate('/', { replace: true })
+    void navigate(APP_PATH, { replace: true })
   }
 
   useEffect(() => {
     if (!nothingToDo) return
     markSetupFinished(user.user_id)
-    void navigate('/', { replace: true })
+    void navigate(APP_PATH, { replace: true })
   }, [nothingToDo, navigate, user.user_id])
 
   if (loading || nothingToDo) return <PowrLoader message="Getting your setup ready…" />

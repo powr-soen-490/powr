@@ -202,6 +202,6 @@ describe('SalesImport', () => {
     serve({ [LATEST]: [json(null)] })
     await show()
 
-    expect(screen.getByRole('link', { name: 'Manage Toast connection' }).getAttribute('href')).toBe('/settings/pos')
+    expect(screen.getByRole('link', { name: 'Manage Toast connection' }).getAttribute('href')).toBe('/app/settings/pos')
   })
 })

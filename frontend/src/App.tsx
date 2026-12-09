@@ -11,10 +11,11 @@ import './styles/motion.css'
 import { fetchCurrentUser, type AuthUser } from './api/auth'
 import { Sidebar } from './layout/Sidebar'
 import { MobileNav } from './layout/MobileNav'
+import { APP_PATH, POS_SETTINGS_PATH, toAppPath } from './lib/routes'
 import { PHONE_QUERY, useMediaQuery } from './lib/useMediaQuery'
 import { useAppliedTheme } from './lib/theme'
 import { prefersReducedMotion } from './lib/motion'
-import { OpenToastConnection, TOAST_CONNECTION_PATH } from './lib/toastConnect'
+import { OpenToastConnection } from './lib/toastConnect'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
@@ -172,6 +173,12 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   )
 }
 
+// Bookmarks and links from before the move keep working, including any page they asked to open.
+function RedirectToApp() {
+  const { pathname, search, hash, state } = useLocation()
+  return <Navigate to={{ pathname: toAppPath(pathname), search, hash }} state={state} replace />
+}
+
 // After logging in or signing up, the welcome screen covers the form before the dashboard
 // replaces it (see WelcomeScreen). Skipped with "reduce motion".
 interface Welcome {
@@ -187,15 +194,15 @@ function App() {
   const [plugging, setPlugging] = useState(false)
   const navigate = useNavigate()
   const openToastConnection = useCallback(() => {
-    if (prefersReducedMotion()) void navigate(TOAST_CONNECTION_PATH)
+    if (prefersReducedMotion()) void navigate(POS_SETTINGS_PATH)
     else setPlugging(true)
   }, [navigate])
 
   // Where signing up or logging in lands: the setup flow for an owner who hasn't been through it.
-  const [landing, setLanding] = useState('/')
+  const [landing, setLanding] = useState(APP_PATH)
 
   const signIn = (title: string) => (nextUser: AuthUser) => {
-    setLanding(nextUser.role === 'owner' && !readSetupFinished(nextUser.user_id) ? SETUP_PATH : '/')
+    setLanding(nextUser.role === 'owner' && !readSetupFinished(nextUser.user_id) ? SETUP_PATH : APP_PATH)
     if (prefersReducedMotion()) setUser(nextUser)
     else setWelcome({ user: nextUser, title })
   }
@@ -233,7 +240,7 @@ function App() {
           element={user ? <Navigate to={landing} replace /> : <Signup onSignedUp={signIn('Welcome to POWR')} />}
         />
         <Route
-          path="/"
+          path={APP_PATH}
           element={
             user ? (
               // Mounted as soon as the welcome screen covers the login, so the dashboard loads
@@ -248,12 +255,12 @@ function App() {
           path={SETUP_PATH}
           element={
             // Only the owner sets the restaurant up; anyone else goes to the dashboard.
-            user ? (user.role === 'owner' ? <SetupFlow key={user.user_id} user={user} /> : <Navigate to="/" replace />)
+            user ? (user.role === 'owner' ? <SetupFlow key={user.user_id} user={user} /> : <Navigate to={APP_PATH} replace />)
               : <Navigate to="/login" replace />
           }
         />
         <Route
-          path={TOAST_CONNECTION_PATH}
+          path={POS_SETTINGS_PATH}
           element={
             user ? (
               <ToastSettings key={user.restaurant_id} user={user} />
@@ -262,7 +269,10 @@ function App() {
             )
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* / stays here until the landing page takes it over. */}
+        <Route path="/" element={<RedirectToApp />} />
+        <Route path="/settings/pos" element={<RedirectToApp />} />
+        <Route path="*" element={<Navigate to={APP_PATH} replace />} />
       </Routes>
       <AnimatePresence>
         {welcome && (
@@ -279,7 +289,7 @@ function App() {
         {plugging && (
           <PlugInScreen
             key="plug-in"
-            onCovered={() => void navigate(TOAST_CONNECTION_PATH)}
+            onCovered={() => void navigate(POS_SETTINGS_PATH)}
             onDone={() => setPlugging(false)}
           />
         )}

@@ -47,7 +47,7 @@ function renderFlow(state: unknown = null) {
       <FeatureFlagsProvider>
         <Routes>
           <Route path="/setup" element={<SetupFlow user={OWNER} />} />
-          <Route path="/" element={<p>Dashboard</p>} />
+          <Route path="/app" element={<p>Dashboard</p>} />
         </Routes>
       </FeatureFlagsProvider>
     </MemoryRouter>,

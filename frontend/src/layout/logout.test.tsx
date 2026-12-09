@@ -138,11 +138,11 @@ describe('Sidebar', () => {
 })
 
 describe('App', () => {
-  it('sends signed-out visitors from home to login', async () => {
+  it('sends signed-out visitors from the dashboard to login', async () => {
     // The session check finds no cookie, so the visitor is signed out.
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }))
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/app']}>
         <FeatureFlagsProvider>
           <App />
         </FeatureFlagsProvider>
