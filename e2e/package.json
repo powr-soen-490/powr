@@ -10,10 +10,19 @@
     "directory": "e2e"
   },
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
-    "@types/node": "^24.13.3"
+    "@types/node": "^24.13.3",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "prettier": "3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.2"
   }
 }

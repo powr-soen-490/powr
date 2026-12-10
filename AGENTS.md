@@ -99,8 +99,8 @@ pytest
 ```
 
 From `frontend/`: `npm ci`, `npm run lint`, `npm run format:check` (`npm run format` fixes it),
-`npx tsc -b`, `npm test`. From `e2e/`: `npm test`. From the root:
-`python .github/scripts/check_headers.py`.
+`npx tsc -b`, `npm test`. From `e2e/`: `npm ci`, `npm run lint`, `npm run format:check`,
+`npm test`. From the root: `python .github/scripts/check_headers.py`.
 
 ## Conventions
 
