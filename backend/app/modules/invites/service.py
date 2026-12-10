@@ -1,10 +1,11 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Invite rules: create, revoke and accept one-time invite links. No HTTP handling here.
+"""Issue, revoke and accept one-time invite links. No HTTP handling here.
 
 The raw token is shown to the owner once and never stored: the database keeps only its
 SHA-256 hash. A fast hash is enough here because the token is 32 random bytes, so it cannot be
-guessed the way a password can (see the OWASP Forgot Password Cheat Sheet).
+guessed the way a password can (see the OWASP Forgot Password Cheat Sheet). Kitchen-manager
+links are issued only after a platform admin approves the owner's access request.
 """
 
 import hashlib
@@ -25,7 +26,6 @@ INVITE_VALID_HOURS = 72
 OWNER_INVITE_VALID_HOURS = 7 * 24
 # Same values as app.core.auth; not imported, so this module stays free of FastAPI.
 OWNER = "owner"
-KITCHEN_MANAGER = "kitchen_manager"
 TOKEN_BYTES = 32
 
 
@@ -83,42 +83,9 @@ def hash_invite_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_invite(db: Session, *, restaurant_id: UUID, email: str) -> CreatedInvite:
-    """Creates a kitchen-manager invite and returns the raw token (shown to the owner once).
-
-    The email may already have an account in another restaurant: that user logs in and joins
-    with the link (join_invite). An older unused invite for the same email in this restaurant is
-    revoked, so only the newest link works.
-    """
-    normalized_email = email.strip().lower()
-    token = generate_invite_token()
-    try:
-        if repository.is_member(db, restaurant_id, normalized_email):
-            raise AlreadyMemberError
-        repository.revoke_pending_for_email(db, restaurant_id, normalized_email)
-        row = repository.insert_invite(
-            db,
-            restaurant_id=restaurant_id,
-            email=normalized_email,
-            role=KITCHEN_MANAGER,
-            token_hash=hash_invite_token(token),
-            valid_hours=INVITE_VALID_HOURS,
-        )
-        db.commit()
-    except InviteError:
-        db.rollback()
-        raise
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise InviteStorageError from exc
-
-    return CreatedInvite(
-        invite_id=row["id"],
-        email=row["email"],
-        role=row["role"],
-        expires_at=row["expires_at"],
-        token=token,
-    )
+def is_member(db: Session, restaurant_id: UUID, email: str) -> bool:
+    """Whether the email already belongs to the restaurant."""
+    return repository.is_member(db, restaurant_id, email)
 
 
 def issue_invite(

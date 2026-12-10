@@ -2,7 +2,6 @@
 # AI contribution: 50% or more AI-generated
 """Pydantic request and response models for the invite endpoints."""
 
-from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -12,16 +11,6 @@ from app.core.config import get_settings
 
 class CreateInviteRequest(BaseModel):
     email: EmailStr
-
-
-class CreateInviteResponse(BaseModel):
-    invite_id: UUID
-    email: EmailStr
-    role: str
-    expires_at: datetime
-    # Shown once: only its hash is stored, so a lost link has to be re-created.
-    token: str
-    accept_path: str
 
 
 class AcceptInviteRequest(BaseModel):

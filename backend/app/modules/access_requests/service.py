@@ -54,6 +54,10 @@ class AccountAlreadyExistsError(AccessRequestError):
     """This email already has a powr account: it logs in and adds its restaurant instead."""
 
 
+class AlreadyMemberError(AccessRequestError):
+    """This email already belongs to the restaurant."""
+
+
 class AccessRequestStorageError(AccessRequestError):
     """The database failed while handling the request."""
 
@@ -137,6 +141,42 @@ def list_requests(db: Session, status: str | None = None) -> list[AccessRequest]
         return [_request(row) for row in repository.list_requests(db, status)]
     except SQLAlchemyError as exc:
         raise AccessRequestStorageError from exc
+
+
+def list_restaurant_requests(db: Session, restaurant_id: UUID) -> list[AccessRequest]:
+    """Lists kitchen-manager requests for one restaurant, including prior decisions."""
+    try:
+        rows = repository.list_restaurant_requests(db, restaurant_id)
+        return [_request(row) for row in rows]
+    except SQLAlchemyError as exc:
+        raise AccessRequestStorageError from exc
+
+
+def request_kitchen_manager(
+    db: Session, *, owner_id: UUID, restaurant_id: UUID, email: str
+) -> AccessRequest:
+    """Queues a kitchen-manager invite for platform-admin approval; no link is issued yet."""
+    normalized = email.strip().lower()
+
+    def request() -> UUID:
+        if invites_service.is_member(db, restaurant_id, normalized):
+            raise AlreadyMemberError
+        existing_id = repository.find_pending_manager_request(
+            db, restaurant_id=restaurant_id, email=normalized
+        )
+        if existing_id is not None:
+            return existing_id
+        return repository.insert_request(
+            db,
+            role=KITCHEN_MANAGER,
+            email=normalized,
+            restaurant_id=restaurant_id,
+            status="pending",
+            requested_by=owner_id,
+        )
+
+    request_id = _transaction(db, request)
+    return _read(db, request_id)
 
 
 def _send_invite(created: invites_service.CreatedInvite, restaurant_name: str | None) -> bool:

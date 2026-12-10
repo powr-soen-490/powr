@@ -1,7 +1,10 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Database queries for access requests (issue #220). Only the powr team reads these: they are
-not scoped to one restaurant. Emails are compared in lower case, as they are stored."""
+"""Database queries for access requests (issue #220).
+
+Powr admins can list requests globally; restaurant owners only list requests for their current
+restaurant. Emails are compared in lower case, as they are stored.
+"""
 
 from typing import Any
 from uuid import UUID
@@ -11,7 +14,7 @@ from sqlalchemy.orm import Session
 
 OPEN_STATUSES = ("pending", "waitlist")
 
-# Each request with the names and dates the Access requests page shows.
+# Each request with the names and dates the admin Access requests and owner Team pages show.
 _SELECT = """
     SELECT ar.id, ar.role, ar.email, ar.status, ar.restaurant_id, r.name AS restaurant_name,
            requester.email AS requested_by_email, decider.email AS decided_by_email,
@@ -51,6 +54,23 @@ def find_owner_request(db: Session, email: str) -> dict[str, Any] | None:
         {"email": email},
     ).first()
     return None if row is None else dict(row._mapping)
+
+
+def find_pending_manager_request(db: Session, *, restaurant_id: UUID, email: str) -> UUID | None:
+    row = db.execute(
+        text("""
+            SELECT id FROM access_requests
+            WHERE role = 'kitchen_manager'
+              AND restaurant_id = :restaurant_id
+              AND LOWER(email) = :email
+              AND status = 'pending'
+            ORDER BY created_at DESC
+            LIMIT 1
+            FOR UPDATE
+        """),
+        {"restaurant_id": restaurant_id, "email": email},
+    ).first()
+    return None if row is None else row.id
 
 
 def insert_request(
@@ -142,5 +162,19 @@ def list_requests(db: Session, status: str | None) -> list[dict[str, Any]]:
             """
         ),
         {"status": status},
+    ).all()
+    return [dict(row._mapping) for row in rows]
+
+
+def list_restaurant_requests(db: Session, restaurant_id: UUID) -> list[dict[str, Any]]:
+    rows = db.execute(
+        text(
+            _SELECT
+            + """
+            WHERE ar.restaurant_id = :restaurant_id AND ar.role = 'kitchen_manager'
+            ORDER BY ar.created_at DESC
+            """
+        ),
+        {"restaurant_id": restaurant_id},
     ).all()
     return [dict(row._mapping) for row in rows]
