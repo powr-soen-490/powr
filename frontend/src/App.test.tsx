@@ -133,12 +133,6 @@ describe('feature-flagged dashboard', () => {
     expect(screen.queryByRole('heading', { name: 'Import sales history' })).toBeNull()
   })
 
-  it('keeps the page an old link to / asked for after redirecting to /app', async () => {
-    renderDashboard(SALES_IMPORT_LINK, '/')
-
-    expect(await screen.findByRole('heading', { name: 'Import sales history' })).not.toBeNull()
-  })
-
   it('opens Home when a link asks for a page it does not know', async () => {
     renderDashboard({ page: 'admin', settingsView: 'pos' })
 

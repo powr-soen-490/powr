@@ -1,6 +1,6 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -219,9 +219,45 @@ describe('App session restore', () => {
   })
 })
 
+describe('Landing page', () => {
+  it('shows the landing page at / to a signed-out visitor', async () => {
+    mockMe(new Response(null, { status: 401 }))
+
+    renderAt('/')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stop food waste before it’s ordered.' })).toBeTruthy()
+    expect(screen.getByTestId('path').textContent).toBe('/')
+  })
+
+  it('shows the landing page while the session check is still running', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+
+    renderAt('/')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stop food waste before it’s ordered.' })).toBeTruthy()
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Log in' })).toBeTruthy()
+  })
+
+  it('shows the signed-out bar when the session check fails', async () => {
+    mockMe(new Error('offline'))
+
+    renderAt('/')
+
+    expect(within(await screen.findByRole('banner')).getByRole('link', { name: 'Log in' })).toBeTruthy()
+  })
+
+  it('shows the Profile menu at / to a signed-in visitor', async () => {
+    mockSignedIn()
+
+    renderAt('/')
+
+    expect(await screen.findByRole('button', { name: /Profile/ })).toBeTruthy()
+    expect(screen.getByTestId('path').textContent).toBe('/')
+  })
+})
+
 describe('Old dashboard links', () => {
   it.each([
-    { from: '/', to: '/app' },
     { from: '/settings/pos', to: '/app/settings/pos' },
     { from: '/settings/pos?step=import', to: '/app/settings/pos?step=import' },
   ])('redirects $from to $to', async ({ from, to }) => {
@@ -232,10 +268,10 @@ describe('Old dashboard links', () => {
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe(to))
   })
 
-  it('sends a signed-out visitor on an old link to /login', async () => {
+  it('sends a signed-out visitor on an old dashboard link to /login', async () => {
     mockMe(new Response(null, { status: 401 }))
 
-    renderAt('/')
+    renderAt('/settings/pos')
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeTruthy()
     expect(screen.getByTestId('path').textContent).toBe('/login')
@@ -294,7 +330,7 @@ describe('Old dashboard links', () => {
 
   it('sends a session without a restaurant from the dashboard to the setup flow', async () => {
     mockMe(Response.json({ ...USER, restaurant_id: null, restaurant_name: null, role: null }))
-    renderAt('/')
+    renderAt('/app')
 
     expect(await screen.findByRole('heading', { name: 'What’s your restaurant called?' })).toBeTruthy()
   })
