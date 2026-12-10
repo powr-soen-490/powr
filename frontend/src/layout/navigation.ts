@@ -1,13 +1,16 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+const SETTINGS_FLAG = 'page_settings'
+
 export const PAGE_FLAGS = {
   home: 'page_home',
   orders: 'page_recommended_orders',
   forecast: 'page_forecast',
   menu: 'page_menu_mapping',
   inventory: 'page_inventory',
-  settings: 'page_settings',
+  settings: SETTINGS_FLAG,
+  team: SETTINGS_FLAG, // Shares the existing Settings rollout flag.
 } as const
 
 export type PageId = keyof typeof PAGE_FLAGS
@@ -19,7 +22,7 @@ export interface NavigationItem {
   flag: PageFlag
 }
 
-export const PAGE_FLAG_NAMES: PageFlag[] = Object.values(PAGE_FLAGS)
+export const PAGE_FLAG_NAMES: PageFlag[] = [...new Set(Object.values(PAGE_FLAGS))]
 
 export const NAV: NavigationItem[] = [
   { id: 'home', label: 'Home', flag: PAGE_FLAGS.home },
@@ -27,6 +30,7 @@ export const NAV: NavigationItem[] = [
   { id: 'forecast', label: 'Forecast', flag: PAGE_FLAGS.forecast },
   { id: 'menu', label: 'Menu Mapping', flag: PAGE_FLAGS.menu },
   { id: 'inventory', label: 'Vendors', flag: PAGE_FLAGS.inventory },
+  { id: 'team', label: 'Team', flag: PAGE_FLAGS.team },
   { id: 'settings', label: 'Settings', flag: PAGE_FLAGS.settings },
 ]
 

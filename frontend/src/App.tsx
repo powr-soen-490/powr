@@ -35,6 +35,7 @@ import { Forecast } from './pages/Forecast'
 import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
+import { Team } from './pages/Team'
 import { Login } from './pages/Login'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
@@ -81,6 +82,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const phone = useMediaQuery(PHONE_QUERY)
   const isPageEnabled = (pageId: PageId) => flags[PAGE_FLAGS[pageId]]?.enabled ?? false
   const navigation = getVisibleNavigation((flag) => flags[flag]?.enabled ?? false)
+    .filter(({ id }) => id !== 'team' || user.role === 'owner')
   const enabledPages = new Set(navigation.map(({ id }) => id))
   const selectedPage = navigation.some((item) => item.id === page)
     ? page
@@ -125,6 +127,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     inventory: (
       <Inventory onOpenRestaurantDetails={openAddress} />
     ),
+    team: <Team user={user} />,
     settings: <Settings initialView={settingsView} user={user} />,
   }
 

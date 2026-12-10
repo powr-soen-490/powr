@@ -118,6 +118,14 @@ describe('feature-flagged dashboard', () => {
     )
   })
 
+  it('opens the Team page for an owner', async () => {
+    renderDashboard()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Team' }))
+
+    expect(await screen.findByRole('heading', { name: 'Team' })).not.toBeNull()
+  })
+
   it('opens Import sales history when a link asks for it, then Settings as usual', async () => {
     renderDashboard(SALES_IMPORT_LINK)
 

@@ -9,7 +9,7 @@ describe('getVisibleNavigation', () => {
     const navigation = getVisibleNavigation((flag) => flag !== PAGE_FLAGS.inventory)
 
     expect(navigation.map(({ id }) => id)).not.toContain('inventory')
-    expect(navigation).toHaveLength(5)
+    expect(navigation).toHaveLength(6)
   })
 
   it('returns no pages when all page flags are disabled', () => {

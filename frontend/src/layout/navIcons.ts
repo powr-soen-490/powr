@@ -8,6 +8,7 @@ import {
   Gear,
   House,
   Truck,
+  UsersThree,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import type { PageId } from './navigation'
@@ -19,5 +20,6 @@ export const NAV_ICONS: Record<PageId, PhosphorIcon> = {
   forecast: ChartLineUp,
   menu: ForkKnife,
   inventory: Truck,
+  team: UsersThree,
   settings: Gear,
 }
