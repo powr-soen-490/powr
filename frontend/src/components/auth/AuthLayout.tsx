@@ -7,6 +7,7 @@ import logo from '../../assets/brand/powr-wordmark-green.png'
 import logoLight from '../../assets/brand/powr-wordmark-white.png'
 import markLight from '../../assets/brand/powr-p-white.png'
 import './AuthLayout.css'
+import './AuthLayout.split.css'
 
 export function AlertIcon() {
   return (

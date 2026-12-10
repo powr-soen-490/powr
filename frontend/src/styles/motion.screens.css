@@ -1,0 +1,364 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Motion for the loading, welcome and plug-in screens, skeletons, sliding highlights and
+   reduced motion. Loaded after motion.css. */
+
+/* ---- Branded loading screen (PowrLoader) and the filling P (PowrMark) ------------------- */
+.powr-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--color-cream);
+  font-family: var(--font-brand);
+}
+.powr-loader-text {
+  margin: 0;
+  color: #4f5d57;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.powr-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.powr-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.powr-mark-base {
+  opacity: 0.16;
+}
+
+/* ---- Welcome screen after logging in (WelcomeScreen.tsx) ---------------------------------- */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 38%, #0b5c47 0%, var(--color-forest) 62%);
+  color: #d5e8df;
+  font-family: var(--font-brand);
+  text-align: center;
+}
+.welcome-logo {
+  display: flex;
+  align-items: flex-end;
+}
+.welcome-owr {
+  display: block;
+  overflow: hidden;
+}
+.welcome-owr img {
+  display: block;
+  width: auto;
+  max-width: none;
+}
+.welcome-title {
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--font-brand);
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.welcome-name {
+  color: var(--color-mint);
+}
+.welcome-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+.welcome-steps li.done {
+  opacity: 1;
+  color: #ffffff;
+}
+.welcome-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid rgb(255 255 255 / 0.3);
+}
+.welcome-steps li.done .welcome-check {
+  border-color: var(--color-mint);
+  background: var(--color-mint);
+}
+.welcome-check svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-forest);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.welcome-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.5);
+  animation: welcome-blink 1s ease-in-out infinite;
+}
+@keyframes welcome-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* ---- Skeletons (Skeleton.tsx) --------------------------------------------------------------- */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.skeleton {
+  display: block;
+  border-radius: var(--radius-6);
+  background: linear-gradient(
+    90deg,
+    var(--color-neutral-bg) 30%,
+    var(--color-surface) 50%,
+    var(--color-neutral-bg) 70%
+  );
+  background-size: 250% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.skeleton-rows {
+  display: flex;
+  flex-direction: column;
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.skeleton-row + .skeleton-row {
+  border-top: 1px solid var(--color-divider);
+}
+.skeleton-row > .skeleton:nth-child(2) {
+  flex: 1 1 auto;
+}
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-16);
+}
+
+/* ---- Sliding highlights (Segmented tabs, menu) -------------------------------------------- */
+.segmented button {
+  position: relative;
+}
+.segmented button.on {
+  background: none;
+}
+.segmented-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-6);
+  background: var(--color-primary);
+}
+.segmented-label {
+  position: relative;
+}
+.nav-item.active {
+  background: none;
+  box-shadow: none;
+}
+.nav-active-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-8);
+  background: var(--color-sidebar-active);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.nav-item > svg,
+.nav-label {
+  position: relative;
+}
+
+/* ---- Reduce motion: keep only short fades ------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .auth-aside-body > *,
+  .auth-alert {
+    animation: fade-in 0.15s ease both;
+    animation-delay: 0s;
+  }
+
+  .home-forecast-bar,
+  .home-hero-bar,
+  .home-over-track > span {
+    animation: none;
+  }
+
+  .skeleton {
+    animation: none;
+  }
+  .route-progress {
+    display: none;
+  }
+
+  .btn:active:not(:disabled),
+  .auth-button:active:not(:disabled),
+  button.card:hover,
+  a.card:hover {
+    transform: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01s;
+  }
+}
+
+.skeleton-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.skeleton-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: var(--space-24);
+}
+@media (max-width: 900px) {
+  .skeleton-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Plug-in screen on the way to the Toast connection page (PlugInScreen.tsx) ------------- */
+.plugin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 38%, #0b5c47 0%, var(--color-forest) 62%);
+  color: #d5e8df;
+  font-family: var(--font-brand);
+  text-align: center;
+}
+.plugin-link {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.plugin-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.07);
+  color: #ffffff;
+}
+.plugin-toast span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.plugin-wire {
+  position: relative;
+  width: clamp(36px, 10vw, 88px);
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+.plugin-wire-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-mint);
+  transform-origin: left;
+}
+.plugin-wire.right .plugin-wire-fill {
+  transform-origin: right;
+}
+.plugin-plug {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.1);
+  color: #ffffff;
+}
+.plugin-plug.linked {
+  background: var(--color-mint);
+  color: var(--color-forest);
+  box-shadow: 0 0 0 0 rgb(127 209 170 / 0.55);
+  animation: plugin-ring 0.7s ease-out;
+}
+@keyframes plugin-ring {
+  to {
+    box-shadow: 0 0 0 18px rgb(127 209 170 / 0);
+  }
+}
+.plugin-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(24px, 3.6vw, 34px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.plugin-detail {
+  margin: 0;
+  max-width: 340px;
+  font-size: 15px;
+}

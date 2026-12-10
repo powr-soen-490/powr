@@ -19,6 +19,7 @@ import { UpcomingDeliveries } from './home/UpcomingDeliveries'
 import { useSetup } from './home/useSetup'
 import type { FlowStep } from '../lib/setupSteps'
 import './Home.css'
+import './Home.panels.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
 const FALLBACK_RESTAURANT = 'your restaurant'
