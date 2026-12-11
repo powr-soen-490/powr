@@ -91,10 +91,45 @@ def test_only_platform_admins_reach_the_endpoints(
 
     # Signed in but not on the powr team: the pages look like they do not exist.
     assert owner.get(BASE).status_code == 404
+    assert owner.get("/api/admin/onboarding-progress").status_code == 404
     assert owner.post(f"{BASE}/owner-invites", json={"email": NEW_OWNER}).status_code == 404
     for action in ("approve", "decline", "resend"):
         assert owner.post(f"{BASE}/{request_id}/{action}").status_code == 404
     assert make_client().get(BASE).status_code == 401
+
+
+def test_admin_onboarding_progress_tracks_step_transitions(
+    admin: TestClient,
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+) -> None:
+    owner = make_client()
+    restaurant_id = sign_up_owner(owner, OWNER)["restaurant_id"]
+
+    initial = admin.get("/api/admin/onboarding-progress")
+    assert initial.status_code == 200, initial.text
+    row = next(item for item in initial.json() if item["restaurant_id"] == restaurant_id)
+    assert row["current_step"] == "toast"
+    assert row["duration_is_estimated"] is False
+
+    with migrated_engine.begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO pos_connections (
+                    restaurant_id, provider, location_id, client_id, client_secret
+                )
+                VALUES (:restaurant_id, 'TOAST', 'location-1', 'client-id', 'encrypted-secret')
+            """),
+            {"restaurant_id": restaurant_id},
+        )
+
+    progressed = admin.get("/api/admin/onboarding-progress")
+    assert progressed.status_code == 200, progressed.text
+    updated = next(item for item in progressed.json() if item["restaurant_id"] == restaurant_id)
+    assert updated["current_step"] == "address"
+    assert updated["duration_is_estimated"] is False
+    assert updated["step_started_at"] > row["step_started_at"]
 
 
 def test_owner_kitchen_manager_invite_waits_for_admin_approval(
