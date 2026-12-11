@@ -36,6 +36,7 @@ import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
 import { Team } from './pages/Team'
+import { AccessRequests } from './pages/AccessRequests'
 import { Login } from './pages/Login'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
@@ -80,9 +81,14 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const flags = useFlags(PAGE_FLAG_NAMES)
   const loading = useFlagsmithLoading()
   const phone = useMediaQuery(PHONE_QUERY)
-  const isPageEnabled = (pageId: PageId) => flags[PAGE_FLAGS[pageId]]?.enabled ?? false
+  const isPageEnabled = (pageId: PageId) => {
+    const flag = PAGE_FLAGS[pageId]
+    return flag === null || (flags[flag]?.enabled ?? false)
+  }
   const navigation = getVisibleNavigation((flag) => flags[flag]?.enabled ?? false)
     .filter(({ id }) => id !== 'team' || user.role === 'owner')
+    .filter(({ id }) => id !== 'accessRequests' || user.is_platform_admin === true)
+    .filter(({ id }) => user.restaurant_id !== null || id === 'accessRequests')
   const enabledPages = new Set(navigation.map(({ id }) => id))
   const selectedPage = navigation.some((item) => item.id === page)
     ? page
@@ -129,6 +135,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     ),
     team: <Team user={user} />,
     settings: <Settings initialView={settingsView} user={user} />,
+    accessRequests: <AccessRequests />,
   }
 
   if (loading?.isLoading) {
@@ -179,7 +186,8 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
 // Who goes through the setup flow: an account without a restaurant yet, which must add one first,
 // and an owner who hasn't finished or skipped it.
 function needsSetup(user: AuthUser): boolean {
-  return user.restaurant_id === null || (user.role === 'owner' && !readSetupFinished(user.user_id))
+  if (user.restaurant_id === null) return user.is_platform_admin !== true
+  return user.role === 'owner' && !readSetupFinished(user.user_id)
 }
 
 // Bookmarks and links from before the move keep working, including any page they asked to open.
@@ -253,7 +261,7 @@ function App() {
           element={
             user ? (
               // Every page needs a restaurant, so an account without one adds it first.
-              user.restaurant_id === null ? <Navigate to={SETUP_PATH} replace /> : (
+              user.restaurant_id === null && user.is_platform_admin !== true ? <Navigate to={SETUP_PATH} replace /> : (
                 // Mounted as soon as the welcome screen covers the login, so the dashboard loads
                 // behind it instead of waiting for it to lift.
                 <Dashboard user={user} onLoggedOut={() => setUser(null)} />
@@ -268,7 +276,9 @@ function App() {
           element={
             // A new account adds its restaurant here, and the owner sets it up; anyone else (a
             // kitchen manager) goes to the dashboard.
-            user ? (user.role === 'owner' || user.restaurant_id === null ? (
+            user ? (user.is_platform_admin === true && user.restaurant_id === null ? (
+              <Navigate to={APP_PATH} replace />
+            ) : user.role === 'owner' || user.restaurant_id === null ? (
               <SetupFlow key={user.user_id} user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
             ) : <Navigate to={APP_PATH} replace />)
               : <Navigate to="/login" replace />

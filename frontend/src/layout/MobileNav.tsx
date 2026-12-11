@@ -34,9 +34,12 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
   const theme = useTheme()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const visibleItems = items.filter(
+    ({ id }) => id !== 'accessRequests' || user?.is_platform_admin === true,
+  )
   const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
-  const tabs = items.filter((item) => item.id !== 'settings')
-  const settings = items.find((item) => item.id === 'settings')
+  const tabs = visibleItems.filter((item) => item.id !== 'settings')
+  const settings = visibleItems.find((item) => item.id === 'settings')
   const avatar = photo ? <img src={photo} alt="" /> : initials(user?.restaurant_name || user?.email || 'POWR')
 
   return (
@@ -104,7 +107,7 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
             <CaretRight size={16} aria-hidden="true" />
           </button>
         )}
-        {user && <PosStatus />}
+        {user?.restaurant_id && <PosStatus />}
         {user && onLoggedOut && (
           <div className="sidebar-session">
             <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>

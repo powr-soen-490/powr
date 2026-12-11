@@ -36,7 +36,7 @@ describe('MobileNav', () => {
     render(<MobileNav page="forecast" items={NAV} onNavigate={() => undefined} user={OWNER} />)
 
     const names = tabs().getAllByRole('button').map((tab) => tab.textContent)
-    expect(names).toEqual(['Home', 'Orders', 'Forecast', 'Menu', 'Vendors'])
+    expect(names).toEqual(['Home', 'Orders', 'Forecast', 'Menu', 'Vendors', 'Team'])
     expect(tabs().getByRole('button', { name: 'Forecast' }).getAttribute('aria-current')).toBe('page')
     expect(tabs().getByRole('button', { name: 'Home' }).getAttribute('aria-current')).toBeNull()
   })

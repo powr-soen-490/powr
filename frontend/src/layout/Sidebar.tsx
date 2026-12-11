@@ -31,6 +31,9 @@ export function Sidebar({
   // The green logo on the light sidebar, the white one in the dark theme.
   const theme = useTheme()
   const [confirming, setConfirming] = useState(false)
+  const visibleItems = items.filter(
+    ({ id }) => id !== 'accessRequests' || user?.is_platform_admin === true,
+  )
   // The photo uploaded in Settings, or the restaurant's initials until there is one.
   const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
 
@@ -47,8 +50,8 @@ export function Sidebar({
         </div>
       )}
 
-      <p className="sidebar-section">Kitchen</p>
-      {items.map((item) => {
+      <p className="sidebar-section">{user?.restaurant_id === null ? 'POWR team' : 'Kitchen'}</p>
+      {visibleItems.map((item) => {
         const NavIcon = NAV_ICONS[item.id]
         const active = item.id === page
         return (
@@ -73,7 +76,7 @@ export function Sidebar({
       })}
 
       <div className="sidebar-footer">
-        {user && <PosStatus />}
+        {user?.restaurant_id && <PosStatus />}
 
         {user && onLoggedOut && (
           <div className="sidebar-session">

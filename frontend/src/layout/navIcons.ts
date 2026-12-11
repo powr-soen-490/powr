@@ -7,6 +7,7 @@ import {
   ForkKnife,
   Gear,
   House,
+  ShieldCheck,
   Truck,
   UsersThree,
   type Icon as PhosphorIcon,
@@ -22,4 +23,5 @@ export const NAV_ICONS: Record<PageId, PhosphorIcon> = {
   inventory: Truck,
   team: UsersThree,
   settings: Gear,
+  accessRequests: ShieldCheck,
 }
