@@ -36,7 +36,7 @@ export function LandingPage({ user, onLoggedOut }: { user: AuthUser | null; onLo
     <div className="landing">
       <TopBar user={user} onLoggedOut={onLoggedOut} />
       <main>
-        <Hero />
+        <Hero signedIn={user !== null} />
         <ProblemSection />
         <HowItWorks />
         <Features />

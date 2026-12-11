@@ -11,7 +11,8 @@ import { initials } from '../../lib/initials'
 import { APP_PATH } from '../../lib/routes'
 import { StableText } from './StableText'
 
-// What a signed-in visitor sees in place of "Log in": Profile opens Dashboard and Log out.
+// What a signed-in visitor sees in place of "Log in": Profile opens a menu that says who is
+// signed in, with Dashboard and Log out.
 export function ProfileMenu({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -61,6 +62,10 @@ export function ProfileMenu({ user, onLoggedOut }: { user: AuthUser; onLoggedOut
           aria-label={t('nav.profile')}
           className="landing-profile-menu"
         >
+          <div role="none" className="landing-profile-who">
+            <span>{t('nav.account')}</span>
+            <strong title={user.email}>{user.email}</strong>
+          </div>
           <Link role="menuitem" to={APP_PATH} className="landing-profile-item">
             <SquaresFour size={16} aria-hidden="true" />
             {t('nav.dashboard')}

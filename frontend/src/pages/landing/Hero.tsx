@@ -3,10 +3,13 @@
 
 import { ArrowRight, Check } from '@phosphor-icons/react'
 import { Trans, useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import heroDashboard from '../../assets/landing/hero-dashboard.jpg'
+import { APP_PATH } from '../../lib/routes'
 
-// The first screen: what powr does, the two ways forward and the real dashboard.
-export function Hero() {
+// The first screen: what powr does, the two ways forward and the real dashboard. A signed-in
+// visitor already has an account, so the main button takes them to their dashboard instead.
+export function Hero({ signedIn }: { signedIn: boolean }) {
   const { t } = useTranslation()
   const checks = t('hero.checks', { returnObjects: true }) as string[]
   return (
@@ -18,10 +21,17 @@ export function Hero() {
         </h1>
         <p className="landing-hero-lead">{t('hero.lead')}</p>
         <div className="landing-hero-actions">
-          <a className="btn btn-primary landing-btn-large" href="#request">
-            {t('hero.cta')}
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
+          {signedIn ? (
+            <Link className="btn btn-primary landing-btn-large" to={APP_PATH}>
+              {t('hero.ctaSignedIn')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : (
+            <a className="btn btn-primary landing-btn-large" href="#request">
+              {t('hero.cta')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          )}
           <a className="btn btn-secondary landing-btn-large" href="#how">{t('hero.secondary')}</a>
         </div>
         <ul className="landing-checks">

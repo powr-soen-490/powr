@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../lib/i18n'
@@ -54,11 +54,34 @@ describe('Landing page top bar', () => {
     renderLanding(USER)
 
     expect(topBar().queryByRole('link', { name: 'Log in' })).toBeNull()
+    // An account already has access, so the bar does not offer to request it.
+    expect(topBar().queryByRole('link', { name: 'Request access' })).toBeNull()
     fireEvent.click(topBar().getByRole('button', { name: /Profile/ }))
 
     expect(screen.getByRole('menuitem', { name: 'Dashboard' }).getAttribute('href')).toBe('/app')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }))
     expect(screen.getByRole('heading', { name: 'Log out of POWR?' })).toBeTruthy()
+  })
+
+  it('sends a signed-in visitor from the hero to the dashboard', () => {
+    renderLanding(USER)
+
+    const hero = within(document.getElementById('top') as HTMLElement)
+    expect(hero.getByRole('link', { name: 'Go to dashboard' }).getAttribute('href')).toBe('/app')
+    expect(hero.queryByRole('link', { name: 'Request access' })).toBeNull()
+  })
+
+  it('says which account is signed in at the top of the profile menu', async () => {
+    renderLanding(USER)
+    fireEvent.click(topBar().getByRole('button', { name: /Profile/ }))
+
+    const menu = within(screen.getByRole('menu'))
+    expect(menu.getByText('Account')).toBeTruthy()
+    expect(menu.getByText('chef@example.com')).toBeTruthy()
+
+    await act(() => i18n.changeLanguage('fr'))
+
+    expect(within(screen.getByRole('menu')).getByText('Compte')).toBeTruthy()
   })
 
   it('closes the profile menu on Escape', () => {

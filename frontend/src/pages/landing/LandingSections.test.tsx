@@ -40,6 +40,7 @@ describe('Landing page sections', () => {
     const hero = section('top')
 
     expect(hero.getByRole('heading', { level: 1 }).textContent).toBe('Stop food waste before it’s ordered.')
+    expect(document.querySelector('.landing-h1-accent')?.textContent).toBe('ordered')
     expect(hero.getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('#request')
     expect(hero.getByRole('link', { name: 'See how it works' }).getAttribute('href')).toBe('#how')
     expect(hero.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#request', '#how'])
@@ -72,6 +73,7 @@ describe('Landing page sections', () => {
     const title = section('top').getByRole('heading', { level: 1 }).textContent
     expect(title).toBe(fr.hero.title.replace(/<\/?1>/g, ''))
     expect(title).not.toBe('Stop food waste before it’s ordered.')
+    expect(document.querySelector('.landing-h1-accent')?.textContent).toBe('commander')
     expect(section('how').getAllByRole('heading', { level: 3 })[0].textContent).toBe(fr.how.steps[0].title)
   })
 

@@ -85,9 +85,17 @@
   display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
 }
 .landing-profile-menu {
-  position: absolute; right: 0; top: calc(100% + 8px); width: 220px; box-sizing: border-box; padding: 6px;
+  position: absolute; right: 0; top: calc(100% + 8px); width: 248px; box-sizing: border-box; padding: 6px;
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--landing-radius);
   box-shadow: 0 2px 6px rgba(23, 33, 28, .06), 0 12px 32px -8px rgba(23, 33, 28, .12);
+}
+.landing-profile-who {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px var(--space-12) var(--space-12);
+  margin-bottom: 6px; border-bottom: 1px solid var(--color-border);
+}
+.landing-profile-who span { font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+.landing-profile-who strong {
+  font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .landing .landing-profile-item {
   width: 100%; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 var(--space-12); box-sizing: border-box;

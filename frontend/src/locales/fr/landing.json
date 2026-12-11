@@ -14,6 +14,7 @@
     "login": "Se connecter",
     "requestAccess": "Demander l’accès",
     "profile": "Profil",
+    "account": "Compte",
     "dashboard": "Tableau de bord",
     "logout": "Se déconnecter"
   },
@@ -22,6 +23,7 @@
     "title": "Arrêtez le gaspillage avant même de <1>commander</1>.",
     "lead": "powr lit vos ventes Toast, prévoit les 14 prochains jours plat par plat et prépare chaque commande fournisseur dans les formats qu’il vend. Vous vérifiez les chiffres et vous approuvez.",
     "cta": "Demander l’accès",
+    "ctaSignedIn": "Aller au tableau de bord",
     "secondary": "Voir comment ça marche",
     "checks": [
       "Fonctionne avec vos données Toast",

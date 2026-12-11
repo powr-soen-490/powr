@@ -9,7 +9,8 @@ import { LanguageToggle } from './LanguageToggle'
 import { ProfileMenu } from './ProfileMenu'
 import { StableText } from './StableText'
 
-// The sticky bar: logo, section links, language, then Log in (or Profile) and Request access.
+// The sticky bar: logo, section links, language, then Log in and Request access. A signed-in
+// visitor already has access, so Profile takes the place of both.
 export function TopBar({ user, onLoggedOut }: { user: AuthUser | null; onLoggedOut: () => void }) {
   const { t } = useTranslation()
   return (
@@ -29,11 +30,13 @@ export function TopBar({ user, onLoggedOut }: { user: AuthUser | null; onLoggedO
           {user ? (
             <ProfileMenu user={user} onLoggedOut={onLoggedOut} />
           ) : (
-            <Link className="landing-nav-link" to="/login"><StableText i18nKey="nav.login" /></Link>
+            <>
+              <Link className="landing-nav-link" to="/login"><StableText i18nKey="nav.login" /></Link>
+              <a className="btn btn-primary landing-bar-cta" href="#request">
+                <StableText i18nKey="nav.requestAccess" />
+              </a>
+            </>
           )}
-          <a className="btn btn-primary landing-bar-cta" href="#request">
-            <StableText i18nKey="nav.requestAccess" />
-          </a>
         </div>
       </div>
     </header>
