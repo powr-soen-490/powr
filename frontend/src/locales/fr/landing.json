@@ -1,0 +1,187 @@
+{
+  "lang": {
+    "label": "Langue",
+    "en": "EN",
+    "fr": "FR",
+    "enName": "Anglais",
+    "frName": "Français"
+  },
+  "nav": {
+    "main": "Principal",
+    "home": "Accueil powr",
+    "features": "Fonctionnalités",
+    "about": "À propos",
+    "login": "Se connecter",
+    "requestAccess": "Demander l’accès",
+    "profile": "Profil",
+    "account": "Compte",
+    "dashboard": "Tableau de bord",
+    "logout": "Se déconnecter"
+  },
+  "hero": {
+    "eyebrow": "Accès anticipé · Pour les restaurants sur Toast",
+    "title": "Arrêtez le gaspillage avant même de <1>commander</1>.",
+    "lead": "powr lit vos ventes Toast, prévoit les 14 prochains jours plat par plat et prépare chaque commande fournisseur dans les formats qu’il vend. Vous vérifiez les chiffres et vous approuvez.",
+    "cta": "Demander l’accès",
+    "ctaSignedIn": "Aller au tableau de bord",
+    "secondary": "Voir comment ça marche",
+    "checks": [
+      "Fonctionne avec vos données Toast",
+      "Ni caméras ni balances",
+      "Vous approuvez chaque commande"
+    ],
+    "imageAlt": "La page Commandes recommandées du tableau de bord powr : 839 $ de commandes cette semaine chez trois fournisseurs, avec la commande Costco ligne par ligne, la raison de chaque quantité et une quantité modifiée à la main.",
+    "caption": "Le tableau de bord powr, montré avec un restaurant fictif et des données d’exemple."
+  },
+  "problem": {
+    "eyebrow": "Le problème",
+    "title": "La plupart des cuisines commandent encore par habitude.",
+    "body": "Une fiche de stock fixe ne sait pas qu’arrive une longue fin de semaine ou un mardi tranquille. Commandez un peu plus chaque semaine par précaution, et la différence finit à la poubelle.",
+    "stat": "11 %",
+    "statText": "des ventes de la restauration aux États-Unis sont devenues des surplus alimentaires en 2024, soit environ 156 milliards de dollars.",
+    "source": "Source :",
+    "sourceLink": "ReFED, Food Waste by Sector: Foodservice (données 2024)"
+  },
+  "how": {
+    "eyebrow": "Comment ça marche",
+    "title": "Des ventes d’hier soir à la commande de la semaine prochaine.",
+    "lead": "Connectez Toast une seule fois. Chaque semaine, powr fait les comptes et les calculs. C’est vous qui décidez.",
+    "steps": [
+      {
+        "title": "Connectez Toast",
+        "body": "Connectez-vous à Toast une seule fois. powr importe votre menu et votre historique de ventes, puis les garde à jour."
+      },
+      {
+        "title": "Associez vos recettes",
+        "body": "Indiquez à powr ce qui compose chaque plat, modificateurs compris. Chaque vente, passée ou prévue, devient des quantités d’ingrédients."
+      },
+      {
+        "title": "Approuvez vos commandes",
+        "body": "Avant chaque livraison, powr prépare une commande par fournisseur. Modifiez n’importe quelle ligne, puis approuvez-la et envoyez-la comme d’habitude."
+      }
+    ],
+    "sync": {
+      "pos": "Toast POS",
+      "status": "Synchronisé il y a 2 h · 14 212 additions",
+      "action": "Synchroniser"
+    },
+    "recipe": {
+      "dish": "Souvlaki au poulet",
+      "chips": [
+        "Poulet 180 g",
+        "Pita 1",
+        "Tzatziki 60 g"
+      ]
+    },
+    "order": {
+      "supplier": "Coastal Produce",
+      "detail": "Livraison ven. · 6 lignes · 312,40 $",
+      "action": "Approuver"
+    }
+  },
+  "features": {
+    "eyebrow": "Fonctionnalités",
+    "title": "Tout ce qui se passe entre la vente et le fournisseur.",
+    "lead": "powr prévoit et prépare. Vous vérifiez, ajustez et approuvez.",
+    "forecast": {
+      "title": "Prévision par plat sur 14 jours",
+      "body": "La demande jour par jour pour chaque plat, apprise de votre propre historique Toast. Les samedis chargés et les jours fériés y sont déjà, avec une fourchette, pas un seul chiffre."
+    },
+    "recipes": {
+      "title": "Éditeur de recettes",
+      "body": "Associez chaque article du menu Toast à ses ingrédients et modificateurs. Modifiez une recette et les chiffres suivent dès ce jour-là.",
+      "dish": "Assiette souvlaki au poulet",
+      "meta": "Article Toast · 18,50 $",
+      "rows": [
+        [
+          "Haut de cuisse de poulet",
+          "180 g"
+        ],
+        [
+          "Pain pita",
+          "1 unité"
+        ],
+        [
+          "Tzatziki",
+          "60 g"
+        ],
+        [
+          "Tomate",
+          "40 g"
+        ]
+      ],
+      "modifier": "Modificateur : feta supplémentaire",
+      "modifierEffect": "ajoute Feta 30 g"
+    },
+    "orders": {
+      "title": "Commandes recommandées",
+      "body": "Une commande préparée par fournisseur pour la prochaine livraison, arrondie au format entier. Chaque ligne montre son calcul, et vous pouvez modifier n’importe quelle ligne avant d’approuver."
+    },
+    "vendors": {
+      "title": "Fournisseurs et prix",
+      "body": "Gardez au même endroit les jours de livraison, heures limites, minimums et formats de chaque fournisseur. Voyez ce qui a changé de prix cette semaine et comparez les fournisseurs sur la place de marché."
+    }
+  },
+  "about": {
+    "eyebrow": "À propos",
+    "title": "Conçu par des étudiants. Testé dans une vraie cuisine.",
+    "missionLabel": "Notre mission",
+    "mission": "Aider les restaurants indépendants à acheter ce qu’ils utiliseront, pour que moins de nourriture et d’argent finissent à la poubelle.",
+    "body": "powr est notre projet de fin d’études du cours SOEN 490 à l’Université Concordia, à Montréal : 11 étudiants en génie logiciel qui construisent un seul produit sur deux sessions. Nous le construisons avec le propriétaire d’un restaurant indépendant en Floride, qui examine chaque version et nous dit quoi corriger.",
+    "teamLabel": "L’équipe, par rôle",
+    "lead": "Responsable",
+    "roles": {
+      "teamLead": "Chef d’équipe et scrum master",
+      "backend": "Backend et données",
+      "pos": "Point de vente et intégrations",
+      "forecasting": "Prévisions et apprentissage automatique",
+      "frontend": "UI/UX et frontend"
+    }
+  },
+  "request": {
+    "eyebrow": "Demander l’accès",
+    "title": "Essayez <1/> dans votre cuisine.",
+    "lead": "Pendant l’accès anticipé, powr est offert sur invitation seulement. Parlez-nous de votre restaurant et nous vous répondrons par courriel.",
+    "points": [
+      "Conçu pour les restaurants à un seul emplacement sur Toast.",
+      "Vous utilisez un autre point de vente ? Envoyez quand même une demande et nous vous ajouterons à la liste d’attente."
+    ],
+    "questions": "Des questions d’abord ? Écrivez à <1>powrcapstone@gmail.com</1>",
+    "form": {
+      "label": "Demander l’accès",
+      "name": "Votre nom",
+      "namePlaceholder": "Jean Tremblay",
+      "email": "Courriel",
+      "emailPlaceholder": "jean@votrerestaurant.com",
+      "restaurant": "Nom du restaurant",
+      "city": "Ville",
+      "pos": "Point de vente",
+      "toast": "Toast",
+      "otherPos": "Autre point de vente",
+      "website": "Site web du restaurant",
+      "note": "Note",
+      "notePlaceholder": "Ce que nous devrions savoir sur votre cuisine",
+      "optional": "Facultatif",
+      "submit": "Demander l’accès",
+      "sending": "Envoi…",
+      "privacy": "Nous utilisons ces renseignements uniquement pour répondre à votre demande."
+    },
+    "thanks": "Merci, nous vous contacterons bientôt.",
+    "thanksBody": "Nous lisons chaque demande et répondons par courriel."
+  },
+  "footer": {
+    "label": "Pied de page",
+    "tagline": "Des commandes prédictives qui évitent le gaspillage alimentaire.",
+    "product": "Produit",
+    "howItWorks": "Comment ça marche",
+    "project": "Projet",
+    "aboutUs": "À propos",
+    "github": "GitHub",
+    "legal": "Mentions légales",
+    "eula": "Contrat de licence d’utilisateur final",
+    "privacy": "Confidentialité",
+    "contact": "Contact",
+    "copyright": "© {{year}} powr · Un projet de fin d’études SOEN 490, Université Concordia",
+    "noTrackers": "Nous comptons les visites nous-mêmes : aucun traceur tiers, aucune bannière de témoins."
+  }
+}

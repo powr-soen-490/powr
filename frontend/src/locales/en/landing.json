@@ -1,0 +1,187 @@
+{
+  "lang": {
+    "label": "Language",
+    "en": "EN",
+    "fr": "FR",
+    "enName": "English",
+    "frName": "French"
+  },
+  "nav": {
+    "main": "Main",
+    "home": "powr home",
+    "features": "Features",
+    "about": "About",
+    "login": "Log in",
+    "requestAccess": "Request access",
+    "profile": "Profile",
+    "account": "Account",
+    "dashboard": "Dashboard",
+    "logout": "Log out"
+  },
+  "hero": {
+    "eyebrow": "Early access · For restaurants on Toast",
+    "title": "Stop food waste before it’s <1>ordered</1>.",
+    "lead": "powr reads your Toast sales, forecasts the next 14 days dish by dish, and drafts each supplier order in the packs they sell. You check the numbers and approve.",
+    "cta": "Request access",
+    "ctaSignedIn": "Go to dashboard",
+    "secondary": "See how it works",
+    "checks": [
+      "Runs on your Toast data",
+      "No cameras or scales",
+      "You approve every order"
+    ],
+    "imageAlt": "The powr dashboard’s Recommended orders page: $839 of orders this week across three suppliers, with Costco’s order line by line, the reason for each quantity and one quantity changed by hand.",
+    "caption": "The powr dashboard, shown with a sample restaurant and sample data."
+  },
+  "problem": {
+    "eyebrow": "The problem",
+    "title": "Most kitchens still order by habit.",
+    "body": "A par sheet doesn’t know it’s a long weekend or a slow Tuesday. Order a little extra every week to be safe, and the difference ends up in the bin.",
+    "stat": "11%",
+    "statText": "of U.S. restaurant and foodservice sales became surplus food in 2024, worth about $156 billion.",
+    "source": "Source:",
+    "sourceLink": "ReFED, Food Waste by Sector: Foodservice (2024 data)"
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "From last night’s sales to next week’s order.",
+    "lead": "Connect once. Every week, powr does the counting and the maths. You make the call.",
+    "steps": [
+      {
+        "title": "Connect Toast",
+        "body": "Sign in to Toast once. powr imports your menu and sales history, then keeps them in sync."
+      },
+      {
+        "title": "Map your recipes",
+        "body": "Tell powr what goes into each dish, modifiers included. Every sale, past or forecast, becomes ingredient quantities."
+      },
+      {
+        "title": "Approve your orders",
+        "body": "Before each delivery, powr drafts one order per supplier. Change any line, then approve and send it the way you always do."
+      }
+    ],
+    "sync": {
+      "pos": "Toast POS",
+      "status": "Synced 2 h ago · 14,212 checks",
+      "action": "Sync now"
+    },
+    "recipe": {
+      "dish": "Chicken souvlaki",
+      "chips": [
+        "Chicken 180 g",
+        "Pita 1",
+        "Tzatziki 60 g"
+      ]
+    },
+    "order": {
+      "supplier": "Coastal Produce",
+      "detail": "Fri delivery · 6 lines · $312.40",
+      "action": "Approve"
+    }
+  },
+  "features": {
+    "eyebrow": "Features",
+    "title": "Everything between the sale and the supplier.",
+    "lead": "powr forecasts and drafts. You review, adjust and approve.",
+    "forecast": {
+      "title": "14-day dish forecast",
+      "body": "Day-by-day demand for every dish, learned from your own Toast history. Busy Saturdays and holidays are already in it, with a range, not just one number."
+    },
+    "recipes": {
+      "title": "Recipe builder",
+      "body": "Map each Toast menu item to its ingredients and modifiers. Change a recipe and the numbers follow from that day on.",
+      "dish": "Chicken souvlaki plate",
+      "meta": "Toast item · $18.50",
+      "rows": [
+        [
+          "Chicken thigh",
+          "180 g"
+        ],
+        [
+          "Pita bread",
+          "1 each"
+        ],
+        [
+          "Tzatziki",
+          "60 g"
+        ],
+        [
+          "Tomato",
+          "40 g"
+        ]
+      ],
+      "modifier": "Modifier: extra feta",
+      "modifierEffect": "adds Feta 30 g"
+    },
+    "orders": {
+      "title": "Recommended orders",
+      "body": "One draft order per supplier for the next delivery, rounded up to whole packs. Every line shows its working, and you can change any line before you approve."
+    },
+    "vendors": {
+      "title": "Vendors and prices",
+      "body": "Keep each supplier’s delivery days, cutoffs, minimums and pack sizes in one place. See what changed in price this week, and compare suppliers in the marketplace."
+    }
+  },
+  "about": {
+    "eyebrow": "About us",
+    "title": "Built by students. Tested in a real kitchen.",
+    "missionLabel": "Our mission",
+    "mission": "Help independent restaurants buy what they’ll use, so less food and money end up in the bin.",
+    "body": "powr is our capstone project for SOEN 490 at Concordia University in Montréal: 11 software engineering students building one product across two terms. We build it with the owner of an independent restaurant in Florida, who reviews every release and tells us what to fix.",
+    "teamLabel": "The team, by role",
+    "lead": "Lead",
+    "roles": {
+      "teamLead": "Team lead & scrum master",
+      "backend": "Backend & data",
+      "pos": "POS & integrations",
+      "forecasting": "Forecasting & ML",
+      "frontend": "UI/UX & frontend"
+    }
+  },
+  "request": {
+    "eyebrow": "Request access",
+    "title": "Try <1/> in your kitchen.",
+    "lead": "powr is invite-only during early access. Tell us about your restaurant and we’ll reply by email.",
+    "points": [
+      "Made for single-location restaurants on Toast.",
+      "On another POS? Send a request anyway and we’ll add you to the waitlist."
+    ],
+    "questions": "Questions first? Write to <1>powrcapstone@gmail.com</1>",
+    "form": {
+      "label": "Request access",
+      "name": "Your name",
+      "namePlaceholder": "John Smith",
+      "email": "Email",
+      "emailPlaceholder": "john@yourrestaurant.com",
+      "restaurant": "Restaurant name",
+      "city": "City",
+      "pos": "Point of sale",
+      "toast": "Toast",
+      "otherPos": "Other POS",
+      "website": "Restaurant website",
+      "note": "Note",
+      "notePlaceholder": "Anything we should know about your kitchen",
+      "optional": "Optional",
+      "submit": "Request access",
+      "sending": "Sending…",
+      "privacy": "We only use these details to reply to your request."
+    },
+    "thanks": "Thanks, we’ll be in touch.",
+    "thanksBody": "We read every request and reply by email."
+  },
+  "footer": {
+    "label": "Footer",
+    "tagline": "Predictive ordering that prevents food waste.",
+    "product": "Product",
+    "howItWorks": "How it works",
+    "project": "Project",
+    "aboutUs": "About us",
+    "github": "GitHub",
+    "legal": "Legal",
+    "eula": "End-user licence agreement",
+    "privacy": "Privacy",
+    "contact": "Contact",
+    "copyright": "© {{year}} powr · A SOEN 490 capstone project, Concordia University",
+    "noTrackers": "We count visits ourselves: no third-party trackers, no cookie banner."
+  }
+}
