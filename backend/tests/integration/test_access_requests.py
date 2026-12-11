@@ -1,11 +1,7 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
 """Integration tests for issue #220: the powr team invites owners and approves, declines or
-resends access requests, through the real API and a real database.
-
-Waiting requests are written straight into the table: the pages that create them come later
-in #220.
-"""
+resends access requests, through the real API and a real database."""
 
 from collections.abc import Callable
 from typing import Any
@@ -99,6 +95,50 @@ def test_only_platform_admins_reach_the_endpoints(
     for action in ("approve", "decline", "resend"):
         assert owner.post(f"{BASE}/{request_id}/{action}").status_code == 404
     assert make_client().get(BASE).status_code == 401
+
+
+def test_owner_kitchen_manager_invite_waits_for_admin_approval(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    admin: TestClient,
+    migrated_engine: Engine,
+    email_outbox: FakeEmailSender,
+) -> None:
+    owner = make_client()
+    restaurant = sign_up_owner(owner, OWNER)
+    response = owner.post("/api/invites", json={"email": MANAGER})
+
+    assert response.status_code == 201, response.text
+    request = response.json()
+    assert request["status"] == "pending"
+    assert request["requested_by_email"] == OWNER
+    assert "token" not in request
+    assert email_outbox.sent == []
+    with migrated_engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT COUNT(*) FROM invites WHERE email = :email"), {"email": MANAGER}
+            ).scalar_one()
+            == 0
+        )
+
+    listed = owner.get("/api/invites/requests")
+    assert listed.status_code == 200
+    assert [item["id"] for item in listed.json()] == [request["id"]]
+    assert listed.json()[0]["restaurant_id"] == restaurant["restaurant_id"]
+
+    duplicate = owner.post("/api/invites", json={"email": MANAGER})
+    assert duplicate.status_code == 201
+    assert duplicate.json()["id"] == request["id"]
+
+    approved = admin.post(f"{BASE}/{request['id']}/approve")
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["email_sent"] is True
+    assert email_outbox.sent[-1].to == MANAGER
+
+    refreshed = owner.get("/api/invites/requests")
+    assert refreshed.status_code == 200
+    assert refreshed.json()[0]["status"] == "approved"
 
 
 def test_admin_invites_an_owner_with_a_link_valid_for_7_days(

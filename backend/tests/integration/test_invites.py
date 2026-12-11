@@ -21,13 +21,6 @@ SignUp = Callable[[TestClient, str], dict[str, Any]]
 MANAGER_PASSWORD = "Kitch3n!Manager"
 
 
-def create_invite(owner: TestClient, email: str) -> dict[str, Any]:
-    response = owner.post("/api/invites", json={"email": email})
-    assert response.status_code == 201, response.text
-    body: dict[str, Any] = response.json()
-    return body
-
-
 def accept(client: TestClient, token: str, **overrides: Any) -> Any:
     payload = {
         "token": token,
@@ -39,12 +32,15 @@ def accept(client: TestClient, token: str, **overrides: Any) -> Any:
 
 
 def test_owner_creates_an_invite_that_expires_in_72_hours(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
 
-    invite = create_invite(owner, "Marco@Mykonos.example.com")
+    invite = approved_invite(owner, "Marco@Mykonos.example.com")
 
     assert invite["email"] == "marco@mykonos.example.com"
     assert invite["role"] == "kitchen_manager"
@@ -64,11 +60,14 @@ def test_owner_creates_an_invite_that_expires_in_72_hours(
 
 
 def test_accepting_creates_a_kitchen_manager_who_can_log_in(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     restaurant_id = sign_up_owner(owner, "john@mykonos.example.com")["restaurant_id"]
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
 
     response = accept(make_client(), invite["token"])
     assert response.status_code == 201, response.text
@@ -93,10 +92,14 @@ def test_accepting_creates_a_kitchen_manager_who_can_log_in(
     assert eula == 1
 
 
-def test_a_link_works_only_once(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+def test_a_link_works_only_once(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
+) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
 
     assert accept(make_client(), invite["token"]).status_code == 201
     second = accept(make_client(), invite["token"], password="An0ther!Password")
@@ -105,11 +108,14 @@ def test_a_link_works_only_once(make_client: ClientFactory, sign_up_owner: SignU
 
 
 def test_an_expired_link_is_refused(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
     with migrated_engine.begin() as connection:
         connection.execute(
             text("UPDATE invites SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = :id"),
@@ -123,10 +129,14 @@ def test_an_unknown_link_is_refused(make_client: ClientFactory) -> None:
     assert accept(make_client(), "not-a-real-token").status_code == 400
 
 
-def test_owner_revokes_a_pending_invite(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+def test_owner_revokes_a_pending_invite(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
+) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
 
     revoke = owner.delete(f"/api/invites/{invite['invite_id']}")
     assert revoke.status_code == 200, revoke.text
@@ -136,23 +146,27 @@ def test_owner_revokes_a_pending_invite(make_client: ClientFactory, sign_up_owne
 
 
 def test_a_new_invite_replaces_the_previous_link(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    first = create_invite(owner, "marco@mykonos.example.com")
-    second = create_invite(owner, "marco@mykonos.example.com")
+    first = approved_invite(owner, "marco@mykonos.example.com")
+    second = approved_invite(owner, "marco@mykonos.example.com")
 
     assert accept(make_client(), first["token"]).status_code == 400
     assert accept(make_client(), second["token"]).status_code == 201
 
 
 def test_owner_cannot_revoke_another_restaurants_invite(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner_a = make_client()
     sign_up_owner(owner_a, "a@restaurant-a.example.com")
-    invite = create_invite(owner_a, "marco@restaurant-a.example.com")
+    invite = approved_invite(owner_a, "marco@restaurant-a.example.com")
 
     owner_b = make_client()
     sign_up_owner(owner_b, "b@restaurant-b.example.com")
@@ -162,12 +176,14 @@ def test_owner_cannot_revoke_another_restaurants_invite(
 
 
 def test_kitchen_manager_cannot_create_or_revoke_invites(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
-    pending = create_invite(owner, "sofia@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
+    pending = approved_invite(owner, "sofia@mykonos.example.com")
     assert accept(make_client(), invite["token"]).status_code == 201
 
     manager = make_client()
@@ -184,22 +200,26 @@ def test_creating_an_invite_requires_a_session(make_client: ClientFactory) -> No
 
 
 def test_can_invite_an_email_that_has_an_account_in_another_restaurant(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
     sign_up_owner(make_client(), "maria@athens.example.com")
 
-    response = owner.post("/api/invites", json={"email": "Maria@Athens.example.com"})
-    assert response.status_code == 201, response.text
+    invite = approved_invite(owner, "Maria@Athens.example.com")
+    assert invite["email"] == "maria@athens.example.com"
 
 
 def test_cannot_invite_someone_who_is_already_a_member(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
     assert accept(make_client(), invite["token"]).status_code == 201
 
     for email in ("marco@mykonos.example.com", "john@mykonos.example.com"):
@@ -209,11 +229,13 @@ def test_cannot_invite_someone_who_is_already_a_member(
 
 
 def test_weak_password_or_wrong_eula_does_not_use_up_the_link(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
 
     weak = accept(make_client(), invite["token"], password="weak")
     assert weak.status_code == 400
@@ -228,11 +250,14 @@ def test_weak_password_or_wrong_eula_does_not_use_up_the_link(
 
 
 def test_link_is_refused_if_the_email_got_an_account_meanwhile(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
     sign_up_owner(make_client(), "marco@mykonos.example.com")
 
     response = accept(make_client(), invite["token"])
@@ -247,11 +272,14 @@ def test_link_is_refused_if_the_email_got_an_account_meanwhile(
 
 
 def test_password_is_hashed_with_argon2id(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
     assert accept(make_client(), invite["token"]).status_code == 201
 
     with migrated_engine.connect() as connection:
@@ -264,11 +292,14 @@ def test_password_is_hashed_with_argon2id(
 
 
 def test_two_simultaneous_accepts_create_only_one_account(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner = make_client()
     sign_up_owner(owner, "john@mykonos.example.com")
-    invite = create_invite(owner, "marco@mykonos.example.com")
+    invite = approved_invite(owner, "marco@mykonos.example.com")
     clients = [make_client() for _ in range(4)]
 
     with ThreadPoolExecutor(max_workers=len(clients)) as pool:

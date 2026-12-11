@@ -22,13 +22,6 @@ INVALID_JOIN_ERROR = (
 )
 
 
-def create_invite(owner: TestClient, email: str) -> dict[str, Any]:
-    response = owner.post("/api/invites", json={"email": email})
-    assert response.status_code == 201, response.text
-    body: dict[str, Any] = response.json()
-    return body
-
-
 def join(client: TestClient, token: str) -> Any:
     return client.post("/api/invites/join", json={"token": token})
 
@@ -42,12 +35,14 @@ def is_accepted(engine: Engine, invite_id: str) -> bool:
 
 
 def test_an_owner_joins_a_second_restaurant_as_kitchen_manager(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     john, maria = make_client(), make_client()
     mykonos = sign_up_owner(john, OWNER_EMAIL)["restaurant_id"]
     athens = sign_up_owner(maria, MARIA)["restaurant_id"]
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
 
     response = join(maria, invite["token"])
 
@@ -67,11 +62,13 @@ def test_an_owner_joins_a_second_restaurant_as_kitchen_manager(
 
 
 def test_a_user_without_a_restaurant_joins_and_picks_it(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     john = make_client()
     mykonos = sign_up_owner(john, OWNER_EMAIL)["restaurant_id"]
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
     maria = make_client()
     assert maria.post("/api/auth/signup", json=signup_payload(MARIA)).status_code == 201
 
@@ -83,12 +80,15 @@ def test_a_user_without_a_restaurant_joins_and_picks_it(
 
 
 def test_the_public_accept_tells_an_existing_account_to_log_in_and_keeps_the_link(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     john, maria = make_client(), make_client()
     sign_up_owner(john, OWNER_EMAIL)
     sign_up_owner(maria, MARIA)
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
 
     accept = make_client().post(
         "/api/invites/accept",
@@ -102,12 +102,15 @@ def test_the_public_accept_tells_an_existing_account_to_log_in_and_keeps_the_lin
 
 
 def test_an_invite_sent_to_another_email_cannot_be_used_to_join(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     john, maria = make_client(), make_client()
     sign_up_owner(john, OWNER_EMAIL)
     sign_up_owner(maria, MARIA)
-    invite = create_invite(john, "marco@mykonos.example.com")
+    invite = approved_invite(john, "marco@mykonos.example.com")
 
     response = join(maria, invite["token"])
 
@@ -117,23 +120,30 @@ def test_an_invite_sent_to_another_email_cannot_be_used_to_join(
     assert not is_accepted(migrated_engine, invite["invite_id"])
 
 
-def test_a_join_link_works_only_once(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+def test_a_join_link_works_only_once(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
+) -> None:
     john, maria = make_client(), make_client()
     sign_up_owner(john, OWNER_EMAIL)
     sign_up_owner(maria, MARIA)
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
 
     assert join(maria, invite["token"]).status_code == 201
     assert join(maria, invite["token"]).status_code == 400
 
 
 def test_joining_a_restaurant_the_user_already_belongs_to_keeps_the_link(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     john, maria = make_client(), make_client()
     mykonos = sign_up_owner(john, OWNER_EMAIL)["restaurant_id"]
     maria_id = sign_up_owner(maria, MARIA)["user_id"]
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
     # Maria became a member some other way after the invite was sent.
     with migrated_engine.begin() as connection:
         add_membership(connection, mykonos, maria_id, "kitchen_manager")
@@ -145,9 +155,13 @@ def test_joining_a_restaurant_the_user_already_belongs_to_keeps_the_link(
     assert not is_accepted(migrated_engine, invite["invite_id"])
 
 
-def test_joining_needs_a_session(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+def test_joining_needs_a_session(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
+) -> None:
     john = make_client()
     sign_up_owner(john, OWNER_EMAIL)
-    invite = create_invite(john, MARIA)
+    invite = approved_invite(john, MARIA)
 
     assert join(make_client(), invite["token"]).status_code == 401

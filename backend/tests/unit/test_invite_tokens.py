@@ -14,11 +14,12 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUser, require_owner
 from app.core.database import get_db
+from app.modules.access_requests import service as access_request_service
+from app.modules.access_requests.service import request_kitchen_manager
 from app.modules.invites.service import (
     InvitePolicyError,
     InviteStorageError,
     accept_invite,
-    create_invite,
     generate_invite_token,
     hash_invite_token,
     join_invite,
@@ -93,7 +94,6 @@ class BrokenSession:
 
 def test_database_failures_become_storage_errors_and_roll_back() -> None:
     calls: list[Callable[[Session], object]] = [
-        lambda db: create_invite(db, restaurant_id=uuid4(), email="marco@example.com"),
         lambda db: revoke_invite(db, restaurant_id=uuid4(), invite_id=uuid4()),
         lambda db: accept_invite(
             db, token="t", password="Str0ng!Password", eula_accepted=True, eula_version="1.1"
@@ -105,6 +105,17 @@ def test_database_failures_become_storage_errors_and_roll_back() -> None:
         with pytest.raises(InviteStorageError):
             call(db)  # type: ignore[arg-type]
         assert db.rolled_back
+
+
+def test_access_request_database_failure_becomes_storage_error_and_rolls_back() -> None:
+    db = BrokenSession()
+
+    with pytest.raises(access_request_service.AccessRequestStorageError):
+        request_kitchen_manager(
+            db, owner_id=uuid4(), restaurant_id=uuid4(), email="marco@example.com"
+        )  # type: ignore[arg-type]
+
+    assert db.rolled_back
 
 
 def test_api_returns_500_when_the_database_fails(app: FastAPI) -> None:
@@ -126,6 +137,8 @@ def test_api_returns_500_when_the_database_fails(app: FastAPI) -> None:
                 json={"token": "t", "password": "Str0ng!Password", "eula_accepted": True},
             ),
         ]
-    for response in responses:
+    assert responses[0].status_code == 500
+    assert responses[0].json()["detail"] == "Could not process the access request. Try again."
+    for response in responses[1:]:
         assert response.status_code == 500
         assert response.json()["detail"] == "Could not process the invite. Try again."
