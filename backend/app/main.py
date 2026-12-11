@@ -32,6 +32,7 @@ from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.pos import import_service
+from app.modules.restaurants.admin_router import router as restaurant_admin_router
 from app.modules.restaurants.router import router as restaurants_router
 from app.modules.vendors.router import router as vendors_router
 
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(invites_router)
     app.include_router(access_requests_router)
     app.include_router(restaurants_router)
+    app.include_router(restaurant_admin_router)
     app.include_router(vendors_router)
     app.include_router(marketplace_router)
     app.include_router(ingredients_router)
