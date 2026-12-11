@@ -26,6 +26,23 @@ export interface AccessDecision {
   email_sent: boolean
 }
 
+export type RestaurantOnboardingStep =
+  | 'toast'
+  | 'address'
+  | 'menu'
+  | 'vendors'
+  | 'name'
+  | 'complete'
+
+export interface RestaurantOnboardingProgress {
+  restaurant_id: string
+  restaurant_name: string
+  created_at: string
+  current_step: RestaurantOnboardingStep
+  step_started_at: string
+  duration_is_estimated: boolean
+}
+
 export class AccessRequestsApiError extends Error {
   readonly status: number
 
@@ -71,4 +88,8 @@ export function declineAccessRequest(id: string): Promise<AccessDecision> {
 
 export function resendAccessInvite(id: string): Promise<AccessDecision> {
   return request<AccessDecision>('POST', `/api/admin/access-requests/${id}/resend`)
+}
+
+export function listRestaurantOnboardingProgress(): Promise<RestaurantOnboardingProgress[]> {
+  return request<RestaurantOnboardingProgress[]>('GET', '/api/admin/onboarding-progress')
 }

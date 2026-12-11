@@ -33,6 +33,9 @@ afterEach(() => {
 describe('Access requests page', () => {
   it('lists requests and sends an owner invitation by email', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([]))
+      }
       if (String(input).endsWith('/api/admin/access-requests') && init?.method === 'GET') {
         return Promise.resolve(Response.json([accessRequest()]))
       }
@@ -67,6 +70,9 @@ describe('Access requests page', () => {
 
   it('approves a pending request and reports when its email could not be sent', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([]))
+      }
       if (String(input).endsWith('/api/admin/access-requests')) {
         return Promise.resolve(Response.json([accessRequest()]))
       }
@@ -91,6 +97,9 @@ describe('Access requests page', () => {
 
   it('resends an invitation link for an approved request', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([]))
+      }
       if (String(input).endsWith('/api/admin/access-requests')) {
         return Promise.resolve(Response.json([accessRequest('approved')]))
       }
@@ -116,6 +125,9 @@ describe('Access requests page', () => {
 
   it('declines a pending request', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([]))
+      }
       if (String(input).endsWith('/api/admin/access-requests')) {
         return Promise.resolve(Response.json([accessRequest()]))
       }
@@ -134,5 +146,52 @@ describe('Access requests page', () => {
 
     expect(await screen.findByText('Declined')).toBeTruthy()
     expect(await screen.findByRole('status')).toBeTruthy()
+  })
+
+  it('shows the current onboarding step and its tracked duration', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/access-requests')) {
+        return Promise.resolve(Response.json([]))
+      }
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([{
+          restaurant_id: 'restaurant-1',
+          restaurant_name: 'Mykonos Grill',
+          created_at: '2026-12-01T10:00:00Z',
+          current_step: 'address',
+          step_started_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+          duration_is_estimated: false,
+        }]))
+      }
+      return Promise.resolve(new Response(null, { status: 404 }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<AccessRequests />)
+
+    expect(await screen.findByText('Add delivery address')).toBeTruthy()
+    expect(await screen.findByText(/2h 59m|3h 0m/)).toBeTruthy()
+  })
+
+  it('explains that existing restaurants have a tracking baseline, not a historical duration', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/access-requests')) {
+        return Promise.resolve(Response.json([]))
+      }
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([{
+          restaurant_id: 'restaurant-1',
+          restaurant_name: 'Mykonos Grill',
+          created_at: '2026-12-01T10:00:00Z',
+          current_step: 'toast',
+          step_started_at: '2026-12-11T12:00:00Z',
+          duration_is_estimated: true,
+        }]))
+      }
+      return Promise.resolve(new Response(null, { status: 404 }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<AccessRequests />)
+
+    expect(await screen.findByText(/Exact time at this step wasn’t tracked/)).toBeTruthy()
   })
 })

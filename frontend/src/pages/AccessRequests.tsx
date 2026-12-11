@@ -7,10 +7,13 @@ import {
   declineAccessRequest,
   inviteOwner,
   listAccessRequests,
+  listRestaurantOnboardingProgress,
   resendAccessInvite,
   type AccessDecision,
   type AccessRequest,
   type AccessRequestStatus,
+  type RestaurantOnboardingProgress,
+  type RestaurantOnboardingStep,
 } from '../api/accessRequests'
 import './AccessRequests.css'
 
@@ -21,6 +24,15 @@ const FILTERS: Array<{ label: string; value: AccessRequestStatus | 'all' }> = [
   { label: 'Declined', value: 'declined' },
   { label: 'Waitlist', value: 'waitlist' },
 ]
+
+const ONBOARDING_STEP_LABELS: Record<RestaurantOnboardingStep, string> = {
+  toast: 'Connect Toast',
+  address: 'Add delivery address',
+  menu: 'Map the menu',
+  vendors: 'Add a vendor',
+  name: 'Add owner name',
+  complete: 'Setup complete',
+}
 
 function requestStatus(request: AccessRequest): string {
   if (request.status === 'pending') return 'Pending review'
@@ -33,6 +45,17 @@ function requestStatus(request: AccessRequest): string {
   return 'Approved · invite sent'
 }
 
+function elapsedSince(value: string, now: number): string {
+  const totalMinutes = Math.max(0, Math.floor((now - new Date(value).getTime()) / 60_000))
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  if (totalMinutes > 0) return `${minutes}m`
+  return 'under a minute'
+}
+
 function formatDate(value: string | null): string {
   if (!value) return '—'
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
@@ -40,12 +63,16 @@ function formatDate(value: string | null): string {
 
 export function AccessRequests() {
   const [requests, setRequests] = useState<AccessRequest[]>([])
+  const [onboarding, setOnboarding] = useState<RestaurantOnboardingProgress[]>([])
   const [filter, setFilter] = useState<AccessRequestStatus | 'all'>('all')
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(true)
+  const [onboardingLoading, setOnboardingLoading] = useState(true)
+  const [now, setNow] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [onboardingError, setOnboardingError] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null)
 
   const refresh = useCallback(async () => {
@@ -56,6 +83,20 @@ export function AccessRequests() {
       setError(cause instanceof Error ? cause.message : 'Could not load access requests.')
     } finally {
       setLoading(false)
+    }
+  }, [])
+
+  const refreshOnboarding = useCallback(async () => {
+    setOnboardingError(null)
+    try {
+      setOnboarding(await listRestaurantOnboardingProgress())
+      setNow(Date.now())
+    } catch (cause) {
+      setOnboardingError(
+        cause instanceof Error ? cause.message : 'Could not load restaurant onboarding progress.',
+      )
+    } finally {
+      setOnboardingLoading(false)
     }
   }, [])
 
@@ -76,6 +117,40 @@ export function AccessRequests() {
     void load()
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const loaded = await listRestaurantOnboardingProgress()
+        if (active) {
+          setNow(Date.now())
+          setOnboarding(loaded)
+        }
+      } catch (cause) {
+        if (active) {
+          setOnboardingError(
+            cause instanceof Error
+              ? cause.message
+              : 'Could not load restaurant onboarding progress.',
+          )
+        }
+      } finally {
+        if (active) setOnboardingLoading(false)
+      }
+    }
+    void load()
+    const timer = window.setInterval(() => {
+      if (active) {
+        setNow(Date.now())
+        void refreshOnboarding()
+      }
+    }, 60_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [refreshOnboarding])
 
   const visibleRequests = useMemo(
     () => filter === 'all' ? requests : requests.filter((request) => request.status === filter),
@@ -273,6 +348,53 @@ export function AccessRequests() {
                 </li>
               )
             })}
+          </ul>
+        )}
+      </section>
+
+      <section className="card access-requests-card" aria-labelledby="onboarding-heading">
+        <div className="access-requests-heading">
+          <div>
+            <h2 id="onboarding-heading">Restaurant onboarding</h2>
+            <p>Current setup step and time tracked at that step.</p>
+          </div>
+          <button type="button" className="btn access-refresh" onClick={() => void refreshOnboarding()}>
+            Refresh progress
+          </button>
+        </div>
+        {onboardingError && <p className="access-error" role="alert">{onboardingError}</p>}
+        {onboardingLoading ? (
+          <p className="access-muted" role="status">Loading restaurant progress…</p>
+        ) : onboarding.length === 0 ? (
+          <p className="access-muted">No active restaurants yet.</p>
+        ) : (
+          <ul className="access-request-list">
+            {onboarding.map((restaurant) => (
+              <li key={restaurant.restaurant_id} className="access-request">
+                <div className="access-request-main">
+                  <div className="access-request-title">
+                    <strong>{restaurant.restaurant_name}</strong>
+                    <span className={`access-status ${restaurant.current_step === 'complete' ? 'status-approved' : 'status-pending'}`}>
+                      {ONBOARDING_STEP_LABELS[restaurant.current_step]}
+                    </span>
+                  </div>
+                  <div className="access-onboarding-time">
+                    {restaurant.duration_is_estimated ? (
+                      <span>
+                        Exact time at this step wasn’t tracked before {formatDate(restaurant.step_started_at)}.
+                        Tracking starts from that date.
+                      </span>
+                    ) : (
+                      <span>
+                        At this step for <strong>{elapsedSince(restaurant.step_started_at, now)}</strong>
+                        {' · '}since {formatDate(restaurant.step_started_at)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="access-muted">Created {formatDate(restaurant.created_at)}</span>
+              </li>
+            ))}
           </ul>
         )}
       </section>
