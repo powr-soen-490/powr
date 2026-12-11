@@ -22,7 +22,9 @@ function hasReachedEnd(element: HTMLElement): boolean {
 function AgreementText() {
   return (
     <div className="eula-text">
-      <p className="eula-effective">Version {EULA_VERSION} · in effect from {EULA_EFFECTIVE}</p>
+      <p className="eula-effective">
+        Version {EULA_VERSION} · in effect from {EULA_EFFECTIVE}
+      </p>
       <p>{EULA_INTRO}</p>
       {EULA_SECTIONS.map((section) => (
         <section key={section.title}>
@@ -32,7 +34,9 @@ function AgreementText() {
               <p key={index}>{block}</p>
             ) : (
               <ul key={index}>
-                {block.map((item) => <li key={item}>{item}</li>)}
+                {block.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
               </ul>
             ),
           )}
@@ -78,7 +82,9 @@ function EulaDialog({ onAccept, onDecline, onDismiss }: EulaDialogProps) {
       }}
     >
       <div className="eula-content">
-        <h2 id="eula-title" className="eula-title">End User License Agreement</h2>
+        <h2 id="eula-title" className="eula-title">
+          End User License Agreement
+        </h2>
 
         <div
           ref={bodyRef}

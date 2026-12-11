@@ -14,7 +14,11 @@ export function lastFinishedBusinessDay(now: number = Date.now()): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
 }
 
 // "Last 30 days" ends on the newest finished business day and counts it as one of the 30.

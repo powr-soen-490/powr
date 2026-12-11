@@ -30,9 +30,7 @@ export const NAV: NavigationItem[] = [
   { id: 'settings', label: 'Settings', flag: PAGE_FLAGS.settings },
 ]
 
-export function getVisibleNavigation(
-  isEnabled: (flag: PageFlag) => boolean,
-): NavigationItem[] {
+export function getVisibleNavigation(isEnabled: (flag: PageFlag) => boolean): NavigationItem[] {
   return NAV.filter(({ flag }) => isEnabled(flag))
 }
 

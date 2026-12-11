@@ -6,10 +6,20 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { Ingredient, UnitGroup } from '../../api/recipes'
 import { AddIngredientBar } from './AddIngredientBar'
 
-const GROUPS: UnitGroup[] = [{ kind: 'mass', base_unit: 'g', units: ['g', 'kg'], factors: { g: '1', kg: '1000' } }]
+const GROUPS: UnitGroup[] = [
+  { kind: 'mass', base_unit: 'g', units: ['g', 'kg'], factors: { g: '1', kg: '1000' } },
+]
 const beef: Ingredient = {
-  id: 'beef', name: 'Beef', kind: 'mass', base_unit: 'g', vendor_id: null, vendor_name: null,
-  pack_size: null, pack_price: null, unit_cost: null, is_active: true,
+  id: 'beef',
+  name: 'Beef',
+  kind: 'mass',
+  base_unit: 'g',
+  vendor_id: null,
+  vendor_name: null,
+  pack_size: null,
+  pack_price: null,
+  unit_cost: null,
+  is_active: true,
 }
 
 afterEach(() => {
@@ -18,9 +28,20 @@ afterEach(() => {
 })
 
 it('shows the ingredients found on the server and adds the one picked', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json([beef])))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () => Response.json([beef])),
+  )
   const onAdd = vi.fn()
-  render(<AddIngredientBar groups={GROUPS} disabled={false} excludeIds={[]} onAdd={onAdd} onCreate={vi.fn()} />)
+  render(
+    <AddIngredientBar
+      groups={GROUPS}
+      disabled={false}
+      excludeIds={[]}
+      onAdd={onAdd}
+      onCreate={vi.fn()}
+    />,
+  )
 
   fireEvent.change(screen.getByLabelText('Ingredient'), { target: { value: 'be' } })
   fireEvent.click(await screen.findByRole('option', { name: 'Beef' }))
@@ -28,14 +49,27 @@ it('shows the ingredients found on the server and adds the one picked', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
   expect(onAdd).toHaveBeenCalledWith({
-    ingredient: expect.objectContaining({ id: 'beef', name: 'Beef' }), quantity: '150', unit: 'g',
+    ingredient: expect.objectContaining({ id: 'beef', name: 'Beef' }),
+    quantity: '150',
+    unit: 'g',
   })
 })
 
 it('offers to create an ingredient that does not exist', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json([])))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () => Response.json([])),
+  )
   const onCreate = vi.fn()
-  render(<AddIngredientBar groups={GROUPS} disabled={false} excludeIds={[]} onAdd={vi.fn()} onCreate={onCreate} />)
+  render(
+    <AddIngredientBar
+      groups={GROUPS}
+      disabled={false}
+      excludeIds={[]}
+      onAdd={vi.fn()}
+      onCreate={onCreate}
+    />,
+  )
 
   fireEvent.change(screen.getByLabelText('Ingredient'), { target: { value: 'Lamb' } })
   fireEvent.click(await screen.findByRole('option', { name: 'Create “Lamb”' }))
@@ -44,8 +78,19 @@ it('offers to create an ingredient that does not exist', async () => {
 })
 
 it('still lists an ingredient whose full name was typed, without offering to create it again', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json([beef])))
-  render(<AddIngredientBar groups={GROUPS} disabled={false} excludeIds={[]} onAdd={vi.fn()} onCreate={vi.fn()} />)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () => Response.json([beef])),
+  )
+  render(
+    <AddIngredientBar
+      groups={GROUPS}
+      disabled={false}
+      excludeIds={[]}
+      onAdd={vi.fn()}
+      onCreate={vi.fn()}
+    />,
+  )
 
   fireEvent.change(screen.getByLabelText('Ingredient'), { target: { value: 'beef' } })
 
@@ -56,16 +101,29 @@ it('still lists an ingredient whose full name was typed, without offering to cre
 })
 
 it('moves through the dropdown with the arrow keys and picks with Enter', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json([beef])))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async () => Response.json([beef])),
+  )
   const onCreate = vi.fn()
-  render(<AddIngredientBar groups={GROUPS} disabled={false} excludeIds={[]} onAdd={vi.fn()} onCreate={onCreate} />)
+  render(
+    <AddIngredientBar
+      groups={GROUPS}
+      disabled={false}
+      excludeIds={[]}
+      onAdd={vi.fn()}
+      onCreate={onCreate}
+    />,
+  )
   const input = screen.getByRole('combobox', { name: 'Ingredient' })
 
   fireEvent.change(input, { target: { value: 'be' } })
   await screen.findByRole('option', { name: 'Beef' })
   fireEvent.keyDown(input, { key: 'ArrowDown' })
   fireEvent.keyDown(input, { key: 'ArrowDown' })
-  expect(screen.getByRole('option', { name: 'Create “be”' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('option', { name: 'Create “be”' }).getAttribute('aria-selected')).toBe(
+    'true',
+  )
   fireEvent.keyDown(input, { key: 'ArrowUp' })
   fireEvent.keyDown(input, { key: 'Enter' })
 

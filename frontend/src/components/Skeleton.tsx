@@ -8,14 +8,25 @@ import type { CSSProperties, ReactNode } from 'react'
 
 type Size = number | string
 
-export function Skeleton({ width = '100%', height = 14, radius, className }: {
+export function Skeleton({
+  width = '100%',
+  height = 14,
+  radius,
+  className,
+}: {
   width?: Size
   height?: Size
   radius?: Size
   className?: string
 }) {
   const style: CSSProperties = { width, height, borderRadius: radius }
-  return <span className={['skeleton', className].filter(Boolean).join(' ')} style={style} aria-hidden="true" />
+  return (
+    <span
+      className={['skeleton', className].filter(Boolean).join(' ')}
+      style={style}
+      aria-hidden="true"
+    />
+  )
 }
 
 // A few lines of text; the last one shorter, like a real paragraph.
@@ -30,13 +41,21 @@ export function SkeletonText({ lines = 3, width = '100%' }: { lines?: number; wi
 }
 
 // What screen readers hear while the placeholders show; `label` says what is loading.
-export function LoadingRegion({ label, className, children }: {
+export function LoadingRegion({
+  label,
+  className,
+  children,
+}: {
   label: string
   className?: string
   children: ReactNode
 }) {
   return (
-    <div className={['skeleton-region', className].filter(Boolean).join(' ')} role="status" aria-busy="true">
+    <div
+      className={['skeleton-region', className].filter(Boolean).join(' ')}
+      role="status"
+      aria-busy="true"
+    >
       <span className="visually-hidden">{label}</span>
       {children}
     </div>

@@ -27,7 +27,9 @@ describe('CsvImportDialog', () => {
       new Response(
         JSON.stringify({
           imported_count: 1,
-          rejected_rows: [{ row_number: 3, reason: 'pack_size_base_unit must be > 0', raw_data: {} }],
+          rejected_rows: [
+            { row_number: 3, reason: 'pack_size_base_unit must be > 0', raw_data: {} },
+          ],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       ),

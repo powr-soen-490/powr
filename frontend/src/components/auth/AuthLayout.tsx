@@ -7,6 +7,7 @@ import logo from '../../assets/brand/powr-wordmark-green.png'
 import logoLight from '../../assets/brand/powr-wordmark-white.png'
 import markLight from '../../assets/brand/powr-p-white.png'
 import './AuthLayout.css'
+import './AuthLayout.split.css'
 
 export function AlertIcon() {
   return (
@@ -81,7 +82,9 @@ export function TextField({
   const hintId = `${id}-hint`
   return (
     <div className="field">
-      <label htmlFor={id} className="field-label">{label}</label>
+      <label htmlFor={id} className="field-label">
+        {label}
+      </label>
       <div className="field-control">
         <input
           ref={inputRef}
@@ -115,7 +118,11 @@ export function TextField({
       {error ? (
         <FieldError id={errorId} message={error} />
       ) : (
-        hint && <p id={hintId} className="field-hint">{hint}</p>
+        hint && (
+          <p id={hintId} className="field-hint">
+            {hint}
+          </p>
+        )
       )}
     </div>
   )
@@ -159,9 +166,18 @@ interface AuthLayoutProps {
 // Shared frame for the login, sign-up and Toast connection pages: brand, card, footer and
 // error alert.
 function AuthLayout({
-  title, subtitle, error, footer, backLink, aside, logoHref, asideSide = 'left', children,
+  title,
+  subtitle,
+  error,
+  footer,
+  backLink,
+  aside,
+  logoHref,
+  asideSide = 'left',
+  children,
 }: AuthLayoutProps) {
-  const splitClass = asideSide === 'right' ? 'auth-page auth-split aside-right' : 'auth-page auth-split'
+  const splitClass =
+    asideSide === 'right' ? 'auth-page auth-split aside-right' : 'auth-page auth-split'
   return (
     <div className={aside ? splitClass : 'auth-page'}>
       {error && (
@@ -176,21 +192,31 @@ function AuthLayout({
 
       {aside && (
         <aside className="auth-aside">
-          {logoHref
-            ? <TransitionLink className="auth-aside-logo-link" to={logoHref}><img className="auth-aside-logo" src={logoLight} alt="POWR, go to the dashboard" /></TransitionLink>
-            : <img className="auth-aside-logo" src={logoLight} alt="POWR" />}
+          {logoHref ? (
+            <TransitionLink className="auth-aside-logo-link" to={logoHref}>
+              <img className="auth-aside-logo" src={logoLight} alt="POWR, go to the dashboard" />
+            </TransitionLink>
+          ) : (
+            <img className="auth-aside-logo" src={logoLight} alt="POWR" />
+          )}
           <div className="auth-aside-body">{aside}</div>
           <img className="auth-aside-mark" src={markLight} alt="" aria-hidden="true" />
         </aside>
       )}
 
       <main className="auth-main">
-        {!aside && <p className="auth-brand"><img src={logo} alt="POWR" /></p>}
+        {!aside && (
+          <p className="auth-brand">
+            <img src={logo} alt="POWR" />
+          </p>
+        )}
 
         <section className="auth-card" aria-labelledby="auth-heading">
           {backLink && <div className="auth-back">{backLink}</div>}
           {/* Focusable from code (not by Tab), so a flow can move focus to its new question. */}
-          <h1 id="auth-heading" className="auth-heading" tabIndex={-1}>{title}</h1>
+          <h1 id="auth-heading" className="auth-heading" tabIndex={-1}>
+            {title}
+          </h1>
           {subtitle && <p className="auth-subheading">{subtitle}</p>}
           {children}
         </section>

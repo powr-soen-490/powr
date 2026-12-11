@@ -56,9 +56,7 @@ test('authenticated dashboard warm-load benchmark', async ({ page }) => {
     runs_ms: durations,
     p95_ms: p95,
   })
-  expect(p95, 'dashboard p95 must be at most 3 seconds').toBeLessThanOrEqual(
-    DASHBOARD_P95_LIMIT_MS,
-  )
+  expect(p95, 'dashboard p95 must be at most 3 seconds').toBeLessThanOrEqual(DASHBOARD_P95_LIMIT_MS)
 })
 
 test('30-day Toast sales import benchmark', async ({ page }) => {
@@ -117,8 +115,8 @@ function importDateRange(): { startDate: string; endDate: string } {
   if (!startDate || !endDate || !isDate(startDate) || !isDate(endDate)) {
     throw new Error('Set valid PERF_IMPORT_START_DATE and PERF_IMPORT_END_DATE values.')
   }
-  const days = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`))
-    / 86_400_000 + 1
+  const days =
+    (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000 + 1
   if (days !== 30) {
     throw new Error('The Toast benchmark requires exactly 30 inclusive business days.')
   }
@@ -138,7 +136,7 @@ async function startImport(page: Page, startDate: string, endDate: string): Prom
   if (response.status() !== 202) {
     throw new Error(`Could not start Toast import (${response.status()}): ${await response.text()}`)
   }
-  return await response.json() as ImportJob
+  return (await response.json()) as ImportJob
 }
 
 async function waitForImport(page: Page, jobId: string): Promise<ImportJob> {
@@ -148,7 +146,7 @@ async function waitForImport(page: Page, jobId: string): Promise<ImportJob> {
     if (!response.ok()) {
       throw new Error(`Could not read the latest import (${response.status()}).`)
     }
-    const job = await response.json() as ImportJob | null
+    const job = (await response.json()) as ImportJob | null
     if (job?.id === jobId && job.status === 'done') return job
     if (job?.id === jobId && job.status === 'failed') {
       throw new Error(`Toast import failed: ${job.error ?? 'no failure details'}`)

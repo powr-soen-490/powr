@@ -25,7 +25,11 @@ export function SyncPill({ onSync }: { onSync?: () => void }) {
     <div className={`home-sync ${tone}`}>
       <span className="pos-dot" aria-hidden="true" />
       <span>Toast POS · {detail.charAt(0).toLowerCase() + detail.slice(1)}</span>
-      {onSync && <button type="button" className="home-sync-action" onClick={onSync}>Sync now</button>}
+      {onSync && (
+        <button type="button" className="home-sync-action" onClick={onSync}>
+          Sync now
+        </button>
+      )}
     </div>
   )
 }

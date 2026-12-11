@@ -14,14 +14,48 @@ function ago(ms: number): string {
 }
 
 export const VENDORS: Vendor[] = [
-  { id: 'v-costco', name: 'Costco', phone: '(561) 555-0142', email: 'orders@costco.example', location: 'Boca Raton, FL', orderByDay: 'Monday', notes: '$400 order minimum.' },
-  { id: 'v-iga', name: 'IGA', phone: '(561) 555-0175', email: 'sales@iga.example', location: 'Delray Beach, FL', orderByDay: 'Tuesday', notes: '$350 order minimum.' },
-  { id: 'v-maxi', name: 'Maxi', phone: '(561) 555-0110', email: 'orders@maxi.example', location: 'Deerfield Beach, FL', orderByDay: 'Tuesday', notes: 'No order minimum.' },
+  {
+    id: 'v-costco',
+    name: 'Costco',
+    phone: '(561) 555-0142',
+    email: 'orders@costco.example',
+    location: 'Boca Raton, FL',
+    orderByDay: 'Monday',
+    notes: '$400 order minimum.',
+  },
+  {
+    id: 'v-iga',
+    name: 'IGA',
+    phone: '(561) 555-0175',
+    email: 'sales@iga.example',
+    location: 'Delray Beach, FL',
+    orderByDay: 'Tuesday',
+    notes: '$350 order minimum.',
+  },
+  {
+    id: 'v-maxi',
+    name: 'Maxi',
+    phone: '(561) 555-0110',
+    email: 'orders@maxi.example',
+    location: 'Deerfield Beach, FL',
+    orderByDay: 'Tuesday',
+    notes: 'No order minimum.',
+  },
 ]
 
-type Row = [id: string, name: string, unit: StockUnit, stock: number, counted: number | null,
-  vendorId: string | null, packName: string | null, packSize: number | null, packPrice: number | null,
-  orderMin: number | null, lead: number | null]
+type Row = [
+  id: string,
+  name: string,
+  unit: StockUnit,
+  stock: number,
+  counted: number | null,
+  vendorId: string | null,
+  packName: string | null,
+  packSize: number | null,
+  packPrice: number | null,
+  orderMin: number | null,
+  lead: number | null,
+]
 
 const ROWS: Row[] = [
   // From Recommended Orders
@@ -44,8 +78,30 @@ const ROWS: Row[] = [
 ]
 
 export const INVENTORY: InventoryItem[] = ROWS.map(
-  ([id, name, stockUnit, stockOnHand, counted, vendorId, packName, packSize, packPrice, orderMinPacks, leadTimeDays]) => ({
-    id, name, stockUnit, stockOnHand, lastCounted: counted === null ? null : ago(counted),
-    vendorId, packName, packSize, packPrice, orderMinPacks, leadTimeDays, active: true,
+  ([
+    id,
+    name,
+    stockUnit,
+    stockOnHand,
+    counted,
+    vendorId,
+    packName,
+    packSize,
+    packPrice,
+    orderMinPacks,
+    leadTimeDays,
+  ]) => ({
+    id,
+    name,
+    stockUnit,
+    stockOnHand,
+    lastCounted: counted === null ? null : ago(counted),
+    vendorId,
+    packName,
+    packSize,
+    packPrice,
+    orderMinPacks,
+    leadTimeDays,
+    active: true,
   }),
 )

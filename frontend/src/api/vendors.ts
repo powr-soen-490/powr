@@ -48,18 +48,33 @@ export function needsDetails(vendor: ApiVendor): boolean {
 
 // Every call goes through client.ts, so VITE_API_URL and the network-error message apply here
 // too. A failed call throws the server's message, or `fallback (status)` when there is none.
-async function request<T>(method: string, path: string, body: unknown, fallback: string): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<T> {
   const res = await send(method, path, body, (message) => new Error(message))
   if (!res.ok) throw new Error((await readDetail(res)) ?? `${fallback} (${res.status})`)
   return (await res.json()) as T
 }
 
 export function updateVendor(id: string, vendor: VendorUpdate): Promise<ApiVendor> {
-  return request('PUT', `/api/vendors/${encodeURIComponent(id)}`, vendor, 'Could not save the vendor')
+  return request(
+    'PUT',
+    `/api/vendors/${encodeURIComponent(id)}`,
+    vendor,
+    'Could not save the vendor',
+  )
 }
 
 export function listVendorItems(vendorId: string): Promise<ApiVendorItem[]> {
-  return request('GET', `/api/vendors/${encodeURIComponent(vendorId)}/items`, undefined, 'Could not load the vendor items')
+  return request(
+    'GET',
+    `/api/vendors/${encodeURIComponent(vendorId)}/items`,
+    undefined,
+    'Could not load the vendor items',
+  )
 }
 
 export interface RejectedCsvRow {

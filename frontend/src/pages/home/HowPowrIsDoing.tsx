@@ -17,14 +17,33 @@ export function HowPowrIsDoing() {
   return (
     <section className="home-doing" aria-labelledby="home-doing">
       <div className="home-section-head">
-        <h2 id="home-doing" className="home-section-title">How POWR is doing</h2>
-        <Segmented label="Period" options={Object.keys(PERIODS)} value={period} onChange={setPeriod} />
+        <h2 id="home-doing" className="home-section-title">
+          How POWR is doing
+        </h2>
+        <Segmented
+          label="Period"
+          options={Object.keys(PERIODS)}
+          value={period}
+          onChange={setPeriod}
+        />
       </div>
       <span className="label">{PERIODS[period]}</span>
-      <KpiCard icon={Target} label="Forecast accuracy" value="91" unit="%" explain="How close the forecast was to what you really used, ingredient by ingredient.">
+      <KpiCard
+        icon={Target}
+        label="Forecast accuracy"
+        value="91"
+        unit="%"
+        explain="How close the forecast was to what you really used, ingredient by ingredient."
+      >
         <span className="up">↑ 3 pts vs last month</span>
       </KpiCard>
-      <KpiCard icon={CurrencyDollar} label="Food cost" value="29" unit="% of sales" explain="What you spent on ingredients, divided by your sales. Most restaurants aim for 28–32%.">
+      <KpiCard
+        icon={CurrencyDollar}
+        label="Food cost"
+        value="29"
+        unit="% of sales"
+        explain="What you spent on ingredients, divided by your sales. Most restaurants aim for 28–32%."
+      >
         <div className="home-target" role="img" aria-label="29% is inside the 28 to 32% target">
           <span className="home-target-band" />
           <span className="home-target-mark" />

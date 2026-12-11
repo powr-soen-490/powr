@@ -30,7 +30,11 @@ export function usePosStatus(): PosState | null {
       try {
         const connection = await getToastConnection()
         next = connection
-          ? { kind: 'connected', location: connection.location_name, latest: await getLatestSalesImport() }
+          ? {
+              kind: 'connected',
+              location: connection.location_name,
+              latest: await getLatestSalesImport(),
+            }
           : { kind: 'not-connected' }
         if (!cancelled) setStatus(next)
       } catch {
@@ -55,9 +59,14 @@ export function usePosStatus(): PosState | null {
 }
 
 // The colour and the short line describing the latest import of a connected POS.
-export function describeImport(latest: SalesImportJob | null): { tone: 'ok' | 'warning'; detail: string } {
-  if (latest?.status === 'running') return { tone: 'ok', detail: `Importing sales… ${latest.percent}%` }
+export function describeImport(latest: SalesImportJob | null): {
+  tone: 'ok' | 'warning'
+  detail: string
+} {
+  if (latest?.status === 'running')
+    return { tone: 'ok', detail: `Importing sales… ${latest.percent}%` }
   if (latest?.status === 'failed') return { tone: 'warning', detail: 'Last import failed' }
-  if (latest?.finished_at) return { tone: 'ok', detail: `Synced ${timeAgo(new Date(latest.finished_at))}` }
+  if (latest?.finished_at)
+    return { tone: 'ok', detail: `Synced ${timeAgo(new Date(latest.finished_at))}` }
   return { tone: 'ok', detail: 'No sales imported yet' }
 }

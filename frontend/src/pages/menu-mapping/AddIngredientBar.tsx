@@ -5,7 +5,13 @@ import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from '
 import { searchIngredients, type Ingredient, type UnitGroup } from '../../api/recipes'
 import { Button } from '../../components/Button'
 import { NumberField, Select } from '../../components/fields'
-import { parseQuantity, refFromIngredient, unitsFor, type DraftLine, type IngredientRef } from './recipeDraft'
+import {
+  parseQuantity,
+  refFromIngredient,
+  unitsFor,
+  type DraftLine,
+  type IngredientRef,
+} from './recipeDraft'
 
 // Asks the page to create a missing ingredient named `name`, then calls `pick` with it.
 export type CreateIngredient = (name: string, pick: (ingredient: IngredientRef) => void) => void
@@ -13,14 +19,21 @@ export type CreateIngredient = (name: string, pick: (ingredient: IngredientRef) 
 // Active ingredients matching `text`, searched on the server as Marco types; `query` is the
 // text the results are for, so a stale answer is never read as "no such ingredient".
 function useIngredientSearch(text: string): { query: string | null; results: Ingredient[] } {
-  const [search, setSearch] = useState<{ query: string | null; results: Ingredient[] }>({ query: null, results: [] })
+  const [search, setSearch] = useState<{ query: string | null; results: Ingredient[] }>({
+    query: null,
+    results: [],
+  })
   useEffect(() => {
     let cancelled = false
     const query = text.trim()
     const timer = setTimeout(() => {
       searchIngredients(query)
-        .then((results) => { if (!cancelled) setSearch({ query, results }) })
-        .catch(() => { if (!cancelled) setSearch({ query: null, results: [] }) })
+        .then((results) => {
+          if (!cancelled) setSearch({ query, results })
+        })
+        .catch(() => {
+          if (!cancelled) setSearch({ query: null, results: [] })
+        })
     }, 200)
     return () => {
       cancelled = true
@@ -30,7 +43,36 @@ function useIngredientSearch(text: string): { query: string | null; results: Ing
   return search
 }
 
-export function AddIngredientBar({ groups, disabled, excludeIds, onAdd, onCreate, children }: {
+// The ingredient the typed text names: the one clicked in the list, else an exact match.
+function namedIngredient(
+  chosen: IngredientRef | null,
+  exact: Ingredient | undefined,
+  typed: string,
+): IngredientRef | null {
+  if (chosen && chosen.name.toLowerCase() === typed) return chosen
+  return exact ? refFromIngredient(exact) : null
+}
+
+// The units the picked ingredient can be measured in, and the one in use (its base unit until
+// another is chosen).
+function unitChoice(groups: UnitGroup[], picked: IngredientRef | null, unit: string) {
+  if (!picked) return { units: [], chosenUnit: '' }
+  const units = unitsFor(groups, picked)
+  return { units, chosenUnit: units.includes(unit) ? unit : picked.baseUnit }
+}
+
+function unitOptions(picked: IngredientRef | null, units: string[]) {
+  return picked ? units.map((u) => ({ value: u, label: u })) : [{ value: '', label: '—' }]
+}
+
+export function AddIngredientBar({
+  groups,
+  disabled,
+  excludeIds,
+  onAdd,
+  onCreate,
+  children,
+}: {
   groups: UnitGroup[]
   disabled: boolean
   excludeIds: string[]
@@ -46,9 +88,8 @@ export function AddIngredientBar({ groups, disabled, excludeIds, onAdd, onCreate
 
   const typed = text.trim().toLowerCase()
   const exact = results.find((i) => i.name.toLowerCase() === typed)
-  const picked = chosen && chosen.name.toLowerCase() === typed ? chosen : exact ? refFromIngredient(exact) : null
-  const units = picked ? unitsFor(groups, picked) : []
-  const chosenUnit = units.includes(unit) ? unit : (picked?.baseUnit ?? '')
+  const picked = namedIngredient(chosen, exact, typed)
+  const { units, chosenUnit } = unitChoice(groups, picked, unit)
   const already = picked !== null && excludeIds.includes(picked.id)
   // A custom dropdown rather than a <datalist>: browsers don't reopen a datalist when its
   // options arrive after the keystroke, so server results would stay hidden.
@@ -86,20 +127,36 @@ export function AddIngredientBar({ groups, disabled, excludeIds, onAdd, onCreate
           onPick={(ingredient) => pick(refFromIngredient(ingredient))}
           onCreate={() => onCreate(text.trim(), pick)}
         />
-        <NumberField className="w-120" label="Quantity" placeholder="0" value={qty} disabled={disabled} onChange={setQty} />
+        <NumberField
+          className="w-120"
+          label="Quantity"
+          placeholder="0"
+          value={qty}
+          disabled={disabled}
+          onChange={setQty}
+        />
         <Select
           className="w-100"
           label="Unit"
           value={chosenUnit}
           disabled={disabled || !picked}
-          options={picked ? units.map((u) => ({ value: u, label: u })) : [{ value: '', label: '—' }]}
+          options={unitOptions(picked, units)}
           onChange={setUnit}
         />
-        <Button variant="primary" icon="plus" disabled={disabled || !picked || already || parseQuantity(qty) === null} onClick={add}>
+        <Button
+          variant="primary"
+          icon="plus"
+          disabled={disabled || !picked || already || parseQuantity(qty) === null}
+          onClick={add}
+        >
           Add
         </Button>
       </div>
-      {already && <p className="caption add-bar-hint">{picked.name} is already listed. Change its quantity instead.</p>}
+      {already && (
+        <p className="caption add-bar-hint">
+          {picked.name} is already listed. Change its quantity instead.
+        </p>
+      )}
     </div>
   )
 }
@@ -107,7 +164,15 @@ export function AddIngredientBar({ groups, disabled, excludeIds, onAdd, onCreate
 // The ingredient field with its results in a dropdown underneath, like a search engine's
 // suggestions: arrow keys move through them, Enter picks, Escape closes. The last entry offers
 // to create the typed name when no ingredient is called exactly that.
-function IngredientSearch({ text, disabled, matches, createName, onText, onPick, onCreate }: {
+function IngredientSearch({
+  text,
+  disabled,
+  matches,
+  createName,
+  onText,
+  onPick,
+  onCreate,
+}: {
   text: string
   disabled: boolean
   matches: Ingredient[]
@@ -148,7 +213,9 @@ function IngredientSearch({ text, disabled, matches, createName, onText, onPick,
 
   return (
     <div className="field grow combobox">
-      <label htmlFor={id} className="field-label">Ingredient</label>
+      <label htmlFor={id} className="field-label">
+        Ingredient
+      </label>
       <input
         id={id}
         className="input"
@@ -173,18 +240,35 @@ function IngredientSearch({ text, disabled, matches, createName, onText, onPick,
       />
       {expanded && (
         // mousedown would blur the input and close the list before the click lands.
-        <ul id={`${id}-list`} className="combobox-list" role="listbox" aria-label="Matching ingredients"
-          onMouseDown={(e) => e.preventDefault()}>
+        <ul
+          id={`${id}-list`}
+          className="combobox-list"
+          role="listbox"
+          aria-label="Matching ingredients"
+          onMouseDown={(e) => e.preventDefault()}
+        >
           {matches.map((ingredient, index) => (
-            <li key={ingredient.id} id={`${id}-${index}`} role="option" aria-selected={index === current}
-              className="combobox-option" onClick={() => choose(index)} onMouseEnter={() => setActive(index)}>
+            <li
+              key={ingredient.id}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={index === current}
+              className="combobox-option"
+              onClick={() => choose(index)}
+              onMouseEnter={() => setActive(index)}
+            >
               {ingredient.name}
             </li>
           ))}
           {createName !== null && (
-            <li id={`${id}-${matches.length}`} role="option" aria-selected={current === matches.length}
-              className="combobox-option combobox-create" onClick={() => choose(matches.length)}
-              onMouseEnter={() => setActive(matches.length)}>
+            <li
+              id={`${id}-${matches.length}`}
+              role="option"
+              aria-selected={current === matches.length}
+              className="combobox-option combobox-create"
+              onClick={() => choose(matches.length)}
+              onMouseEnter={() => setActive(matches.length)}
+            >
               Create “{createName}”
             </li>
           )}

@@ -6,7 +6,13 @@ import { Trash, UploadSimple } from '@phosphor-icons/react'
 
 // A dashed area to drop a picture on or click to choose one, with a trash button once there is
 // a picture. Used for the restaurant photo in Settings and ingredient pictures on Vendors.
-export function PictureDropZone({ subject, hasPicture, removeLabel, onPick, onRemove }: {
+export function PictureDropZone({
+  subject,
+  hasPicture,
+  removeLabel,
+  onPick,
+  onRemove,
+}: {
   // What is being uploaded, e.g. "restaurant photo": "Drag and drop a restaurant photo".
   subject: string
   hasPicture: boolean
@@ -36,7 +42,9 @@ export function PictureDropZone({ subject, hasPicture, removeLabel, onPick, onRe
       >
         <UploadSimple size={22} aria-hidden="true" />
         <span>
-          <strong>Drag and drop {hasPicture ? 'a new' : 'a'} {subject}</strong>
+          <strong>
+            Drag and drop {hasPicture ? 'a new' : 'a'} {subject}
+          </strong>
           <span className="label">or click here to upload. A square photo works best.</span>
         </span>
       </button>
@@ -52,7 +60,13 @@ export function PictureDropZone({ subject, hasPicture, removeLabel, onPick, onRe
         }}
       />
       {hasPicture && (
-        <button type="button" className="btn btn-icon btn-ghost picture-remove" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+        <button
+          type="button"
+          className="btn btn-icon btn-ghost picture-remove"
+          aria-label={removeLabel}
+          title={removeLabel}
+          onClick={onRemove}
+        >
           <Trash size={20} aria-hidden="true" />
         </button>
       )}

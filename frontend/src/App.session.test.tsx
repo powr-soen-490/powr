@@ -25,11 +25,16 @@ function mockMe(response: Response | Error) {
 
 // A fresh response per request, since a response body can only be read once.
 function mockSignedIn() {
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(
-    String(input).endsWith('/api/auth/me')
-      ? Response.json(USER)
-      : new Response(null, { status: 404 }),
-  )))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) =>
+      Promise.resolve(
+        String(input).endsWith('/api/auth/me')
+          ? Response.json(USER)
+          : new Response(null, { status: 404 }),
+      ),
+    ),
+  )
 }
 
 function CurrentPath() {
@@ -59,9 +64,12 @@ describe('Password recovery', () => {
   const VALID_PASSWORD = 'New!Password123'
 
   it('opens the request form from login and displays generic confirmation', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }),
+      )
     vi.stubGlobal('fetch', fetchMock)
     renderAt('/login')
 
@@ -70,13 +78,18 @@ describe('Password recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
 
     expect(await screen.findByText(CONFIRMATION)).toBeTruthy()
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/forgot-password', expect.objectContaining({
-      method: 'POST', body: JSON.stringify({ email: 'chef@example.com' }),
-    }))
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/forgot-password',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ email: 'chef@example.com' }),
+      }),
+    )
   })
 
   it('validates the new password and returns an already-signed-in user to login', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify(USER), { status: 200 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -95,13 +108,18 @@ describe('Password recovery', () => {
     fireEvent.click(submit)
     expect(await screen.findByText('Password updated. Log in with your new password.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/auth/reset-password', expect.objectContaining({
-      method: 'POST', body: JSON.stringify({ token: 'token-from-email', password: VALID_PASSWORD }),
-    }))
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/reset-password',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ token: 'token-from-email', password: VALID_PASSWORD }),
+      }),
+    )
   })
 
   it('offers a fresh link when the submitted link has expired', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 400 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -116,14 +134,19 @@ describe('Password recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 
     expect(await screen.findByText('This reset link is invalid or has expired.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Request a new link' }).getAttribute('href')).toBe('/forgot-password')
+    expect(screen.getByRole('link', { name: 'Request a new link' }).getAttribute('href')).toBe(
+      '/forgot-password',
+    )
   })
 
   it('validates the email locally and lets the user retry a rejected request', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 422 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: CONFIRMATION }), { status: 202 }),
+      )
     vi.stubGlobal('fetch', fetchMock)
     renderAt('/forgot-password')
 
@@ -157,7 +180,8 @@ describe('Password recovery', () => {
 
   it('checks matching passwords and displays the server rate limit message', async () => {
     const detail = 'Too many reset attempts. Please try again later.'
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ detail }), { status: 429 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -190,7 +214,10 @@ describe('App session restore', () => {
     expect(await screen.findByRole('navigation')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull()
     expect(screen.getByTestId('path').textContent).toBe('/app')
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', { method: 'GET', credentials: 'include' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', {
+      method: 'GET',
+      credentials: 'include',
+    })
   })
 
   it('redirects /app to /login when there is no valid session', async () => {
@@ -251,18 +278,38 @@ describe('Old dashboard links', () => {
 
   function logIn(user: AuthUser = USER) {
     // The welcome screen only plays when the user hasn't asked for less motion.
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }))
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      if (url === '/api/auth/login') return Promise.resolve(new Response(JSON.stringify(user), { status: 200 }))
-      if (url === '/api/restaurant') {
-        return Promise.resolve(Response.json({ id: USER.restaurant_id, name: 'Test Bistro', address: null, pos_connected: false }))
-      }
-      return Promise.resolve(new Response(null, { status: 401 }))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
     }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/api/auth/login')
+          return Promise.resolve(new Response(JSON.stringify(user), { status: 200 }))
+        if (url === '/api/restaurant') {
+          return Promise.resolve(
+            Response.json({
+              id: USER.restaurant_id,
+              name: 'Test Bistro',
+              address: null,
+              pos_connected: false,
+            }),
+          )
+        }
+        return Promise.resolve(new Response(null, { status: 401 }))
+      }),
+    )
     renderAt('/login')
     return (async () => {
-      fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'chef@example.com' } })
-      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse battery' } })
+      fireEvent.change(await screen.findByLabelText('Email'), {
+        target: { value: 'chef@example.com' },
+      })
+      fireEvent.change(screen.getByLabelText('Password'), {
+        target: { value: 'correct horse battery' },
+      })
       fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     })()
   }
@@ -279,7 +326,9 @@ describe('Old dashboard links', () => {
   it('sends an owner who has not set up POWR to the setup flow after logging in', async () => {
     await logIn()
 
-    expect(await screen.findByRole('heading', { name: 'Connect Toast' }, { timeout: 4000 })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: 'Connect Toast' }, { timeout: 4000 }),
+    ).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
@@ -288,7 +337,13 @@ describe('Old dashboard links', () => {
     localStorage.setItem(`powr.setupFinished.${USER.user_id}`, '1')
     await logIn(newAccount)
 
-    expect(await screen.findByRole('heading', { name: 'What’s your restaurant called?' }, { timeout: 4000 })).toBeTruthy()
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: 'What’s your restaurant called?' },
+        { timeout: 4000 },
+      ),
+    ).toBeTruthy()
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
@@ -296,7 +351,9 @@ describe('Old dashboard links', () => {
     mockMe(Response.json({ ...USER, restaurant_id: null, restaurant_name: null, role: null }))
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'What’s your restaurant called?' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: 'What’s your restaurant called?' }),
+    ).toBeTruthy()
   })
 
   it('never sends a kitchen manager to the setup flow', async () => {

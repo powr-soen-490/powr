@@ -23,10 +23,12 @@ export async function send(
     return await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'include',
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      ...(body === undefined
+        ? {}
+        : {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
     })
   } catch {
     throw networkError(NETWORK_ERROR)

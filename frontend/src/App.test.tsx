@@ -75,9 +75,9 @@ describe('feature-flagged dashboard', () => {
     renderDashboard()
 
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull()
-    expect((await screen.findByRole('button', { name: 'Forecast' })).getAttribute('aria-current')).toBe(
-      'page',
-    )
+    expect(
+      (await screen.findByRole('button', { name: 'Forecast' })).getAttribute('aria-current'),
+    ).toBe('page')
     expect(screen.getByRole('heading', { name: 'Forecast' })).not.toBeNull()
   })
 

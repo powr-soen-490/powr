@@ -50,7 +50,10 @@ describe('Vendors page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /2 items missing details/ }))
 
-    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual(['Grape leaves', 'Lemon'])
+    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Grape leaves',
+      'Lemon',
+    ])
   })
 
   it('offers to add each missing detail and opens the item to fill it in', () => {
@@ -62,6 +65,23 @@ describe('Vendors page', () => {
     fireEvent.click(grapeLeaves.getByRole('button', { name: 'Add price' }))
 
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('searches the items and clears the filters when nothing matches', () => {
+    renderVendors()
+    const search = screen.getByLabelText('Search items')
+
+    fireEvent.change(search, { target: { value: 'grape' } })
+    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Grape leaves',
+    ])
+
+    fireEvent.change(search, { target: { value: 'no such item' } })
+    expect(screen.getByText(/No items match your filters/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect((search as HTMLInputElement).value).toBe('')
+    expect(itemRows()).toHaveLength(14)
   })
 
   it('shows pack, price and delivery for a complete item', () => {

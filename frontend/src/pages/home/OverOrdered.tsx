@@ -11,15 +11,25 @@ type Category = 'meat' | 'dairy' | 'produce'
 // Ordered but not used last month, sorted by the money lost.
 type OverOrderedItem = { ingredient: string; category: Category; kg: number; cost: number }
 
-const OVER_ORDERED = ([
-  { ingredient: 'Lamb leg', category: 'meat', kg: 11, cost: 121 },
-  { ingredient: 'Feta', category: 'dairy', kg: 8, cost: 96 },
-  { ingredient: 'Ground beef', category: 'meat', kg: 5, cost: 40 },
-  { ingredient: 'Greek yogurt', category: 'dairy', kg: 4, cost: 24 },
-  { ingredient: 'Tomatoes', category: 'produce', kg: 7, cost: 18 },
-] satisfies OverOrderedItem[]).sort((a, b) => b.cost - a.cost)
+const OVER_ORDERED = (
+  [
+    { ingredient: 'Lamb leg', category: 'meat', kg: 11, cost: 121 },
+    { ingredient: 'Feta', category: 'dairy', kg: 8, cost: 96 },
+    { ingredient: 'Ground beef', category: 'meat', kg: 5, cost: 40 },
+    { ingredient: 'Greek yogurt', category: 'dairy', kg: 4, cost: 24 },
+    { ingredient: 'Tomatoes', category: 'produce', kg: 7, cost: 18 },
+  ] satisfies OverOrderedItem[]
+).sort((a, b) => b.cost - a.cost)
 
-function OverOrderedRow({ item, maxCost, onOpen }: { item: OverOrderedItem; maxCost: number; onOpen?: () => void }) {
+function OverOrderedRow({
+  item,
+  maxCost,
+  onOpen,
+}: {
+  item: OverOrderedItem
+  maxCost: number
+  onOpen?: () => void
+}) {
   const content = (
     <>
       <FoodPicture name={item.ingredient} className={`home-over-icon ${item.category}`} />

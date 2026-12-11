@@ -14,12 +14,20 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function summary(vendor: Vendor, items: InventoryItem[]): string {
   const supplied = items.filter((i) => i.active && i.vendorId === vendor.id)
   const leads = supplied.map((i) => i.leadTimeDays).filter((d): d is number => d !== null)
-  const parts = [leads.length > 0 ? `Arrives in ${plural(Math.min(...leads), 'day')}` : null, plural(supplied.length, 'item')]
+  const parts = [
+    leads.length > 0 ? `Arrives in ${plural(Math.min(...leads), 'day')}` : null,
+    plural(supplied.length, 'item'),
+  ]
   return parts.filter(Boolean).join(' · ')
 }
 
 export function VendorsSection({
-  vendors, items, onEdit, onImportCsv, priceChangeCounts = {}, onReviewPrices,
+  vendors,
+  items,
+  onEdit,
+  onImportCsv,
+  priceChangeCounts = {},
+  onReviewPrices,
 }: {
   vendors: Vendor[]
   items: InventoryItem[]
@@ -37,7 +45,14 @@ export function VendorsSection({
     <section className="vd-vendors" aria-labelledby="vendors-title">
       <div className="vd-vendors-head">
         <h2 id="vendors-title">Vendors</h2>
-        <SearchField className="vd-vendor-search" label="Search vendors" hideLabel placeholder="Search vendors" value={query} onChange={setQuery} />
+        <SearchField
+          className="vd-vendor-search"
+          label="Search vendors"
+          hideLabel
+          placeholder="Search vendors"
+          value={query}
+          onChange={setQuery}
+        />
       </div>
       {shown.length === 0 ? (
         <p className="list-empty card">No vendors match your search.</p>
@@ -48,17 +63,25 @@ export function VendorsSection({
             return (
               <article key={v.id} className="card vd-vendor">
                 <div className="vd-vendor-name">
-                  <span className="vd-vendor-icon" aria-hidden="true"><Truck size={20} weight="duotone" /></span>
+                  <span className="vd-vendor-icon" aria-hidden="true">
+                    <Truck size={20} weight="duotone" />
+                  </span>
                   <h3>{v.name}</h3>
                 </div>
                 {(v.fromMarketplace || v.needsDetails) && (
                   <div className="field-row">
-                    {v.fromMarketplace && <Badge tone="info" icon="info">Marketplace</Badge>}
+                    {v.fromMarketplace && (
+                      <Badge tone="info" icon="info">
+                        Marketplace
+                      </Badge>
+                    )}
                     {v.needsDetails && <Badge tone="warning">Needs details</Badge>}
                   </div>
                 )}
                 {v.needsDetails && (
-                  <div className="caption">Add the order minimum and cutoff time before ordering.</div>
+                  <div className="caption">
+                    Add the order minimum and cutoff time before ordering.
+                  </div>
                 )}
                 {(priceChangeCounts[v.id] ?? 0) > 0 && (
                   <div className="price-change-note">
@@ -81,14 +104,25 @@ export function VendorsSection({
                 <div className="vd-vendor-details label">
                   {contact && <span>{contact}</span>}
                   {v.location && <span>{v.location}</span>}
-                  <span>Order by <strong>{v.orderByDay ?? 'not set'}</strong>{v.notes ? ` · ${v.notes}` : ''}</span>
+                  <span>
+                    Order by <strong>{v.orderByDay ?? 'not set'}</strong>
+                    {v.notes ? ` · ${v.notes}` : ''}
+                  </span>
                 </div>
                 <div className="vd-vendor-actions">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onEdit(v)}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onEdit(v)}
+                  >
                     <PencilSimple size={16} aria-hidden="true" /> Edit
                   </button>
                   {UUID_RE.test(v.id) && (
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => onImportCsv(v)}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => onImportCsv(v)}
+                    >
                       <UploadSimple size={16} aria-hidden="true" /> Import CSV
                     </button>
                   )}

@@ -32,11 +32,15 @@ export function Sidebar({
   const theme = useTheme()
   const [confirming, setConfirming] = useState(false)
   // The photo uploaded in Settings, or the restaurant's initials until there is one.
-  const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
+  const photo = usePicture(
+    user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined,
+  )
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <div className="wordmark"><img src={theme === 'dark' ? logoWhite : logoGreen} alt="POWR" /></div>
+      <div className="wordmark">
+        <img src={theme === 'dark' ? logoWhite : logoGreen} alt="POWR" />
+      </div>
 
       {user?.restaurant_name && (
         <div className="sidebar-restaurant">
@@ -77,8 +81,15 @@ export function Sidebar({
 
         {user && onLoggedOut && (
           <div className="sidebar-session">
-            <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>
-            <p>Logged in as <span className="sidebar-email" title={user.email}>{user.email}</span></p>
+            <span className="sidebar-avatar small" aria-hidden="true">
+              {initials(user.email)}
+            </span>
+            <p>
+              Logged in as{' '}
+              <span className="sidebar-email" title={user.email}>
+                {user.email}
+              </span>
+            </p>
             <button
               type="button"
               className="sidebar-logout"
@@ -92,7 +103,13 @@ export function Sidebar({
         )}
       </div>
 
-      {onLoggedOut && <LogoutDialog open={confirming} onClose={() => setConfirming(false)} onLoggedOut={onLoggedOut} />}
+      {onLoggedOut && (
+        <LogoutDialog
+          open={confirming}
+          onClose={() => setConfirming(false)}
+          onLoggedOut={onLoggedOut}
+        />
+      )}
     </nav>
   )
 }

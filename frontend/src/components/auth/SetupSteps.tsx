@@ -26,22 +26,36 @@ function detailFor(state: StepState, detail: string): string {
 // and the earlier ones ticked. `current` counts from 1 (past the last step when all are behind).
 // `states` overrides a step's state, e.g. one the owner skipped or already did; a step left out
 // of the flow is left out here too (`hidden`).
-export function SetupSteps({ current, states = {}, hidden = [] }: {
+export function SetupSteps({
+  current,
+  states = {},
+  hidden = [],
+}: {
   current: number
   states?: Partial<Record<number, StepState>>
   hidden?: number[]
 }) {
-  const shown = STEPS.map((step, i) => ({ ...step, number: i + 1 })).filter(({ number }) => !hidden.includes(number))
+  const shown = STEPS.map((step, i) => ({ ...step, number: i + 1 })).filter(
+    ({ number }) => !hidden.includes(number),
+  )
   return (
     <>
-      <p className="auth-tagline">Set up your kitchen in <em>{shown.length} steps.</em></p>
+      <p className="auth-tagline">
+        Set up your kitchen in <em>{shown.length} steps.</em>
+      </p>
       <ol className="auth-steps" aria-label="Set-up steps">
         {shown.map((step, i) => {
           const state = stepState(step.number, current, states[step.number])
           return (
-            <li key={step.title} className={`auth-step ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <li
+              key={step.title}
+              className={`auth-step ${state}`}
+              aria-current={state === 'current' ? 'step' : undefined}
+            >
               {/* The check and the number are pictures, so screen readers hear the state in words. */}
-              <span className="visually-hidden">{state === 'done' ? 'Done: ' : state === 'todo' ? 'To do: ' : ''}</span>
+              <span className="visually-hidden">
+                {state === 'done' ? 'Done: ' : state === 'todo' ? 'To do: ' : ''}
+              </span>
               <span className="auth-step-number" aria-hidden="true">
                 {state === 'done' ? <Check size={16} weight="bold" /> : i + 1}
               </span>

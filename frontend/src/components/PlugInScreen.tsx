@@ -48,7 +48,9 @@ export function PlugInScreen({ onCovered, onDone }: PlugInScreenProps) {
       onClick={end}
     >
       <div className="plugin-link" aria-hidden="true">
-        <span className="plugin-tile"><PowrMark tone="white" size={52} progress={1} /></span>
+        <span className="plugin-tile">
+          <PowrMark tone="white" size={52} progress={1} />
+        </span>
         <span className="plugin-wire">
           <motion.span
             className="plugin-wire-fill"
@@ -87,7 +89,9 @@ export function PlugInScreen({ onCovered, onDone }: PlugInScreenProps) {
       >
         {linked ? 'Toast connection' : 'Plugging in to Toast…'}
       </motion.h1>
-      <p className="plugin-detail">Paste your Toast API keys and your sales start flowing into POWR.</p>
+      <p className="plugin-detail">
+        Paste your Toast API keys and your sales start flowing into POWR.
+      </p>
     </motion.div>
   )
 }

@@ -65,7 +65,11 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.4, ease: 'easeOut' }}
       >
-        <PowrMark tone="white" size={LOGO_HEIGHT} progress={(done + (covered ? 0.35 : 0)) / (STEPS.length + 0.35)} />
+        <PowrMark
+          tone="white"
+          size={LOGO_HEIGHT}
+          progress={(done + (covered ? 0.35 : 0)) / (STEPS.length + 0.35)}
+        />
         <motion.span
           className="welcome-owr"
           aria-hidden="true"
@@ -90,7 +94,11 @@ export function WelcomeScreen({ title, name, onCovered, onDone }: WelcomeScreenP
         transition={{ delay: 0.3, duration: 0.35, ease: 'easeOut' }}
       >
         {title}
-        {name && <>, <span className="welcome-name">{name}</span></>}
+        {name && (
+          <>
+            , <span className="welcome-name">{name}</span>
+          </>
+        )}
       </motion.h1>
       <ul className="welcome-steps">
         {STEPS.map((step, index) => (

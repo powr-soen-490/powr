@@ -119,7 +119,12 @@ export async function signup(request: SignupRequest): Promise<AuthUser> {
 
 // Makes one of the user's restaurants the session's current one; returns the user with it.
 export async function setCurrentRestaurant(restaurantId: string): Promise<AuthUser> {
-  const response = await send('PUT', '/api/auth/current-restaurant', { restaurant_id: restaurantId }, authError)
+  const response = await send(
+    'PUT',
+    '/api/auth/current-restaurant',
+    { restaurant_id: restaurantId },
+    authError,
+  )
   if (response.ok) {
     return (await response.json()) as AuthUser
   }

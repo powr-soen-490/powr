@@ -18,7 +18,14 @@ const ORDERS = [
 
 // prefersReducedMotion() reads this; without it (jsdom) motion counts as reduced.
 function motion(reduce: boolean) {
-  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: reduce, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({
+      matches: reduce,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }),
+  )
 }
 
 function renderCard(onApproved = vi.fn(), onClose = vi.fn()) {
@@ -41,7 +48,10 @@ describe('ApproveOrdersCard', () => {
     await waitFor(() => expect(onApproved).toHaveBeenCalledWith('costco'), { timeout: 2000 })
     expect(onApproved).not.toHaveBeenCalledWith('iga')
     await waitFor(() => expect(onApproved).toHaveBeenCalledWith('iga'), { timeout: 2000 })
-    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 2000 })
+    await waitFor(
+      () => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(),
+      { timeout: 2000 },
+    )
     await waitFor(() => expect(screen.getByText('$746')).toBeTruthy(), { timeout: 2000 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
@@ -62,7 +72,10 @@ describe('ApproveOrdersCard', () => {
     motion(true)
     const { onApproved } = renderCard()
 
-    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 2000 })
+    await waitFor(
+      () => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(),
+      { timeout: 2000 },
+    )
     expect(onApproved).toHaveBeenCalledTimes(2)
     expect(screen.getByText('$746')).toBeTruthy()
   })

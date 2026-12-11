@@ -3,14 +3,22 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
-  connectToast, disconnectToast, getToastConnection, getToastCredentials, PosError,
-  type PosCredentials, type ToastConnection,
+  connectToast,
+  disconnectToast,
+  getToastConnection,
+  getToastCredentials,
+  PosError,
+  type PosCredentials,
+  type ToastConnection,
 } from '../../api/pos'
 
 // The saved Toast login is shared by the whole app, so it may belong to another restaurant.
 // Only show its client ID when this restaurant is connected with it.
-function ownClientId(credentials: PosCredentials | null, restaurant: ToastConnection | null): string {
-  return restaurant ? credentials?.client_id ?? '' : ''
+function ownClientId(
+  credentials: PosCredentials | null,
+  restaurant: ToastConnection | null,
+): string {
+  return restaurant ? (credentials?.client_id ?? '') : ''
 }
 
 function asPosError(error: unknown): PosError {
@@ -42,21 +50,29 @@ export function useToastConnection(owner: boolean) {
   useEffect(() => {
     if (!owner) return
     let active = true
-    Promise.all([getToastCredentials(), getToastConnection()]).then(([credentials, restaurant]) => {
-      if (active) show(credentials, restaurant)
-    }).catch((failure: unknown) => {
-      if (active) setError(asPosError(failure))
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-    return () => { active = false }
+    Promise.all([getToastCredentials(), getToastConnection()])
+      .then(([credentials, restaurant]) => {
+        if (active) show(credentials, restaurant)
+      })
+      .catch((failure: unknown) => {
+        if (active) setError(asPosError(failure))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [owner])
 
   async function reload() {
     setLoading(true)
     setError(null)
     try {
-      const [credentials, restaurant] = await Promise.all([getToastCredentials(), getToastConnection()])
+      const [credentials, restaurant] = await Promise.all([
+        getToastCredentials(),
+        getToastConnection(),
+      ])
       show(credentials, restaurant)
     } catch (failure) {
       setError(asPosError(failure))
@@ -88,8 +104,10 @@ export function useToastConnection(owner: boolean) {
     await run(async () => {
       // Toast checks the credentials and POWR finds the restaurant GUID from them.
       const restaurant = await connectToast(clientId.trim(), secret)
-      setNotice(`Connected to ${restaurant.location_name ?? 'your Toast restaurant'}. `
-        + 'The saved secret cannot be viewed again.')
+      setNotice(
+        `Connected to ${restaurant.location_name ?? 'your Toast restaurant'}. ` +
+          'The saved secret cannot be viewed again.',
+      )
       // The connect API does not return the credential metadata, so read it separately.
       setLoaded(false)
       await reload()
@@ -105,7 +123,9 @@ export function useToastConnection(owner: boolean) {
       setSaved(null)
       setConnection(null)
       setClientId('')
-      setNotice('Toast disconnected. Saved credentials and the connected restaurant have been removed.')
+      setNotice(
+        'Toast disconnected. Saved credentials and the connected restaurant have been removed.',
+      )
     })
   }
 
@@ -115,7 +135,21 @@ export function useToastConnection(owner: boolean) {
   const needsReconnect = connected && saved.needs_reconnect
 
   return {
-    connection, connected, needsReconnect, clientId, setClientId, clientSecret, setClientSecret,
-    loading, loaded, busy, error, notice, reload, connect, disconnect, justConnected,
+    connection,
+    connected,
+    needsReconnect,
+    clientId,
+    setClientId,
+    clientSecret,
+    setClientSecret,
+    loading,
+    loaded,
+    busy,
+    error,
+    notice,
+    reload,
+    connect,
+    disconnect,
+    justConnected,
   }
 }

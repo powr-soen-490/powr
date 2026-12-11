@@ -98,13 +98,15 @@ mypy
 pytest
 ```
 
-From `frontend/`: `npm ci`, `npm run lint`, `npx tsc -b`, `npm test`. From `e2e/`: `npm test`.
-From the root: `python .github/scripts/check_headers.py`.
+From `frontend/`: `npm ci`, `npm run lint`, `npm run format:check` (`npm run format` fixes it),
+`npx tsc -b`, `npm test`. From `e2e/`: `npm ci`, `npm run lint`, `npm run format:check`,
+`npm test`. From the root: `python .github/scripts/check_headers.py`.
 
 ## Conventions
 
-- Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
-  function. Keep files under 500 lines.
+- Code-quality limits: cyclomatic complexity <= 15 everywhere; <= 50 statements per function in
+  the backend (Ruff) and <= 150 lines per function outside tests in the frontend (ESLint, which
+  counts JSX markup lines). Keep files under 500 lines. Prettier formats the frontend.
 - Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.
 - Commits: Conventional Commits (`feat(backend): ...`, `fix: ...`); releases depend on it.
 - Default branch is `master`; all changes go through a reviewed pull request.

@@ -7,7 +7,14 @@ import { CountUp } from '../../components/CountUp'
 
 // One "How POWR is doing" number: icon and label, the value, then one bottom line, so all
 // cards read the same way. The "i" explains what the number means.
-export function KpiCard({ icon: CardIcon, label, value, unit, explain, children }: {
+export function KpiCard({
+  icon: CardIcon,
+  label,
+  value,
+  unit,
+  explain,
+  children,
+}: {
   icon: PhosphorIcon
   label: string
   value: string
@@ -20,7 +27,12 @@ export function KpiCard({ icon: CardIcon, label, value, unit, explain, children 
       <div className="home-kpi-head">
         <CardIcon size={18} weight="duotone" aria-hidden="true" />
         <span>{label}</span>
-        <button type="button" className="home-kpi-info" aria-label={`About ${label.toLowerCase()}: ${explain}`} title={explain}>
+        <button
+          type="button"
+          className="home-kpi-info"
+          aria-label={`About ${label.toLowerCase()}: ${explain}`}
+          title={explain}
+        >
           <Info size={16} aria-hidden="true" />
         </button>
       </div>

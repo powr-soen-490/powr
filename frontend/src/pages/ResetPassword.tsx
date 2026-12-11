@@ -37,7 +37,7 @@ export function ResetPassword({ onReset }: { onReset: () => void }) {
     setPasswordError(passwordIssue)
     setConfirmationError(confirmationIssue)
     if (passwordIssue || confirmationIssue) {
-      (passwordIssue ? passwordRef : confirmationRef).current?.focus()
+      ;(passwordIssue ? passwordRef : confirmationRef).current?.focus()
       return
     }
 
@@ -50,7 +50,9 @@ export function ResetPassword({ onReset }: { onReset: () => void }) {
       if (error instanceof InvalidResetLinkError) {
         setInvalidLink(true)
       } else {
-        setFormError(error instanceof AuthError ? error.message : 'Something went wrong. Try again.')
+        setFormError(
+          error instanceof AuthError ? error.message : 'Something went wrong. Try again.',
+        )
       }
     } finally {
       setSubmitting(false)
@@ -62,12 +64,18 @@ export function ResetPassword({ onReset }: { onReset: () => void }) {
       title="Reset your password"
       subtitle={invalidLink ? undefined : 'Choose a new password for your POWR account.'}
       error={formError ? { title: 'Could not reset password', message: formError } : null}
-      footer={<Link className="auth-link" to="/login">Back to login</Link>}
+      footer={
+        <Link className="auth-link" to="/login">
+          Back to login
+        </Link>
+      }
     >
       {invalidLink ? (
         <>
           <p role="status">{INVALID_LINK}</p>
-          <Link className="auth-link" to="/forgot-password">Request a new link</Link>
+          <Link className="auth-link" to="/forgot-password">
+            Request a new link
+          </Link>
         </>
       ) : (
         <form className="auth-form" onSubmit={submit} noValidate>

@@ -1,0 +1,263 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Vendor marketplace, sales import, uploads and food icons. */
+
+/* Vendor marketplace (#186) */
+.vendor-tabs {
+  margin-bottom: var(--space-16);
+}
+.w-260 {
+  width: 260px;
+}
+.marketplace-browse {
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.marketplace-browse .label {
+  margin: 0;
+}
+.marketplace-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.marketplace-empty h2,
+.marketplace-empty p {
+  margin: 0;
+}
+.comparison-table tr.reference td {
+  background: var(--color-divider);
+  color: var(--color-text-secondary);
+}
+.comparison-table .source {
+  white-space: normal;
+  max-width: 240px;
+}
+.comparison-table .unit-price {
+  justify-content: flex-end;
+}
+.add-intro {
+  margin: 0;
+}
+.add-count {
+  margin-right: auto;
+}
+.add-products {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.add-products li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.add-products li.already {
+  color: var(--color-text-muted);
+}
+.add-ingredient {
+  width: 260px;
+}
+.day-picker {
+  gap: var(--space-4) var(--space-12);
+}
+.price-change-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+/* Vendor cards are narrow, so this longer badge wraps instead of running past the card */
+.price-change-note .badge {
+  white-space: normal;
+}
+.price-changes li {
+  align-items: flex-start;
+}
+.vendor-edit {
+  align-self: flex-end;
+  margin-top: auto;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 40px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+/* Sales import */
+.sync-status.running {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+.import-range {
+  display: grid;
+  grid-template-columns: 200px 200px auto;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: start;
+  gap: var(--space-8) var(--space-12);
+}
+.import-range .field {
+  display: contents;
+}
+.import-range .field-label {
+  grid-row: 1;
+}
+.import-range .input {
+  grid-row: 2;
+}
+.import-range .field-error {
+  grid-row: 3;
+}
+.import-range > .btn {
+  grid-row: 2;
+}
+.import-card {
+  container-type: inline-size;
+}
+@container (max-width: 560px) {
+  .import-range {
+    grid-template-columns: 1fr;
+    grid-auto-flow: row;
+  }
+  .import-range .field-label,
+  .import-range .input,
+  .import-range .field-error,
+  .import-range > .btn {
+    grid-row: auto;
+  }
+  .import-range .field + .field .field-label,
+  .import-range > .btn {
+    margin-top: var(--space-8);
+  }
+}
+
+/* Uploaded pictures: an ingredient tile showing a photo, and the drag-and-drop upload area */
+.food-photo {
+  overflow: hidden;
+}
+.food-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Food and dish icons (components/FoodIcon.tsx) take the colour of their tile's kind. */
+.meat > svg {
+  color: var(--color-error);
+}
+.dairy > svg {
+  color: var(--color-warning);
+}
+.produce > svg {
+  color: var(--color-success);
+}
+.pantry > svg,
+.mm-dish-picture > svg,
+.home-list-icon > svg {
+  color: var(--color-primary);
+}
+.picture-drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+.picture-dropzone {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-20);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-12);
+  background: var(--color-bg);
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.picture-dropzone > svg {
+  flex: none;
+  color: var(--color-primary);
+}
+.picture-dropzone > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.picture-dropzone:hover,
+.picture-dropzone.dragging {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle);
+}
+.picture-dropzone:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.picture-remove.btn-icon.btn-ghost:hover:not(:disabled) {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+.picture-preview {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  background: var(--color-neutral-bg);
+}
+.picture-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.picture-preview.meat {
+  background: var(--color-error-bg);
+}
+.picture-preview.dairy {
+  background: var(--color-accent-bg);
+}
+.picture-preview.produce {
+  background: var(--color-success-bg);
+}
+.item-picture {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+.item-picture .picture-drop {
+  flex: 1;
+}
+.item-picture-error {
+  margin: 0;
+}
