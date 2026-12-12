@@ -38,9 +38,7 @@ export const NAV: NavigationItem[] = [
   { id: 'accessRequests', label: 'Access requests', flag: PAGE_FLAGS.accessRequests },
 ]
 
-export function getVisibleNavigation(
-  isEnabled: (flag: PageFlag) => boolean,
-): NavigationItem[] {
+export function getVisibleNavigation(isEnabled: (flag: PageFlag) => boolean): NavigationItem[] {
   return NAV.filter(({ flag }) => flag === null || isEnabled(flag))
 }
 

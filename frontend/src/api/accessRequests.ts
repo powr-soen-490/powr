@@ -27,12 +27,7 @@ export interface AccessDecision {
 }
 
 export type RestaurantOnboardingStep =
-  | 'toast'
-  | 'address'
-  | 'menu'
-  | 'vendors'
-  | 'name'
-  | 'complete'
+  'toast' | 'address' | 'menu' | 'vendors' | 'name' | 'complete'
 
 export interface RestaurantOnboardingProgress {
   restaurant_id: string
@@ -54,12 +49,7 @@ export class AccessRequestsApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await send(
-    method,
-    path,
-    body,
-    (message) => new AccessRequestsApiError(message),
-  )
+  const response = await send(method, path, body, (message) => new AccessRequestsApiError(message))
   if (!response.ok) {
     const detail = await readDetail(response)
     throw new AccessRequestsApiError(

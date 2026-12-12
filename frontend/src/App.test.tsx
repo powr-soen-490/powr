@@ -129,21 +129,26 @@ describe('feature-flagged dashboard', () => {
 
   it('lets a platform admin without a restaurant open the Access requests page', async () => {
     flagHooks.useFlags.mockReturnValue(makeFlags())
-    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-      if (String(input).endsWith('/api/auth/me')) {
-        return Promise.resolve(Response.json({
-          user_id: 'admin-1',
-          restaurant_id: null,
-          email: 'team@powr.example.com',
-          role: null,
-          is_platform_admin: true,
-        }))
-      }
-      if (String(input).endsWith('/api/admin/access-requests')) {
-        return Promise.resolve(Response.json([]))
-      }
-      return Promise.resolve(new Response(null, { status: 401 }))
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return Promise.resolve(
+            Response.json({
+              user_id: 'admin-1',
+              restaurant_id: null,
+              email: 'team@powr.example.com',
+              role: null,
+              is_platform_admin: true,
+            }),
+          )
+        }
+        if (String(input).endsWith('/api/admin/access-requests')) {
+          return Promise.resolve(Response.json([]))
+        }
+        return Promise.resolve(new Response(null, { status: 401 }))
+      }),
+    )
 
     renderDashboard()
 

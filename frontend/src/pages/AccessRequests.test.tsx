@@ -40,10 +40,15 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([accessRequest()]))
       }
       if (String(input).endsWith('/api/admin/access-requests/owner-invites')) {
-        return Promise.resolve(Response.json({
-          request: accessRequest('approved', 'owner'),
-          email_sent: true,
-        }, { status: 201 }))
+        return Promise.resolve(
+          Response.json(
+            {
+              request: accessRequest('approved', 'owner'),
+              email_sent: true,
+            },
+            { status: 201 },
+          ),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -77,10 +82,12 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([accessRequest()]))
       }
       if (String(input).endsWith('/request-1/approve')) {
-        return Promise.resolve(Response.json({
-          request: accessRequest('approved'),
-          email_sent: false,
-        }))
+        return Promise.resolve(
+          Response.json({
+            request: accessRequest('approved'),
+            email_sent: false,
+          }),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -104,10 +111,12 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([accessRequest('approved')]))
       }
       if (String(input).endsWith('/request-1/resend')) {
-        return Promise.resolve(Response.json({
-          request: accessRequest('approved'),
-          email_sent: true,
-        }))
+        return Promise.resolve(
+          Response.json({
+            request: accessRequest('approved'),
+            email_sent: true,
+          }),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -132,10 +141,12 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([accessRequest()]))
       }
       if (String(input).endsWith('/request-1/decline')) {
-        return Promise.resolve(Response.json({
-          request: accessRequest('declined'),
-          email_sent: true,
-        }))
+        return Promise.resolve(
+          Response.json({
+            request: accessRequest('declined'),
+            email_sent: true,
+          }),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -154,14 +165,18 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([]))
       }
       if (String(input).endsWith('/api/admin/onboarding-progress')) {
-        return Promise.resolve(Response.json([{
-          restaurant_id: 'restaurant-1',
-          restaurant_name: 'Mykonos Grill',
-          created_at: '2026-12-01T10:00:00Z',
-          current_step: 'address',
-          step_started_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-          duration_is_estimated: false,
-        }]))
+        return Promise.resolve(
+          Response.json([
+            {
+              restaurant_id: 'restaurant-1',
+              restaurant_name: 'Mykonos Grill',
+              created_at: '2026-12-01T10:00:00Z',
+              current_step: 'address',
+              step_started_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+              duration_is_estimated: false,
+            },
+          ]),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -178,14 +193,18 @@ describe('Access requests page', () => {
         return Promise.resolve(Response.json([]))
       }
       if (String(input).endsWith('/api/admin/onboarding-progress')) {
-        return Promise.resolve(Response.json([{
-          restaurant_id: 'restaurant-1',
-          restaurant_name: 'Mykonos Grill',
-          created_at: '2026-12-01T10:00:00Z',
-          current_step: 'toast',
-          step_started_at: '2026-12-11T12:00:00Z',
-          duration_is_estimated: true,
-        }]))
+        return Promise.resolve(
+          Response.json([
+            {
+              restaurant_id: 'restaurant-1',
+              restaurant_name: 'Mykonos Grill',
+              created_at: '2026-12-01T10:00:00Z',
+              current_step: 'toast',
+              step_started_at: '2026-12-11T12:00:00Z',
+              duration_is_estimated: true,
+            },
+          ]),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })

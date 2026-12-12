@@ -161,9 +161,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     orders: <RecommendedOrders />,
     forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
-    inventory: (
-      <Inventory onOpenRestaurantDetails={openAddress} />
-    ),
+    inventory: <Inventory onOpenRestaurantDetails={openAddress} />,
     team: <Team user={user} />,
     settings: <Settings initialView={settingsView} user={user} />,
     accessRequests: <AccessRequests />,
@@ -220,13 +218,7 @@ function RedirectToApp() {
   return <Navigate to={{ pathname: toAppPath(pathname), search, hash }} state={state} replace />
 }
 
-function AppRoute({
-  user,
-  onLoggedOut,
-}: {
-  user: AuthUser | null
-  onLoggedOut: () => void
-}) {
+function AppRoute({ user, onLoggedOut }: { user: AuthUser | null; onLoggedOut: () => void }) {
   if (!user) return <Navigate to="/login" replace />
   if (user.restaurant_id === null && user.is_platform_admin !== true) {
     return <Navigate to={SETUP_PATH} replace />
@@ -275,11 +267,7 @@ function LoginRoute({
   landing: string
   onLoggedIn: (user: AuthUser) => void
 }) {
-  return user ? (
-    <Navigate to={landing} replace />
-  ) : (
-    <Login onLoggedIn={onLoggedIn} />
-  )
+  return user ? <Navigate to={landing} replace /> : <Login onLoggedIn={onLoggedIn} />
 }
 
 function SignupRoute({
@@ -291,11 +279,7 @@ function SignupRoute({
   landing: string
   onSignedUp: (user: AuthUser) => void
 }) {
-  return user ? (
-    <Navigate to={landing} replace />
-  ) : (
-    <Signup onSignedUp={onSignedUp} />
-  )
+  return user ? <Navigate to={landing} replace /> : <Signup onSignedUp={onSignedUp} />
 }
 
 // After logging in or signing up, the welcome screen covers the form before the dashboard
@@ -350,24 +334,14 @@ function App() {
       <Routes>
         <Route
           path="/login"
-          element={
-            <LoginRoute
-              user={user}
-              landing={landing}
-              onLoggedIn={signIn('Welcome back')}
-            />
-          }
+          element={<LoginRoute user={user} landing={landing} onLoggedIn={signIn('Welcome back')} />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword onReset={() => setUser(null)} />} />
         <Route
           path="/signup"
           element={
-            <SignupRoute
-              user={user}
-              landing={landing}
-              onSignedUp={signIn('Welcome to POWR')}
-            />
+            <SignupRoute user={user} landing={landing} onSignedUp={signIn('Welcome to POWR')} />
           }
         />
         <Route
@@ -377,17 +351,10 @@ function App() {
         <Route
           path={SETUP_PATH}
           element={
-            <SetupRoute
-              user={user}
-              onUserChange={setUser}
-              onLoggedOut={() => setUser(null)}
-            />
+            <SetupRoute user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
           }
         />
-        <Route
-          path={POS_SETTINGS_PATH}
-          element={<PosSettingsRoute user={user} />}
-        />
+        <Route path={POS_SETTINGS_PATH} element={<PosSettingsRoute user={user} />} />
         {/* / stays here until the landing page takes it over. */}
         <Route path="/" element={<RedirectToApp />} />
         <Route path="/settings/pos" element={<RedirectToApp />} />

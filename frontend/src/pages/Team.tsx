@@ -54,7 +54,9 @@ export function Team({ user }: { user: AuthUser }) {
       }
     }
     void load()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -69,10 +71,7 @@ export function Team({ user }: { user: AuthUser }) {
     setSubmitting(true)
     try {
       const request = await requestKitchenManager(email.trim())
-      setRequests((current) => [
-        request,
-        ...current.filter((item) => item.id !== request.id),
-      ])
+      setRequests((current) => [request, ...current.filter((item) => item.id !== request.id)])
       setEmail('')
       setNotice('Request sent. The powr team will review it before an invite link is sent.')
     } catch (cause) {
@@ -109,8 +108,16 @@ export function Team({ user }: { user: AuthUser }) {
             </button>
           </div>
         </form>
-        {notice && <p className="team-notice" role="status">{notice}</p>}
-        {error && <p className="team-error" role="alert">{error}</p>}
+        {notice && (
+          <p className="team-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className="team-error" role="alert">
+            {error}
+          </p>
+        )}
       </section>
 
       <section className="card team-card" aria-labelledby="team-requests-heading">

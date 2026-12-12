@@ -121,15 +121,33 @@ function AccessRequestRow({
           <span className={`access-status status-${request.status}`}>{requestStatus(request)}</span>
         </div>
         <dl className="access-request-details">
-          <div><dt>Request type</dt><dd>{request.role === 'owner' ? 'Restaurant owner' : 'Kitchen manager'}</dd></div>
-          <div><dt>Restaurant</dt><dd>{request.restaurant_name ?? 'Not created yet'}</dd></div>
-          <div><dt>Requested by</dt><dd>{request.requested_by_email ?? 'Self-request'}</dd></div>
-          <div><dt>Submitted</dt><dd>{formatDate(request.created_at)}</dd></div>
+          <div>
+            <dt>Request type</dt>
+            <dd>{request.role === 'owner' ? 'Restaurant owner' : 'Kitchen manager'}</dd>
+          </div>
+          <div>
+            <dt>Restaurant</dt>
+            <dd>{request.restaurant_name ?? 'Not created yet'}</dd>
+          </div>
+          <div>
+            <dt>Requested by</dt>
+            <dd>{request.requested_by_email ?? 'Self-request'}</dd>
+          </div>
+          <div>
+            <dt>Submitted</dt>
+            <dd>{formatDate(request.created_at)}</dd>
+          </div>
           {request.decided_by_email && (
-            <div><dt>Decided by</dt><dd>{request.decided_by_email}</dd></div>
+            <div>
+              <dt>Decided by</dt>
+              <dd>{request.decided_by_email}</dd>
+            </div>
           )}
           {request.invite_expires_at && (
-            <div><dt>Invite expires</dt><dd>{formatDate(request.invite_expires_at)}</dd></div>
+            <div>
+              <dt>Invite expires</dt>
+              <dd>{formatDate(request.invite_expires_at)}</dd>
+            </div>
           )}
         </dl>
       </div>
@@ -140,13 +158,13 @@ function AccessRequestRow({
               type="button"
               className="btn btn-primary"
               disabled={busyRequestId !== null}
-              onClick={() => onDecide(
-                request.id,
-                approveAccessRequest,
-                ({ request: decided, email_sent }) => email_sent
-                  ? `Approved ${decided.email}; the invitation email was sent.`
-                  : `Approved ${decided.email}, but the invitation email could not be sent.`,
-              )}
+              onClick={() =>
+                onDecide(request.id, approveAccessRequest, ({ request: decided, email_sent }) =>
+                  email_sent
+                    ? `Approved ${decided.email}; the invitation email was sent.`
+                    : `Approved ${decided.email}, but the invitation email could not be sent.`,
+                )
+              }
             >
               {busy ? 'Approving…' : 'Approve'}
             </button>
@@ -154,13 +172,13 @@ function AccessRequestRow({
               type="button"
               className="btn btn-danger"
               disabled={busyRequestId !== null}
-              onClick={() => onDecide(
-                request.id,
-                declineAccessRequest,
-                ({ request: decided, email_sent }) => email_sent
-                  ? `Declined ${decided.email}; the decision email was sent.`
-                  : `Declined ${decided.email}, but the decision email could not be sent.`,
-              )}
+              onClick={() =>
+                onDecide(request.id, declineAccessRequest, ({ request: decided, email_sent }) =>
+                  email_sent
+                    ? `Declined ${decided.email}; the decision email was sent.`
+                    : `Declined ${decided.email}, but the decision email could not be sent.`,
+                )
+              }
             >
               {busy ? 'Declining…' : 'Decline'}
             </button>
@@ -171,13 +189,13 @@ function AccessRequestRow({
             type="button"
             className="btn"
             disabled={busyRequestId !== null}
-            onClick={() => onDecide(
-              request.id,
-              resendAccessInvite,
-              ({ request: resent, email_sent }) => email_sent
-                ? `A new invitation link was sent to ${resent.email}.`
-                : `A new link was created, but the invitation email to ${resent.email} could not be sent.`,
-            )}
+            onClick={() =>
+              onDecide(request.id, resendAccessInvite, ({ request: resent, email_sent }) =>
+                email_sent
+                  ? `A new invitation link was sent to ${resent.email}.`
+                  : `A new link was created, but the invitation email to ${resent.email} could not be sent.`,
+              )
+            }
           >
             {busy ? 'Resending…' : 'Resend invite'}
           </button>
@@ -213,9 +231,14 @@ function RequestsSection({
       <div className="access-requests-heading">
         <div>
           <h2 id="requests-heading">Requests</h2>
-          <p>Pending requests appear first. Owner invitations and kitchen-manager requests are listed here.</p>
+          <p>
+            Pending requests appear first. Owner invitations and kitchen-manager requests are listed
+            here.
+          </p>
         </div>
-        <button type="button" className="btn access-refresh" onClick={onRefresh}>Refresh</button>
+        <button type="button" className="btn access-refresh" onClick={onRefresh}>
+          Refresh
+        </button>
       </div>
       <div className="access-filters" aria-label="Filter requests">
         {FILTERS.map(({ label, value }) => (
@@ -231,13 +254,22 @@ function RequestsSection({
         ))}
       </div>
       {notice && (
-        <p className={notice.error ? 'access-error' : 'access-notice'} role={notice.error ? 'alert' : 'status'}>
+        <p
+          className={notice.error ? 'access-error' : 'access-notice'}
+          role={notice.error ? 'alert' : 'status'}
+        >
           {notice.message}
         </p>
       )}
-      {error && <p className="access-error" role="alert">{error}</p>}
+      {error && (
+        <p className="access-error" role="alert">
+          {error}
+        </p>
+      )}
       {loading ? (
-        <p className="access-muted" role="status">Loading access requests…</p>
+        <p className="access-muted" role="status">
+          Loading access requests…
+        </p>
       ) : requests.length === 0 ? (
         <p className="access-muted">No {filter === 'all' ? '' : `${filter} `}requests.</p>
       ) : (
@@ -276,11 +308,19 @@ function OnboardingSection({
           <h2 id="onboarding-heading">Restaurant onboarding</h2>
           <p>Current setup step and time tracked at that step.</p>
         </div>
-        <button type="button" className="btn access-refresh" onClick={onRefresh}>Refresh progress</button>
+        <button type="button" className="btn access-refresh" onClick={onRefresh}>
+          Refresh progress
+        </button>
       </div>
-      {error && <p className="access-error" role="alert">{error}</p>}
+      {error && (
+        <p className="access-error" role="alert">
+          {error}
+        </p>
+      )}
       {loading ? (
-        <p className="access-muted" role="status">Loading restaurant progress…</p>
+        <p className="access-muted" role="status">
+          Loading restaurant progress…
+        </p>
       ) : onboarding.length === 0 ? (
         <p className="access-muted">No active restaurants yet.</p>
       ) : (
@@ -290,19 +330,22 @@ function OnboardingSection({
               <div className="access-request-main">
                 <div className="access-request-title">
                   <strong>{restaurant.restaurant_name}</strong>
-                  <span className={`access-status ${restaurant.current_step === 'complete' ? 'status-approved' : 'status-pending'}`}>
+                  <span
+                    className={`access-status ${restaurant.current_step === 'complete' ? 'status-approved' : 'status-pending'}`}
+                  >
                     {ONBOARDING_STEP_LABELS[restaurant.current_step]}
                   </span>
                 </div>
                 <div className="access-onboarding-time">
                   {restaurant.duration_is_estimated ? (
                     <span>
-                      Exact time at this step wasn’t tracked before {formatDate(restaurant.step_started_at)}.
-                      Tracking starts from that date.
+                      Exact time at this step wasn’t tracked before{' '}
+                      {formatDate(restaurant.step_started_at)}. Tracking starts from that date.
                     </span>
                   ) : (
                     <span>
-                      At this step for <strong>{elapsedSince(restaurant.step_started_at, now)}</strong>
+                      At this step for{' '}
+                      <strong>{elapsedSince(restaurant.step_started_at, now)}</strong>
                       {' · '}since {formatDate(restaurant.step_started_at)}
                     </span>
                   )}
@@ -419,7 +462,12 @@ export function AccessRequests() {
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null)
-  const { email, setEmail, submitting, submit: submitOwnerInvite } = useOwnerInvite({
+  const {
+    email,
+    setEmail,
+    submitting,
+    submit: submitOwnerInvite,
+  } = useOwnerInvite({
     onStart: () => {
       setError(null)
       setNotice(null)
@@ -465,11 +513,13 @@ export function AccessRequests() {
       }
     }
     void load()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   const visibleRequests = useMemo(
-    () => filter === 'all' ? requests : requests.filter((request) => request.status === filter),
+    () => (filter === 'all' ? requests : requests.filter((request) => request.status === filter)),
     [filter, requests],
   )
 
@@ -483,9 +533,9 @@ export function AccessRequests() {
     setBusyRequestId(id)
     try {
       const decision = await action(id)
-      setRequests((current) => current.map((request) =>
-        request.id === decision.request.id ? decision.request : request,
-      ))
+      setRequests((current) =>
+        current.map((request) => (request.id === decision.request.id ? decision.request : request)),
+      )
       setNotice({ message: successMessage(decision), error: !decision.email_sent })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update the access request.')
