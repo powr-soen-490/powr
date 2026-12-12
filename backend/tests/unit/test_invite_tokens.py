@@ -4,6 +4,7 @@
 errors."""
 
 from collections.abc import Callable
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -108,14 +109,15 @@ def test_database_failures_become_storage_errors_and_roll_back() -> None:
 
 
 def test_access_request_database_failure_becomes_storage_error_and_rolls_back() -> None:
-    db = BrokenSession()
+    db = Mock(spec=Session)
+    db.execute.side_effect = OperationalError("SELECT 1", {}, Exception("database is down"))
 
     with pytest.raises(access_request_service.AccessRequestStorageError):
         request_kitchen_manager(
             db, owner_id=uuid4(), restaurant_id=uuid4(), email="marco@example.com"
-        )  # type: ignore[arg-type]
+        )
 
-    assert db.rolled_back
+    db.rollback.assert_called_once()
 
 
 def test_api_returns_500_when_the_database_fails(app: FastAPI) -> None:

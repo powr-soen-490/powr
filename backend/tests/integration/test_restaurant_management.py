@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.core.auth import FORBIDDEN_ERROR, NO_RESTAURANT_ERROR
-from tests.conftest import TEST_PASSWORD, restaurant_payload, signup_payload
+from tests.conftest import TEST_PASSWORD, KitchenManagerFactory, restaurant_payload, signup_payload
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
@@ -49,20 +49,6 @@ def count_restaurants(engine: Engine) -> int:
     with engine.connect() as connection:
         count: int = connection.execute(text("SELECT count(*) FROM restaurants")).scalar_one()
     return count
-
-
-def add_kitchen_manager(
-    owner: TestClient, make_client: ClientFactory, email: str, restaurant_id: str
-) -> TestClient:
-    """Invites the email as kitchen manager; it signs up, joins and picks the restaurant."""
-    invite = owner.post("/api/invites", json={"email": email})
-    assert invite.status_code == 201, invite.text
-    manager = make_client()
-    sign_up(manager, email)
-    joined = manager.post("/api/invites/join", json={"token": invite.json()["token"]})
-    assert joined.status_code == 201, joined.text
-    assert pick(manager, restaurant_id).status_code == 200
-    return manager
 
 
 def test_a_user_without_a_restaurant_creates_one_and_owns_it(
@@ -133,15 +119,16 @@ def test_creating_and_listing_need_a_session(make_client: ClientFactory) -> None
 
 
 def test_the_list_holds_only_the_users_owned_restaurants(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     john, maria = make_client(), make_client()
     johns = sign_up_owner(john, JOHN)["restaurant_id"]
     sign_up_owner(maria, "maria@athens.example.com")
     # John also works at Maria's restaurant, as kitchen manager.
     marias = maria.get("/api/restaurant").json()["id"]
-    invite = maria.post("/api/invites", json={"email": JOHN}).json()["token"]
-    assert john.post("/api/invites/join", json={"token": invite}).status_code == 201
+    add_kitchen_manager(maria, JOHN, marias, existing_client=john)
 
     assert [r["id"] for r in john.get("/api/restaurants").json()] == [johns]
     assert owned_names(maria) == ["Restaurant of maria@athens.example.com"]
@@ -193,11 +180,13 @@ def test_a_bad_update_changes_nothing(make_client: ClientFactory, sign_up_owner:
 
 
 def test_kitchen_managers_cannot_update_or_archive(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     owner = make_client()
     restaurant_id = sign_up_owner(owner, JOHN)["restaurant_id"]
-    manager = add_kitchen_manager(owner, make_client, "kim@example.com", restaurant_id)
+    manager, _ = add_kitchen_manager(owner, "kim@example.com", restaurant_id)
 
     for response in (
         manager.patch("/api/restaurant", json={"name": "Kim's place"}),

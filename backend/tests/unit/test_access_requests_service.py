@@ -11,7 +11,8 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.modules.access_requests import service
+from app.modules.access_requests import repository, service
+from app.modules.invites import service as invites_service
 
 DOWN = OperationalError("SELECT 1", {}, Exception("connection lost"))
 
@@ -58,11 +59,11 @@ def test_kitchen_manager_request_is_pending_and_normalizes_the_email(
         "invite_accepted_at": None,
     }
     db = Mock(spec=Session)
-    monkeypatch.setattr(service.invites_service, "is_member", lambda *_args: False)
-    monkeypatch.setattr(service.repository, "find_pending_manager_request", lambda *_a, **_k: None)
+    monkeypatch.setattr(invites_service, "is_member", lambda *_args: False)
+    monkeypatch.setattr(repository, "find_pending_manager_request", lambda *_a, **_k: None)
     insert = Mock(return_value=request_id)
-    monkeypatch.setattr(service.repository, "insert_request", insert)
-    monkeypatch.setattr(service.repository, "get_request", lambda *_args: row)
+    monkeypatch.setattr(repository, "insert_request", insert)
+    monkeypatch.setattr(repository, "get_request", lambda *_args: row)
 
     request = service.request_kitchen_manager(
         db, owner_id=owner_id, restaurant_id=restaurant_id, email=" Manager@Example.com "
@@ -104,13 +105,11 @@ def test_duplicate_pending_request_is_returned_without_creating_another(
         "invite_accepted_at": None,
     }
     db = Mock(spec=Session)
-    monkeypatch.setattr(service.invites_service, "is_member", lambda *_args: False)
-    monkeypatch.setattr(
-        service.repository, "find_pending_manager_request", lambda *_a, **_k: request_id
-    )
+    monkeypatch.setattr(invites_service, "is_member", lambda *_args: False)
+    monkeypatch.setattr(repository, "find_pending_manager_request", lambda *_a, **_k: request_id)
     insert = Mock()
-    monkeypatch.setattr(service.repository, "insert_request", insert)
-    monkeypatch.setattr(service.repository, "get_request", lambda *_args: row)
+    monkeypatch.setattr(repository, "insert_request", insert)
+    monkeypatch.setattr(repository, "get_request", lambda *_args: row)
 
     result = service.request_kitchen_manager(
         db, owner_id=uuid4(), restaurant_id=restaurant_id, email="manager@example.com"
@@ -125,9 +124,9 @@ def test_kitchen_manager_request_rejects_an_existing_member(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     db = Mock(spec=Session)
-    monkeypatch.setattr(service.invites_service, "is_member", lambda *_args: True)
+    monkeypatch.setattr(invites_service, "is_member", lambda *_args: True)
     insert = Mock()
-    monkeypatch.setattr(service.repository, "insert_request", insert)
+    monkeypatch.setattr(repository, "insert_request", insert)
 
     with pytest.raises(service.AlreadyMemberError):
         service.request_kitchen_manager(

@@ -13,11 +13,12 @@ export function useCountTo(target: number, durationMs: number): number {
   const from = useRef(0)
   useEffect(() => {
     if (reduce) return
-    const start = performance.now()
+    let start: number | null = null
     const begin = from.current
     let frame = 0
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs)
+      start ??= now
+      const progress = Math.max(0, Math.min(1, (now - start) / durationMs))
       const value = progress === 1 ? target : begin + (target - begin) * (1 - (1 - progress) ** 3)
       from.current = value
       setShown(value)
