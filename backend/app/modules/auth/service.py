@@ -65,6 +65,7 @@ class Account:
     role: str | None = None
     restaurant_name: str | None = None
     first_name: str | None = None
+    is_platform_admin: bool = False
     session_version: int = 0
 
 
@@ -193,6 +194,7 @@ def authenticate(db: Session, *, email: str, password: str) -> Account:
         email=row.email,
         role=row.role,
         first_name=row.first_name,
+        is_platform_admin=row.is_platform_admin,
         session_version=row.session_version,
     )
 

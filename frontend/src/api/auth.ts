@@ -11,6 +11,7 @@ export interface AuthUser {
   restaurant_name?: string | null
   email: string
   role: string | null
+  is_platform_admin?: boolean
   first_name?: string | null
   last_name?: string | null
 }

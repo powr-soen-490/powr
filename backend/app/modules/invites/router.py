@@ -1,14 +1,14 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Invite endpoints: owners create and revoke invite links; the invited person accepts one.
+"""Invite endpoints: owners request kitchen-manager access; the powr team issues invite links.
 
 A new person accepts with /accept (creates their account); someone who already has an account
 logs in and uses /join (adds the restaurant to their account).
 """
 
 import logging
+from dataclasses import asdict
 from typing import Annotated
-from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -17,12 +17,13 @@ from sqlalchemy.orm import Session
 from app.core.auth import OwnerDep, SignedInUserDep, get_client_ip
 from app.core.database import get_db
 from app.core.security import is_invite_accept_rate_limited, record_failed_invite_accept
+from app.modules.access_requests import service as access_request_service
 from app.modules.invites import service
+from app.schemas.access_requests import AccessRequestResponse
 from app.schemas.invites import (
     AcceptInviteRequest,
     AcceptInviteResponse,
     CreateInviteRequest,
-    CreateInviteResponse,
     JoinInviteRequest,
     JoinInviteResponse,
     RevokeInviteResponse,
@@ -32,9 +33,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/invites", tags=["invites"])
 DbSession = Annotated[Session, Depends(get_db)]
-
-# Frontend route the owner shares; the accept-invite page itself is #115.
-ACCEPT_PATH = "/accept-invite?token="
 
 ACCOUNT_EXISTS_ERROR = "This email already has a powr account. Log in to accept the invite."
 ALREADY_MEMBER_ERROR = "This person is already a member of this restaurant."
@@ -53,28 +51,45 @@ def _storage_error(exc: service.InviteStorageError) -> HTTPException:
     return HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=STORAGE_ERROR)
 
 
-@router.post("", response_model=CreateInviteResponse, status_code=status.HTTP_201_CREATED)
+def _access_request_error(exc: access_request_service.AccessRequestError) -> HTTPException:
+    if isinstance(exc, access_request_service.AlreadyMemberError):
+        return HTTPException(status.HTTP_409_CONFLICT, detail=ALREADY_MEMBER_ERROR)
+    logger.error("Could not save kitchen-manager access request", exc_info=exc)
+    return HTTPException(
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail="Could not process the access request. Try again.",
+    )
+
+
+@router.get("/requests", response_model=list[AccessRequestResponse])
+def list_team_requests(user: OwnerDep, db: DbSession) -> list[AccessRequestResponse]:
+    try:
+        requests = access_request_service.list_restaurant_requests(db, user.restaurant_id)
+    except access_request_service.AccessRequestError as exc:
+        raise _access_request_error(exc) from exc
+    return [AccessRequestResponse(**asdict(request)) for request in requests]
+
+
+@router.post("", response_model=AccessRequestResponse, status_code=status.HTTP_201_CREATED)
 def create_invite(
     payload: CreateInviteRequest, user: OwnerDep, db: DbSession
-) -> CreateInviteResponse:
+) -> AccessRequestResponse:
     try:
-        invite = service.create_invite(db, restaurant_id=user.restaurant_id, email=payload.email)
-    except service.AlreadyMemberError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail=ALREADY_MEMBER_ERROR) from exc
-    except service.InviteStorageError as exc:
-        raise _storage_error(exc) from exc
+        request = access_request_service.request_kitchen_manager(
+            db,
+            owner_id=user.user_id,
+            restaurant_id=user.restaurant_id,
+            email=payload.email,
+        )
+    except access_request_service.AccessRequestError as exc:
+        raise _access_request_error(exc) from exc
 
     logger.info(
-        "Invite created (invite_id=%s, restaurant_id=%s)", invite.invite_id, user.restaurant_id
+        "Kitchen-manager access requested (request_id=%s, restaurant_id=%s)",
+        request.id,
+        user.restaurant_id,
     )
-    return CreateInviteResponse(
-        invite_id=invite.invite_id,
-        email=invite.email,
-        role=invite.role,
-        expires_at=invite.expires_at,
-        token=invite.token,
-        accept_path=ACCEPT_PATH + quote(invite.token),
-    )
+    return AccessRequestResponse(**asdict(request))
 
 
 @router.delete("/{invite_id}", response_model=RevokeInviteResponse)

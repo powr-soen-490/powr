@@ -127,9 +127,12 @@ function SessionRow({ email, onLogOut }: { email: string; onLogOut: () => void }
 export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const visibleItems = items.filter(
+    ({ id }) => id !== 'accessRequests' || user?.is_platform_admin === true,
+  )
   const avatar = useRestaurantAvatar(user)
-  const tabs = items.filter((item) => item.id !== 'settings')
-  const settings = items.find((item) => item.id === 'settings')
+  const tabs = visibleItems.filter((item) => item.id !== 'settings')
+  const settings = visibleItems.find((item) => item.id === 'settings')
 
   return (
     <>
@@ -164,7 +167,7 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
             <CaretRight size={16} aria-hidden="true" />
           </button>
         )}
-        {user && <PosStatus />}
+        {user?.restaurant_id && <PosStatus />}
         {user && onLoggedOut && (
           <SessionRow
             email={user.email}

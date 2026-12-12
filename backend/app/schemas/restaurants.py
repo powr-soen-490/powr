@@ -73,6 +73,15 @@ class RestaurantResponse(BaseModel):
     pos_connected: bool = False
 
 
+class OnboardingProgressResponse(BaseModel):
+    restaurant_id: UUID
+    restaurant_name: str
+    created_at: datetime
+    current_step: Literal["toast", "address", "menu", "vendors", "name", "complete"]
+    step_started_at: datetime
+    duration_is_estimated: bool
+
+
 class ArchiveRestaurantResponse(BaseModel):
     message: str = "Restaurant archived."
 

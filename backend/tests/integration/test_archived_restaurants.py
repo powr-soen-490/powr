@@ -43,13 +43,6 @@ def log_in(client: TestClient, email: str) -> dict[str, Any]:
     return body
 
 
-def create_invite(owner: TestClient, email: str) -> str:
-    response = owner.post("/api/invites", json={"email": email})
-    assert response.status_code == 201, response.text
-    token: str = response.json()["token"]
-    return token
-
-
 def test_the_current_restaurant_is_refused_once_archived(
     make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
 ) -> None:
@@ -171,12 +164,15 @@ def test_a_kitchen_manager_loses_access_too(
 
 
 def test_invite_links_of_an_archived_restaurant_stop_working(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    approved_invite: Callable[[TestClient, str], dict[str, Any]],
 ) -> None:
     owner, maria = make_client(), make_client()
     restaurant_id = sign_up_owner(owner, OWNER_EMAIL)["restaurant_id"]
-    new_person = create_invite(owner, "marco@example.com")
-    existing_account = create_invite(owner, "maria@example.com")
+    new_person = approved_invite(owner, "marco@example.com")["token"]
+    existing_account = approved_invite(owner, "maria@example.com")["token"]
     maria.post("/api/auth/signup", json=signup_payload("maria@example.com"))
 
     archive(migrated_engine, restaurant_id)

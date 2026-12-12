@@ -35,6 +35,8 @@ class SessionUser(BaseModel):
     restaurant_id: UUID | None
     restaurant_name: str | None = None
     role: str | None
+    # A powr team member, who sees the Access requests page (issue #220).
+    is_platform_admin: bool = False
 
 
 class SignupResponse(SessionUser):

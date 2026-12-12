@@ -20,7 +20,6 @@ import { OpenToastConnection } from './lib/toastConnect'
 import {
   getVisibleNavigation,
   PAGE_FLAG_NAMES,
-  PAGE_FLAGS,
   readDashboardLinkState,
   type PageId,
   type SettingsView,
@@ -36,6 +35,8 @@ import { Forecast } from './pages/Forecast'
 import { MenuMapping } from './pages/MenuMapping'
 import { Inventory } from './pages/Inventory'
 import { Settings } from './pages/Settings'
+import { Team } from './pages/Team'
+import { AccessRequests } from './pages/AccessRequests'
 import { Login } from './pages/Login'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
@@ -67,11 +68,15 @@ function PageView({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivEle
 }
 
 // The pages whose feature flag is on, in navigation order.
-function useEnabledPages() {
+function useEnabledPages(user: AuthUser) {
   const flags = useFlags(PAGE_FLAG_NAMES)
-  const isPageEnabled = (pageId: PageId) => flags[PAGE_FLAGS[pageId]]?.enabled ?? false
   const navigation = getVisibleNavigation((flag) => flags[flag]?.enabled ?? false)
-  return { navigation, enabledPages: new Set(navigation.map(({ id }) => id)), isPageEnabled }
+    .filter(({ id }) => id !== 'team' || user.role === 'owner')
+    .filter(({ id }) => id !== 'accessRequests' || user.is_platform_admin === true)
+    .filter(({ id }) => user.restaurant_id !== null || id === 'accessRequests')
+  const enabledPages = new Set(navigation.map(({ id }) => id))
+  const isPageEnabled = (pageId: PageId) => enabledPages.has(pageId)
+  return { navigation, enabledPages, isPageEnabled }
 }
 
 // The page on screen and its Settings view. A link can ask to open a given page first (see
@@ -83,7 +88,6 @@ function useCurrentPage() {
   // Counts page visits, so each visit animates in as a fresh page (even when going back to a
   // page that is still fading out).
   const [visit, setVisit] = useState(0)
-
   // Moving to a page always shows its main view, even after a link opened Import directly.
   // Clicking the page you're already on does nothing, so unsaved edits on it are kept.
   const goTo = (nextPage: PageId) => {
@@ -131,7 +135,7 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
   const loading = useFlagsmithLoading()
   const phone = useMediaQuery(PHONE_QUERY)
   const Nav = phone ? MobileNav : Sidebar
-  const { navigation, enabledPages, isPageEnabled } = useEnabledPages()
+  const { navigation, enabledPages, isPageEnabled } = useEnabledPages(user)
   const selectedPage = navigation.some((item) => item.id === page)
     ? page
     : (navigation[0]?.id ?? null)
@@ -158,7 +162,9 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
     forecast: <Forecast onNavigate={goTo} />,
     menu: <MenuMapping />,
     inventory: <Inventory onOpenRestaurantDetails={openAddress} />,
+    team: <Team user={user} />,
     settings: <Settings initialView={settingsView} user={user} />,
+    accessRequests: <AccessRequests />,
   }
 
   if (loading?.isLoading) {
@@ -202,13 +208,78 @@ function Dashboard({ user, onLoggedOut }: { user: AuthUser; onLoggedOut: () => v
 // Who goes through the setup flow: an account without a restaurant yet, which must add one first,
 // and an owner who hasn't finished or skipped it.
 function needsSetup(user: AuthUser): boolean {
-  return user.restaurant_id === null || (user.role === 'owner' && !readSetupFinished(user.user_id))
+  if (user.restaurant_id === null) return user.is_platform_admin !== true
+  return user.role === 'owner' && !readSetupFinished(user.user_id)
 }
 
 // Bookmarks and links from before the move keep working, including any page they asked to open.
 function RedirectToApp() {
   const { pathname, search, hash, state } = useLocation()
   return <Navigate to={{ pathname: toAppPath(pathname), search, hash }} state={state} replace />
+}
+
+function AppRoute({ user, onLoggedOut }: { user: AuthUser | null; onLoggedOut: () => void }) {
+  if (!user) return <Navigate to="/login" replace />
+  if (user.restaurant_id === null && user.is_platform_admin !== true) {
+    return <Navigate to={SETUP_PATH} replace />
+  }
+  return <Dashboard user={user} onLoggedOut={onLoggedOut} />
+}
+
+function SetupRoute({
+  user,
+  onUserChange,
+  onLoggedOut,
+}: {
+  user: AuthUser | null
+  onUserChange: (user: AuthUser) => void
+  onLoggedOut: () => void
+}) {
+  if (!user) return <Navigate to="/login" replace />
+  if (user.is_platform_admin === true && user.restaurant_id === null) {
+    return <Navigate to={APP_PATH} replace />
+  }
+  if (user.role === 'owner' || user.restaurant_id === null) {
+    return (
+      <SetupFlow
+        key={user.user_id}
+        user={user}
+        onUserChange={onUserChange}
+        onLoggedOut={onLoggedOut}
+      />
+    )
+  }
+  return <Navigate to={APP_PATH} replace />
+}
+
+function PosSettingsRoute({ user }: { user: AuthUser | null }) {
+  if (!user) return <Navigate to="/login" replace />
+  if (user.restaurant_id === null) return <Navigate to={SETUP_PATH} replace />
+  return <ToastSettings key={user.restaurant_id} user={user} />
+}
+
+function LoginRoute({
+  user,
+  landing,
+  onLoggedIn,
+}: {
+  user: AuthUser | null
+  landing: string
+  onLoggedIn: (user: AuthUser) => void
+}) {
+  return user ? <Navigate to={landing} replace /> : <Login onLoggedIn={onLoggedIn} />
+}
+
+function SignupRoute({
+  user,
+  landing,
+  onSignedUp,
+}: {
+  user: AuthUser | null
+  landing: string
+  onSignedUp: (user: AuthUser) => void
+}) {
+  return user ? <Navigate to={landing} replace /> : <Signup onSignedUp={onSignedUp} />
 }
 
 // After logging in or signing up, the welcome screen covers the form before the dashboard
@@ -263,74 +334,27 @@ function App() {
       <Routes>
         <Route
           path="/login"
-          element={
-            user ? <Navigate to={landing} replace /> : <Login onLoggedIn={signIn('Welcome back')} />
-          }
+          element={<LoginRoute user={user} landing={landing} onLoggedIn={signIn('Welcome back')} />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword onReset={() => setUser(null)} />} />
         <Route
           path="/signup"
           element={
-            user ? (
-              <Navigate to={landing} replace />
-            ) : (
-              <Signup onSignedUp={signIn('Welcome to POWR')} />
-            )
+            <SignupRoute user={user} landing={landing} onSignedUp={signIn('Welcome to POWR')} />
           }
         />
         <Route
           path={APP_PATH}
-          element={
-            user ? (
-              // Every page needs a restaurant, so an account without one adds it first.
-              user.restaurant_id === null ? (
-                <Navigate to={SETUP_PATH} replace />
-              ) : (
-                // Mounted as soon as the welcome screen covers the login, so the dashboard loads
-                // behind it instead of waiting for it to lift.
-                <Dashboard user={user} onLoggedOut={() => setUser(null)} />
-              )
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
+          element={<AppRoute user={user} onLoggedOut={() => setUser(null)} />}
         />
         <Route
           path={SETUP_PATH}
           element={
-            // A new account adds its restaurant here, and the owner sets it up; anyone else (a
-            // kitchen manager) goes to the dashboard.
-            user ? (
-              user.role === 'owner' || user.restaurant_id === null ? (
-                <SetupFlow
-                  key={user.user_id}
-                  user={user}
-                  onUserChange={setUser}
-                  onLoggedOut={() => setUser(null)}
-                />
-              ) : (
-                <Navigate to={APP_PATH} replace />
-              )
-            ) : (
-              <Navigate to="/login" replace />
-            )
+            <SetupRoute user={user} onUserChange={setUser} onLoggedOut={() => setUser(null)} />
           }
         />
-        <Route
-          path={POS_SETTINGS_PATH}
-          element={
-            user ? (
-              user.restaurant_id === null ? (
-                <Navigate to={SETUP_PATH} replace />
-              ) : (
-                <ToastSettings key={user.restaurant_id} user={user} />
-              )
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
+        <Route path={POS_SETTINGS_PATH} element={<PosSettingsRoute user={user} />} />
         {/* / stays here until the landing page takes it over. */}
         <Route path="/" element={<RedirectToApp />} />
         <Route path="/settings/pos" element={<RedirectToApp />} />
