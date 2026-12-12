@@ -9,26 +9,39 @@ const CONNECTION = { location_id: 'loc-1', location_name: 'Mykonos Grill' }
 
 function job(overrides: Record<string, unknown>) {
   return {
-    id: 'job-1', status: 'done', start_date: '2026-11-09', end_date: '2026-11-15',
-    last_completed_date: '2026-11-15', days_completed: 7, total_days: 7, percent: 100,
-    orders_imported: 120, items_imported: 300, error: null,
-    created_at: '2026-11-30T10:00:00Z', finished_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    id: 'job-1',
+    status: 'done',
+    start_date: '2026-11-09',
+    end_date: '2026-11-15',
+    last_completed_date: '2026-11-15',
+    days_completed: 7,
+    total_days: 7,
+    percent: 100,
+    orders_imported: 120,
+    items_imported: 300,
+    error: null,
+    created_at: '2026-11-30T10:00:00Z',
+    finished_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
     ...overrides,
   }
 }
 
 // Answers the connection and latest-import requests the way the backend would.
 function backend(connection: unknown, latest: unknown) {
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-    const url = String(input)
-    if (url.endsWith('/api/pos/toast/connection')) {
-      return Promise.resolve(connection === null
-        ? new Response(null, { status: 404 })
-        : Response.json(connection))
-    }
-    if (url.endsWith('/api/pos/toast/imports/latest')) return Promise.resolve(Response.json(latest))
-    return Promise.resolve(new Response(null, { status: 404 }))
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/pos/toast/connection')) {
+        return Promise.resolve(
+          connection === null ? new Response(null, { status: 404 }) : Response.json(connection),
+        )
+      }
+      if (url.endsWith('/api/pos/toast/imports/latest'))
+        return Promise.resolve(Response.json(latest))
+      return Promise.resolve(new Response(null, { status: 404 }))
+    }),
+  )
 }
 
 afterEach(() => {
@@ -71,7 +84,9 @@ describe('PosStatus', () => {
     render(<PosStatus />)
 
     expect(await screen.findByText('Toast POS not connected')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe('/app/settings/pos')
+    expect(screen.getByRole('link', { name: 'Connect Toast' }).getAttribute('href')).toBe(
+      '/app/settings/pos',
+    )
   })
 
   it('updates without a page refresh when the import finishes', async () => {

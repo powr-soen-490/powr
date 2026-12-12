@@ -21,13 +21,18 @@ start from the same empty state and never touch your `powr_dev` data. Creating i
 `CREATEDB` permission (see [Option B](setup.md#option-b-directly-on-your-machine); Docker's user already
 has it).
 
+The e2e files have the same checks as the frontend: `npm run lint` (ESLint, including the
+function length and complexity limits) and `npm run format:check` (Prettier; `npm run format`
+fixes it). CI runs both.
+
 ## Frontend Tests and code quality
 Run from `frontend/` after `npm ci`. CI runs the same checks.
 
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the unit tests |
-| `npm run lint` | Lints with ESLint |
+| `npm run lint` | Lints with ESLint, including the function length and complexity limits |
+| `npm run format:check` | Checks formatting with Prettier (`npm run format` fixes it) |
 | `npx tsc -b` | Type checks |
 
 ## Backend Tests and code quality

@@ -23,25 +23,30 @@ export function withRouteTransition(navigate: () => void): void {
     navigate()
     return
   }
-  doc.startViewTransition(() => new Promise<void>((resolve) => {
-    const root = document.getElementById('root') ?? document.body
-    const done = () => {
-      observer.disconnect()
-      clearTimeout(timeout)
-      // Resolve after the current task, so React finishes writing the new page. (No
-      // requestAnimationFrame here: the browser pauses frames while this callback runs.)
-      setTimeout(resolve, 0)
-    }
-    const observer = new MutationObserver(done)
-    const timeout = setTimeout(done, 300)
-    observer.observe(root, { childList: true, subtree: true })
-    navigate()
-  }))
+  doc.startViewTransition(
+    () =>
+      new Promise<void>((resolve) => {
+        const root = document.getElementById('root') ?? document.body
+        const done = () => {
+          observer.disconnect()
+          clearTimeout(timeout)
+          // Resolve after the current task, so React finishes writing the new page. (No
+          // requestAnimationFrame here: the browser pauses frames while this callback runs.)
+          setTimeout(resolve, 0)
+        }
+        const observer = new MutationObserver(done)
+        const timeout = setTimeout(done, 300)
+        observer.observe(root, { childList: true, subtree: true })
+        navigate()
+      }),
+  )
 }
 
 // Splits "$1,230" into "$", 1230, "" so the number can be animated and put back together
 // the same way. Returns null when the text has no number in it.
-export function splitNumber(text: string): { prefix: string; value: number; suffix: string; decimals: number } | null {
+export function splitNumber(
+  text: string,
+): { prefix: string; value: number; suffix: string; decimals: number } | null {
   const match = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/.exec(text)
   if (!match) return null
   const [, prefix, digits, suffix] = match

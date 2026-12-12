@@ -3,117 +3,479 @@
 
 /* Styles of the Recommended Orders page that the shared classes in styles/global.css don't cover. */
 
-.orders-header h1 { margin: var(--space-4) 0 0; font-size: 40px; line-height: 48px; }
-.orders-header .subtitle { margin: var(--space-4) 0 0; }
-.orders-kicker { margin: 0; font-size: 15px; color: var(--color-text-muted); }
-.orders-header + .segmented { align-self: flex-start; }
+.orders-header h1 {
+  margin: var(--space-4) 0 0;
+  font-size: 40px;
+  line-height: 48px;
+}
+.orders-header .subtitle {
+  margin: var(--space-4) 0 0;
+}
+.orders-kicker {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+.orders-header + .segmented {
+  align-self: flex-start;
+}
 
-.orders-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-20); align-items: start; }
+.orders-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-20);
+  align-items: start;
+}
 @media (max-width: 1000px) {
-  .orders-layout { grid-template-columns: minmax(0, 1fr); }
+  .orders-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Left column: week summary and one card per supplier */
-.orders-side { display: flex; flex-direction: column; gap: var(--space-12); }
-.orders-summary { padding: var(--space-20); border-radius: var(--radius-12); background: var(--color-inverse); color: var(--color-on-inverse); font-size: 14px; }
-.orders-summary p { margin: 0; }
-.orders-summary .orders-summary-amount { margin: var(--space-4) 0; font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.02em; color: var(--color-mint); }
-.orders-summary-approve { width: 100%; margin-top: var(--space-16); background: var(--color-mint); color: var(--color-forest); font-weight: 600; }
-.orders-summary-approve:hover:not(:disabled) { background: #B5E3CE; }
-.orders-summary-approve:disabled { background: rgb(255 255 255 / .12); color: var(--color-on-inverse); }
-.orders-supplier { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-12); background: var(--color-surface); font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.orders-supplier:hover { border-color: var(--color-border-strong); }
-.orders-supplier.on { border: 2px solid var(--color-primary); padding: 15px; }
-.orders-supplier:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.orders-supplier-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-8); }
-.orders-supplier strong { color: var(--color-text); }
-
-.orders-pill { display: inline-block; padding: 1px var(--space-8); border-radius: var(--radius-full); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
-.orders-pill.to-approve { background: var(--color-primary-light); color: var(--color-primary); }
-.orders-pill.below-minimum { background: var(--color-accent-bg); color: var(--color-warning); }
-.orders-pill.approved { background: var(--color-success-bg); color: var(--color-success); }
-
-/* The order card */
-.orders-card { padding: 0; overflow: hidden; border-radius: var(--radius-12); }
-.orders-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); padding: var(--space-20) var(--space-24); border-bottom: 1px solid var(--color-divider); }
-.orders-card-head p { margin: var(--space-4) 0 0; }
-.orders-card-title { margin: 0; font-size: 22px; }
-.orders-tag { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-12); border-radius: var(--radius-full); font-size: 14px; font-weight: 600; }
-.orders-tag.ok { background: var(--color-success-bg); color: var(--color-success); }
-.orders-tag.warning { background: var(--color-accent-bg); color: var(--color-warning); }
-.orders-tag.locked { background: var(--color-neutral-bg); color: var(--color-text-secondary); }
-
-.orders-table-wrap { padding: 0 var(--space-12); overflow-x: auto; }
-.orders-table th { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.orders-table td { padding-top: var(--space-16); padding-bottom: var(--space-16); }
-/* A changed row gets a light tint but keeps its divider, so changed rows don't merge into one block. */
-.orders-table tr.changed td { background: color-mix(in srgb, var(--color-accent-bg) 60%, var(--color-surface)); border-bottom-color: var(--color-border); }
-.orders-number { text-align: right; }
-.orders-ingredient { display: flex; align-items: center; gap: var(--space-12); min-width: 230px; }
-.orders-ingredient div { display: flex; flex-direction: column; }
-.orders-food { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-8); font-size: 20px; line-height: 1; }
-.orders-food.meat { background: var(--color-error-bg); }
-.orders-food.dairy { background: var(--color-accent-bg); }
-.orders-food.produce { background: var(--color-success-bg); }
-.orders-qty-cell { display: flex; align-items: center; gap: var(--space-12); white-space: nowrap; }
-.orders-qty { width: 72px; }
-/* Same 1px border as an unchanged box, only the colour changes, so nothing looks like it grows. */
-.orders-qty.changed { border-color: var(--color-warning); }
-.orders-changed { font-size: 14px; font-weight: 600; color: var(--color-warning); }
-/* Room for the longer "You changed it (was 12)", so swapping the note never shifts the columns. */
-.orders-qty-note { display: inline-block; min-width: 13em; }
-/* Phones: the note goes under the quantity, and the ingredient may wrap. */
-@media (max-width: 760px) {
-  .orders-table-wrap { padding: 0 var(--space-4); }
-  .orders-table th, .orders-table td { padding-left: var(--space-8); padding-right: var(--space-8); }
-  .orders-ingredient { min-width: 0; }
-  .orders-ingredient .orders-food { display: none; }
-  .orders-qty-cell { flex-direction: column; align-items: flex-start; gap: var(--space-4); white-space: normal; }
-  .orders-qty-note { min-width: 0; font-size: 12px; line-height: 16px; }
-  .orders-qty { width: 60px; }
-  .orders-table .orders-price { white-space: normal; }
-  .orders-table .orders-total { font-size: 24px; line-height: 30px; }
+.orders-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.orders-summary {
+  padding: var(--space-20);
+  border-radius: var(--radius-12);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+  font-size: 14px;
+}
+.orders-summary p {
+  margin: 0;
+}
+.orders-summary .orders-summary-amount {
+  margin: var(--space-4) 0;
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-mint);
+}
+.orders-summary-approve {
+  width: 100%;
+  margin-top: var(--space-16);
+  background: var(--color-mint);
+  color: var(--color-forest);
+  font-weight: 600;
+}
+.orders-summary-approve:hover:not(:disabled) {
+  background: #b5e3ce;
+}
+.orders-summary-approve:disabled {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--color-on-inverse);
+}
+.orders-supplier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-12);
+  background: var(--color-surface);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.orders-supplier:hover {
+  border-color: var(--color-border-strong);
+}
+.orders-supplier.on {
+  border: 2px solid var(--color-primary);
+  padding: 15px;
+}
+.orders-supplier:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.orders-supplier-top {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.orders-supplier strong {
+  color: var(--color-text);
 }
 
-.orders-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-20) var(--space-24); border-top: 1px solid var(--color-divider); background: var(--color-primary-subtle); }
-.orders-card-foot .actions { margin-left: auto; }
-.orders-total-row td { border-bottom: none; padding-top: var(--space-16); padding-bottom: var(--space-20); }
-.orders-total-label { font-size: 16px; font-weight: 600; color: var(--color-text-secondary); }
-.orders-total { font-size: 30px; line-height: 36px; }
-.orders-warnings { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.orders-pill {
+  display: inline-block;
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orders-pill.to-approve {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.orders-pill.below-minimum {
+  background: var(--color-accent-bg);
+  color: var(--color-warning);
+}
+.orders-pill.approved {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* The order card */
+.orders-card {
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+}
+.orders-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-20) var(--space-24);
+  border-bottom: 1px solid var(--color-divider);
+}
+.orders-card-head p {
+  margin: var(--space-4) 0 0;
+}
+.orders-card-title {
+  margin: 0;
+  font-size: 22px;
+}
+.orders-tag {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 600;
+}
+.orders-tag.ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.orders-tag.warning {
+  background: var(--color-accent-bg);
+  color: var(--color-warning);
+}
+.orders-tag.locked {
+  background: var(--color-neutral-bg);
+  color: var(--color-text-secondary);
+}
+
+.orders-table-wrap {
+  padding: 0 var(--space-12);
+  overflow-x: auto;
+}
+.orders-table th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.orders-table td {
+  padding-top: var(--space-16);
+  padding-bottom: var(--space-16);
+}
+/* A changed row gets a light tint but keeps its divider, so changed rows don't merge into one block. */
+.orders-table tr.changed td {
+  background: color-mix(in srgb, var(--color-accent-bg) 60%, var(--color-surface));
+  border-bottom-color: var(--color-border);
+}
+.orders-number {
+  text-align: right;
+}
+.orders-ingredient {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 230px;
+}
+.orders-ingredient div {
+  display: flex;
+  flex-direction: column;
+}
+.orders-food {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-8);
+  font-size: 20px;
+  line-height: 1;
+}
+.orders-food.meat {
+  background: var(--color-error-bg);
+}
+.orders-food.dairy {
+  background: var(--color-accent-bg);
+}
+.orders-food.produce {
+  background: var(--color-success-bg);
+}
+.orders-qty-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  white-space: nowrap;
+}
+.orders-qty {
+  width: 72px;
+}
+/* Same 1px border as an unchanged box, only the colour changes, so nothing looks like it grows. */
+.orders-qty.changed {
+  border-color: var(--color-warning);
+}
+.orders-changed {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-warning);
+}
+/* Room for the longer "You changed it (was 12)", so swapping the note never shifts the columns. */
+.orders-qty-note {
+  display: inline-block;
+  min-width: 13em;
+}
+/* Phones: the note goes under the quantity, and the ingredient may wrap. */
+@media (max-width: 760px) {
+  .orders-table-wrap {
+    padding: 0 var(--space-4);
+  }
+  .orders-table th,
+  .orders-table td {
+    padding-left: var(--space-8);
+    padding-right: var(--space-8);
+  }
+  .orders-ingredient {
+    min-width: 0;
+  }
+  .orders-ingredient .orders-food {
+    display: none;
+  }
+  .orders-qty-cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    white-space: normal;
+  }
+  .orders-qty-note {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .orders-qty {
+    width: 60px;
+  }
+  .orders-table .orders-price {
+    white-space: normal;
+  }
+  .orders-table .orders-total {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+.orders-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-20) var(--space-24);
+  border-top: 1px solid var(--color-divider);
+  background: var(--color-primary-subtle);
+}
+.orders-card-foot .actions {
+  margin-left: auto;
+}
+.orders-total-row td {
+  border-bottom: none;
+  padding-top: var(--space-16);
+  padding-bottom: var(--space-20);
+}
+.orders-total-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.orders-total {
+  font-size: 30px;
+  line-height: 36px;
+}
+.orders-warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
 
 /* Pack price against last week */
-.orders-price { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.orders-price.up { color: var(--color-error); }
-.orders-price.down { color: var(--color-success); }
-.orders-price.flat { color: var(--color-text-muted); }
+.orders-price {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orders-price.up {
+  color: var(--color-error);
+}
+.orders-price.down {
+  color: var(--color-success);
+}
+.orders-price.flat {
+  color: var(--color-text-muted);
+}
 
 /* "Approve all orders" (orders/ApproveOrdersCard.tsx): a receipt-like card that ticks off each
    supplier's order over the page. */
-.approve-scrim { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--space-24); background: color-mix(in srgb, var(--color-text) 35%, transparent); backdrop-filter: blur(2px); }
-.approve-card { width: 400px; max-width: 100%; padding: var(--space-24); border-radius: var(--radius-12); background: var(--color-surface); box-shadow: 0 18px 48px color-mix(in srgb, var(--color-text) 22%, transparent); }
-.approve-card-head { display: flex; align-items: center; gap: var(--space-12); padding-bottom: var(--space-16); border-bottom: 1.5px dashed var(--color-border-strong); }
-.approve-card-head h2 { margin: 0; font-size: 18px; line-height: 24px; }
-.approve-card-head .label { margin: 0; }
-.approve-card-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-8); background: var(--color-primary-subtle); color: var(--color-primary); transition: background-color .3s, color .3s; }
-.approve-card-icon.done { background: var(--color-primary); color: var(--color-on-fill); }
-.approve-card-list { list-style: none; margin: 0; padding: var(--space-8) 0; }
-.approve-card-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) var(--space-8); border-radius: var(--radius-8); transition: background-color .3s; }
-.approve-card-row.checking { background: var(--color-primary-subtle); }
-.approve-card-row.waiting .approve-card-vendor, .approve-card-row.waiting .approve-card-amount { opacity: .55; }
-.approve-card-state { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--color-primary); }
-.approve-card-dot { width: 18px; height: 18px; border-radius: var(--radius-full); border: 2px dashed var(--color-border-strong); }
-.approve-card-spin { animation: approve-spin .8s linear infinite; }
-@keyframes approve-spin { to { transform: rotate(360deg); } }
-.approve-card-vendor { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.approve-card-vendor .label { font-size: 13px; }
-.approve-card-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
-.approve-card-total { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-16) var(--space-8) 0; border-top: 1.5px dashed var(--color-border-strong); font-weight: 600; }
-.approve-card-total strong { font-size: 24px; line-height: 30px; color: var(--color-primary); font-variant-numeric: tabular-nums; }
-.approve-card-foot { display: flex; justify-content: flex-end; padding-top: var(--space-20); }
+.approve-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-24);
+  background: color-mix(in srgb, var(--color-text) 35%, transparent);
+  backdrop-filter: blur(2px);
+}
+.approve-card {
+  width: 400px;
+  max-width: 100%;
+  padding: var(--space-24);
+  border-radius: var(--radius-12);
+  background: var(--color-surface);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+.approve-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-bottom: var(--space-16);
+  border-bottom: 1.5px dashed var(--color-border-strong);
+}
+.approve-card-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.approve-card-head .label {
+  margin: 0;
+}
+.approve-card-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-8);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.approve-card-icon.done {
+  background: var(--color-primary);
+  color: var(--color-on-fill);
+}
+.approve-card-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-8) 0;
+}
+.approve-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8);
+  border-radius: var(--radius-8);
+  transition: background-color 0.3s;
+}
+.approve-card-row.checking {
+  background: var(--color-primary-subtle);
+}
+.approve-card-row.waiting .approve-card-vendor,
+.approve-card-row.waiting .approve-card-amount {
+  opacity: 0.55;
+}
+.approve-card-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-primary);
+}
+.approve-card-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  border: 2px dashed var(--color-border-strong);
+}
+.approve-card-spin {
+  animation: approve-spin 0.8s linear infinite;
+}
+@keyframes approve-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.approve-card-vendor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.approve-card-vendor .label {
+  font-size: 13px;
+}
+.approve-card-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.approve-card-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-16) var(--space-8) 0;
+  border-top: 1.5px dashed var(--color-border-strong);
+  font-weight: 600;
+}
+.approve-card-total strong {
+  font-size: 24px;
+  line-height: 30px;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+.approve-card-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-20);
+}
 
 /* A status that just changed to Approved pops in (the tag remounts when its status changes). */
 @media (prefers-reduced-motion: no-preference) {
-  .orders-pill.approved { animation: orders-pill-pop .4s cubic-bezier(.34, 1.56, .64, 1); }
+  .orders-pill.approved {
+    animation: orders-pill-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
-@keyframes orders-pill-pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes orders-pill-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

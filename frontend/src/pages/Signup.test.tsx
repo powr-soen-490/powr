@@ -35,8 +35,12 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create 
 const { showModal, close } = HTMLDialogElement.prototype
 
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.open = true }
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) { this.open = false }
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.open = false
+  }
 })
 
 afterAll(() => {
@@ -53,7 +57,9 @@ describe('Sign-up page', () => {
   it('shows the set-up steps with the first one current', () => {
     renderSignup()
 
-    const steps = within(screen.getByRole('list', { name: 'Set-up steps' })).getAllByRole('listitem')
+    const steps = within(screen.getByRole('list', { name: 'Set-up steps' })).getAllByRole(
+      'listitem',
+    )
     expect(steps.map((step) => step.querySelector('strong')?.textContent)).toEqual([
       'Create your account',
       'Add your restaurant',
@@ -67,8 +73,12 @@ describe('Sign-up page', () => {
 
   it('ticks each password rule as it is met', () => {
     renderSignup()
-    const rules = () => within(screen.getByRole('list', { name: 'Requirements' })).getAllByRole('listitem')
-    const met = () => rules().filter((rule) => rule.classList.contains('met')).map((rule) => rule.firstChild?.nextSibling?.textContent)
+    const rules = () =>
+      within(screen.getByRole('list', { name: 'Requirements' })).getAllByRole('listitem')
+    const met = () =>
+      rules()
+        .filter((rule) => rule.classList.contains('met'))
+        .map((rule) => rule.firstChild?.nextSibling?.textContent)
 
     expect(met()).toEqual([])
 
@@ -132,7 +142,12 @@ describe('Sign-up page', () => {
   })
 
   it('signs up with the trimmed values and the current EULA version', async () => {
-    const user = { user_id: 'u-1', email: 'owner@mykonos.com', restaurant_id: null, role: null } as AuthUser
+    const user = {
+      user_id: 'u-1',
+      email: 'owner@mykonos.com',
+      restaurant_id: null,
+      role: null,
+    } as AuthUser
     vi.mocked(signup).mockResolvedValue(user)
     const onSignedUp = vi.fn()
     renderSignup(onSignedUp)

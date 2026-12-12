@@ -27,69 +27,129 @@ type Props = {
   onLoggedOut?: () => void
 }
 
+// The restaurant's photo, or its initials when it has none.
+function useRestaurantAvatar(user: AuthUser | undefined): ReactNode {
+  const photo = usePicture(
+    user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined,
+  )
+  if (photo) return <img src={photo} alt="" />
+  return initials(user?.restaurant_name || user?.email || 'POWR')
+}
+
+type MobileBarProps = { avatar: ReactNode | null; active: boolean; onOpen: () => void }
+
+// The logo, and the restaurant button that opens the account sheet once someone is signed in.
+function MobileBar({ avatar, active, onOpen }: MobileBarProps) {
+  const theme = useTheme()
+  return (
+    <header className="mobile-bar">
+      <img className="mobile-logo" src={theme === 'dark' ? logoWhite : logoGreen} alt="POWR" />
+      {avatar !== null && (
+        <button
+          type="button"
+          className={`mobile-account ${active ? 'active' : ''}`}
+          onClick={onOpen}
+          aria-haspopup="dialog"
+          aria-label="Account and settings"
+        >
+          <span className="sidebar-avatar small" aria-hidden="true">
+            {avatar}
+          </span>
+        </button>
+      )}
+    </header>
+  )
+}
+
+type TabBarProps = Pick<Props, 'page' | 'onNavigate'> & { tabs: NavigationItem[] }
+
+// The pages as tabs at the bottom of the screen.
+function TabBar({ tabs, page, onNavigate }: TabBarProps) {
+  return (
+    <nav className="tabbar" aria-label="Main">
+      {tabs.map((item) => {
+        const TabIcon = NAV_ICONS[item.id]
+        const active = item.id === page
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`tab ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => onNavigate(item.id)}
+          >
+            {active && (
+              <motion.span
+                layoutId="tab-active"
+                className="tab-active-bg"
+                aria-hidden="true"
+                transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+              />
+            )}
+            <TabIcon size={22} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
+            <span>{TAB_LABELS[item.id] ?? item.label}</span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+// Who is logged in, with the button that asks to log out.
+function SessionRow({ email, onLogOut }: { email: string; onLogOut: () => void }) {
+  return (
+    <div className="sidebar-session">
+      <span className="sidebar-avatar small" aria-hidden="true">
+        {initials(email)}
+      </span>
+      <p>
+        Logged in as{' '}
+        <span className="sidebar-email" title={email}>
+          {email}
+        </span>
+      </p>
+      <button
+        type="button"
+        className="sidebar-logout"
+        onClick={onLogOut}
+        aria-label="Log out"
+        title="Log out"
+      >
+        <SignOut size={20} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
 // The phone layout (see PHONE_QUERY): the logo and the restaurant at the top, the pages as tabs
 // at the bottom within thumb reach. Settings, the Toast status and logging out sit in a sheet
 // that the restaurant button opens.
 export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props) {
-  const theme = useTheme()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const visibleItems = items.filter(
     ({ id }) => id !== 'accessRequests' || user?.is_platform_admin === true,
   )
-  const photo = usePicture(user?.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined)
+  const avatar = useRestaurantAvatar(user)
   const tabs = visibleItems.filter((item) => item.id !== 'settings')
   const settings = visibleItems.find((item) => item.id === 'settings')
-  const avatar = photo ? <img src={photo} alt="" /> : initials(user?.restaurant_name || user?.email || 'POWR')
 
   return (
     <>
-      <header className="mobile-bar">
-        <img className="mobile-logo" src={theme === 'dark' ? logoWhite : logoGreen} alt="POWR" />
-        {user && (
-          <button
-            type="button"
-            className={`mobile-account ${page === 'settings' ? 'active' : ''}`}
-            onClick={() => setSheetOpen(true)}
-            aria-haspopup="dialog"
-            aria-label="Account and settings"
-          >
-            <span className="sidebar-avatar small" aria-hidden="true">{avatar}</span>
-          </button>
-        )}
-      </header>
+      <MobileBar
+        avatar={user ? avatar : null}
+        active={page === 'settings'}
+        onOpen={() => setSheetOpen(true)}
+      />
 
-      <nav className="tabbar" aria-label="Main">
-        {tabs.map((item) => {
-          const TabIcon = NAV_ICONS[item.id]
-          const active = item.id === page
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`tab ${active ? 'active' : ''}`}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-            >
-              {active && (
-                <motion.span
-                  layoutId="tab-active"
-                  className="tab-active-bg"
-                  aria-hidden="true"
-                  transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                />
-              )}
-              <TabIcon size={22} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
-              <span>{TAB_LABELS[item.id] ?? item.label}</span>
-            </button>
-          )
-        })}
-      </nav>
+      <TabBar tabs={tabs} page={page} onNavigate={onNavigate} />
 
       <AccountSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
         {user?.restaurant_name && (
           <div className="sidebar-restaurant">
-            <span className="sidebar-avatar" aria-hidden="true">{avatar}</span>
+            <span className="sidebar-avatar" aria-hidden="true">
+              {avatar}
+            </span>
             <strong>{user.restaurant_name}</strong>
           </div>
         )}
@@ -109,17 +169,14 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
         )}
         {user?.restaurant_id && <PosStatus />}
         {user && onLoggedOut && (
-          <div className="sidebar-session">
-            <span className="sidebar-avatar small" aria-hidden="true">{initials(user.email)}</span>
-            <p>Logged in as <span className="sidebar-email" title={user.email}>{user.email}</span></p>
-            <button type="button" className="sidebar-logout" onClick={() => {
+          <SessionRow
+            email={user.email}
+            onLogOut={() => {
               // Close the sheet first, so Esc in the dialog doesn't close both and lose focus.
               setSheetOpen(false)
               setConfirming(true)
-            }} aria-label="Log out" title="Log out">
-              <SignOut size={20} aria-hidden="true" />
-            </button>
-          </div>
+            }}
+          />
         )}
       </AccountSheet>
 
@@ -139,7 +196,15 @@ export function MobileNav({ page, items, onNavigate, user, onLoggedOut }: Props)
 
 // A sheet that slides up from the bottom. Esc or a tap on the scrim closes it, and focus moves
 // in when it opens and back to the button when it closes.
-function AccountSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+function AccountSheet({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  children: ReactNode
+}) {
   const panel = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
 

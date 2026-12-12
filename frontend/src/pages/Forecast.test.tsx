@@ -8,7 +8,10 @@ import { Forecast } from './Forecast'
 const detail = () => screen.getByRole('region', { name: /this week|over the next/ })
 const table = () => screen.getByRole('table')
 const tableNames = () =>
-  within(table()).getAllByRole('row').slice(1).map((row) => row.querySelector('strong')?.textContent)
+  within(table())
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.querySelector('strong')?.textContent)
 const stat = (label: string) => within(detail()).getByText(label).nextElementSibling?.textContent
 
 beforeEach(() => {
@@ -39,7 +42,11 @@ describe('Forecast page', () => {
 
   it('switches ingredients from the top cards', () => {
     render(<Forecast />)
-    fireEvent.click(within(screen.getByRole('group', { name: 'Most used ingredients' })).getByRole('button', { name: /Tomatoes/ }))
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Most used ingredients' })).getByRole('button', {
+        name: /Tomatoes/,
+      }),
+    )
     expect(within(detail()).getByRole('heading', { name: 'Tomatoes this week' })).toBeTruthy()
     expect(stat('Forecast')).toBe('30 kg')
   })
@@ -48,7 +55,9 @@ describe('Forecast page', () => {
     render(<Forecast />)
     fireEvent.click(screen.getByRole('button', { name: '14 days' }))
     expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 25')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' })).toBeTruthy()
+    expect(
+      within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' }),
+    ).toBeTruthy()
     expect(stat('Forecast')).toBe('162 each')
     fireEvent.click(screen.getByRole('button', { name: '30 days' }))
     expect(screen.getByText('Monday, Oct 12 – Tuesday, Nov 10')).toBeTruthy()
@@ -67,7 +76,13 @@ describe('Forecast page', () => {
     expect(tableNames()).toHaveLength(12)
     expect(tableNames()[0]).toBe('Eggs')
     fireEvent.click(screen.getByRole('button', { name: 'Going up 5' }))
-    expect(tableNames()).toEqual(['Eggs', 'Chicken thigh, boneless', 'Grape leaves', 'Pita', 'Greek yogurt'])
+    expect(tableNames()).toEqual([
+      'Eggs',
+      'Chicken thigh, boneless',
+      'Grape leaves',
+      'Pita',
+      'Greek yogurt',
+    ])
     fireEvent.click(screen.getByRole('button', { name: 'Steady 4' }))
     expect(tableNames()).toEqual(['Lamb leg', 'Tomatoes', 'Red onion', 'Ground beef'])
     fireEvent.click(screen.getByRole('button', { name: 'Going down 3' }))
@@ -91,7 +106,9 @@ describe('Forecast page', () => {
   it('compares each ingredient with last week, green when up and red when down', () => {
     render(<Forecast />)
     const row = (name: string) =>
-      within(table()).getAllByRole('row').find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
+      within(table())
+        .getAllByRole('row')
+        .find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
     const yogurt = within(row('Greek yogurt'))
     expect(yogurt.getByText('20.7 kg')).toBeTruthy()
     expect(yogurt.getByText('22 kg')).toBeTruthy()
@@ -113,6 +130,8 @@ describe('Forecast page', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Back to ingredients' }))
     expect(screen.getByText('Monday, Oct 12 – Sunday, Oct 25')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' })).toBeTruthy()
+    expect(
+      within(detail()).getByRole('heading', { name: 'Eggs over the next 14 days' }),
+    ).toBeTruthy()
   })
 })

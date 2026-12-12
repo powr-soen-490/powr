@@ -72,8 +72,13 @@ describe('marketplace formatting', () => {
 })
 
 describe('sorting the comparison', () => {
-  const b = row('b', '13.90', { vendor: { ...row('b', '0').vendor!, name: 'Aegean', order_minimum_amount: '250.00' } })
-  const a = row('a', '11.50', { vendor: { ...row('a', '0').vendor!, name: 'Biscayne', order_minimum_amount: '400.00' }, price_updated_at: '2026-11-30T00:00:00Z' })
+  const b = row('b', '13.90', {
+    vendor: { ...row('b', '0').vendor!, name: 'Aegean', order_minimum_amount: '250.00' },
+  })
+  const a = row('a', '11.50', {
+    vendor: { ...row('a', '0').vendor!, name: 'Biscayne', order_minimum_amount: '400.00' },
+    price_updated_at: '2026-11-30T00:00:00Z',
+  })
   const eggs = row('e', '0.28', { unit: 'each' })
   const ids = (rows: PriceComparison[]) => rows.map((r) => r.id)
 

@@ -28,8 +28,15 @@ export function UsageChart({ ingredient, days }: { ingredient: Ingredient; days:
   return (
     <figure className="fc-chart">
       <div className="fc-chart-head label">
-        <span>{ingredient.unit === 'each' ? `${ingredient.name} used per day` : 'Kilograms used per day'} (forecast)</span>
-        <span className="fc-chart-key"><i /> Expected busiest days</span>
+        <span>
+          {ingredient.unit === 'each'
+            ? `${ingredient.name} used per day`
+            : 'Kilograms used per day'}{' '}
+          (forecast)
+        </span>
+        <span className="fc-chart-key">
+          <i /> Expected busiest days
+        </span>
       </div>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -41,14 +48,33 @@ export function UsageChart({ ingredient, days }: { ingredient: Ingredient; days:
           const x = i * slot + (slot - bar) / 2
           return (
             <g key={day.date.toISOString()}>
-              <rect x={x} y={y(day.value)} width={bar} height={BOTTOM - y(day.value)} rx={Math.min(6, bar / 4)} className={day.busy ? 'fc-bar busy' : 'fc-bar'} />
+              <rect
+                x={x}
+                y={y(day.value)}
+                width={bar}
+                height={BOTTOM - y(day.value)}
+                rx={Math.min(6, bar / 4)}
+                className={day.busy ? 'fc-bar busy' : 'fc-bar'}
+              />
               {showValues && (
-                <text x={x + bar / 2} y={y(day.value) - 8} textAnchor="middle" className={day.busy ? 'fc-value busy' : 'fc-value'}>
-                  {ingredient.unit === 'each' ? day.value : day.value.toFixed(day.value % 1 ? 1 : 0)}
+                <text
+                  x={x + bar / 2}
+                  y={y(day.value) - 8}
+                  textAnchor="middle"
+                  className={day.busy ? 'fc-value busy' : 'fc-value'}
+                >
+                  {ingredient.unit === 'each'
+                    ? day.value
+                    : day.value.toFixed(day.value % 1 ? 1 : 0)}
                 </text>
               )}
               {i % labelEvery === 0 && (
-                <text x={x + bar / 2} y={HEIGHT - 6} textAnchor="middle" className={day.busy && labelEvery === 1 ? 'fc-day busy' : 'fc-day'}>
+                <text
+                  x={x + bar / 2}
+                  y={HEIGHT - 6}
+                  textAnchor="middle"
+                  className={day.busy && labelEvery === 1 ? 'fc-day busy' : 'fc-day'}
+                >
                   {dayLabel(day, days.length)}
                 </text>
               )}

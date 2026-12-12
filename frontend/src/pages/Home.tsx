@@ -19,6 +19,7 @@ import { UpcomingDeliveries } from './home/UpcomingDeliveries'
 import { useSetup } from './home/useSetup'
 import type { FlowStep } from '../lib/setupSteps'
 import './Home.css'
+import './Home.panels.css'
 
 // Shown until the signed-in restaurant's name is known; the rest of the page is still mock data.
 const FALLBACK_RESTAURANT = 'your restaurant'
@@ -44,29 +45,52 @@ export function Home({
   const firstName = useFirstName(user?.user_id) || user?.first_name || ''
   const restaurant = user?.restaurant_name || FALLBACK_RESTAURANT
   const tasks = useMemo(() => visibleTasks(enabledPages), [enabledPages])
-  const setup = useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup })
+  const setup = useSetup({
+    user,
+    enabledPages,
+    firstName,
+    onNavigate,
+    onOpenAddress,
+    onContinueSetup,
+  })
   // Until Toast is connected there are no sales behind the numbers, so Home shows them as a
   // blurred example; also when it can't be told (offline), so they are never taken as real.
   // While that is being checked, only the greeting and the checklist show.
-  const toastConnected = setup.toastConnected === undefined ? undefined : setup.toastConnected === true
+  const toastConnected =
+    setup.toastConnected === undefined ? undefined : setup.toastConnected === true
   const preview = toastConnected === false
 
   return (
     <>
-      <Greeting user={user} taskCount={tasks.length} toastConnected={toastConnected} onSync={onOpenSalesImport} />
+      <Greeting
+        user={user}
+        taskCount={tasks.length}
+        toastConnected={toastConnected}
+        onSync={onOpenSalesImport}
+      />
 
-      {setup.steps && <SetupChecklist steps={setup.steps} onStep={setup.onStep} onContinue={setup.onContinue} />}
+      {setup.steps && (
+        <SetupChecklist steps={setup.steps} onStep={setup.onStep} onContinue={setup.onContinue} />
+      )}
 
       {preview && (
         <HomePreview canConnect={setup.owner}>
-          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+          <HomeNumbers
+            restaurant={restaurant}
+            enabledPages={enabledPages}
+            onNavigate={onNavigate}
+          />
         </HomePreview>
       )}
 
       {toastConnected !== undefined && !preview && (
         <>
           {tasks.length > 0 && <NeedsAttention tasks={tasks} onNavigate={onNavigate} />}
-          <HomeNumbers restaurant={restaurant} enabledPages={enabledPages} onNavigate={onNavigate} />
+          <HomeNumbers
+            restaurant={restaurant}
+            enabledPages={enabledPages}
+            onNavigate={onNavigate}
+          />
         </>
       )}
     </>
@@ -74,7 +98,11 @@ export function Home({
 }
 
 // The forecast, this week's orders, the savings and the lists: Home's numbers.
-function HomeNumbers({ restaurant, enabledPages, onNavigate }: {
+function HomeNumbers({
+  restaurant,
+  enabledPages,
+  onNavigate,
+}: {
   restaurant: string
   enabledPages: ReadonlySet<PageId>
   onNavigate: (page: PageId) => void

@@ -21,7 +21,9 @@ type MockData = {
 const MockDataContext = createContext<MockData | null>(null)
 
 function upsert<T extends { id: string }>(list: T[], next: T): T[] {
-  return list.some((x) => x.id === next.id) ? list.map((x) => (x.id === next.id ? next : x)) : [...list, next]
+  return list.some((x) => x.id === next.id)
+    ? list.map((x) => (x.id === next.id ? next : x))
+    : [...list, next]
 }
 
 export function MockDataProvider({ children }: { children: ReactNode }) {
@@ -34,16 +36,19 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
     return d
   })
 
-  const value = useMemo<MockData>(() => ({
-    vendors,
-    items,
-    dishes,
-    lastSync,
-    saveItem: (item) => setItems((all) => upsert(all, item)),
-    saveVendor: (vendor) => setVendors((all) => upsert(all, vendor)),
-    saveDish: (dish) => setDishes((all) => upsert(all, dish)),
-    syncNow: () => setLastSync(new Date()),
-  }), [vendors, items, dishes, lastSync])
+  const value = useMemo<MockData>(
+    () => ({
+      vendors,
+      items,
+      dishes,
+      lastSync,
+      saveItem: (item) => setItems((all) => upsert(all, item)),
+      saveVendor: (vendor) => setVendors((all) => upsert(all, vendor)),
+      saveDish: (dish) => setDishes((all) => upsert(all, dish)),
+      syncNow: () => setLastSync(new Date()),
+    }),
+    [vendors, items, dishes, lastSync],
+  )
 
   return <MockDataContext.Provider value={value}>{children}</MockDataContext.Provider>
 }

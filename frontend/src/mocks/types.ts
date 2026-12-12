@@ -5,7 +5,8 @@
 
 export type StockUnit = 'kg' | 'L' | 'each'
 export type Unit = 'g' | 'kg' | 'ml' | 'L' | 'each'
-export type Weekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
+export type Weekday =
+  'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
 
 export interface Vendor {
   id: string

@@ -6,23 +6,51 @@ import { PencilSimple } from '@phosphor-icons/react'
 import type { AuthUser } from '../../api/auth'
 import { PictureDropZone } from '../../components/PictureDropZone'
 import { initials } from '../../lib/initials'
-import { PictureError, restaurantPictureKey, savePicture, squarePicture, usePicture } from '../../lib/pictures'
+import {
+  PictureError,
+  restaurantPictureKey,
+  savePicture,
+  squarePicture,
+  usePicture,
+} from '../../lib/pictures'
 import { saveFirstName, useFirstName } from '../../lib/profile'
 
 // The restaurant photo (or initials) and the user's first name are kept in this browser until
 // the account API stores them (#192).
 
 function Avatar({ photo, name }: { photo: string | null; name: string }) {
-  return <span className="st-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>
+  return (
+    <span className="st-avatar" aria-hidden="true">
+      {photo ? <img src={photo} alt="" /> : initials(name)}
+    </span>
+  )
 }
 
 function Facts({ user, name }: { user: AuthUser; name: ReactNode }) {
   return (
     <dl className="st-facts">
-      {user.restaurant_name && <div><dt>Restaurant</dt><dd>{user.restaurant_name}</dd></div>}
-      <div><dt id="st-name-label">Name</dt><dd>{name}</dd></div>
-      {user.role && <div><dt>Role</dt><dd>{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>}
-      <div><dt>Email</dt><dd className="st-email" title={user.email}>{user.email}</dd></div>
+      {user.restaurant_name && (
+        <div>
+          <dt>Restaurant</dt>
+          <dd>{user.restaurant_name}</dd>
+        </div>
+      )}
+      <div>
+        <dt id="st-name-label">Name</dt>
+        <dd>{name}</dd>
+      </div>
+      {user.role && (
+        <div>
+          <dt>Role</dt>
+          <dd>{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Email</dt>
+        <dd className="st-email" title={user.email}>
+          {user.email}
+        </dd>
+      </div>
     </dl>
   )
 }
@@ -30,7 +58,14 @@ function Facts({ user, name }: { user: AuthUser; name: ReactNode }) {
 // Edit mode keeps the view's layout: the name becomes a text box in place, the photo drop area
 // appears underneath, and Edit turns into Cancel and Save. Nothing is kept until Save.
 // Without a current restaurant (pictureKey undefined) there is no restaurant photo to change.
-function AccountForm({ user, restaurant, pictureKey, savedPhoto, savedFirstName, onDone }: {
+function AccountForm({
+  user,
+  restaurant,
+  pictureKey,
+  savedPhoto,
+  savedFirstName,
+  onDone,
+}: {
   user: AuthUser
   restaurant: string
   pictureKey: string | undefined
@@ -47,7 +82,11 @@ function AccountForm({ user, restaurant, pictureKey, savedPhoto, savedFirstName,
     try {
       setPhoto(await squarePicture(file, 160))
     } catch (problem) {
-      setError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+      setError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
     }
   }
 
@@ -68,15 +107,19 @@ function AccountForm({ user, restaurant, pictureKey, savedPhoto, savedFirstName,
       <header className="st-card-head">
         <h2 id="st-account">Restaurant &amp; account</h2>
         <div className="actions">
-          <button type="button" className="btn btn-secondary" onClick={onDone}>Cancel</button>
-          <button type="submit" className="btn btn-primary">Save</button>
+          <button type="button" className="btn btn-secondary" onClick={onDone}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-primary">
+            Save
+          </button>
         </div>
       </header>
       <div className="st-account-body">
         <Avatar photo={photo} name={restaurant} />
         <Facts
           user={user}
-          name={(
+          name={
             <input
               className="input input-compact st-name-input"
               aria-labelledby="st-name-label"
@@ -86,7 +129,7 @@ function AccountForm({ user, restaurant, pictureKey, savedPhoto, savedFirstName,
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
             />
-          )}
+          }
         />
       </div>
       {pictureKey && (
@@ -98,7 +141,11 @@ function AccountForm({ user, restaurant, pictureKey, savedPhoto, savedFirstName,
           onRemove={() => setPhoto(null)}
         />
       )}
-      {error && <p role="alert" className="field-error">{error}</p>}
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
     </form>
   )
 }

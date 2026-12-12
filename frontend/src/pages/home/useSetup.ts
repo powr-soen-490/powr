@@ -10,7 +10,14 @@ import { setupSteps, useSetupStatus } from './useSetupStatus'
 // The setup reminder's steps and what each step's button opens: the setup flow at that step for
 // an owner, the page that does it otherwise. The address and the Toast connection are the
 // owner's to set up; each step needs its page to be on.
-export function useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddress, onContinueSetup }: {
+export function useSetup({
+  user,
+  enabledPages,
+  firstName,
+  onNavigate,
+  onOpenAddress,
+  onContinueSetup,
+}: {
   user?: AuthUser
   enabledPages: ReadonlySet<PageId>
   firstName: string
@@ -19,7 +26,11 @@ export function useSetup({ user, enabledPages, firstName, onNavigate, onOpenAddr
   onContinueSetup?: (step?: FlowStep) => void
 }) {
   const owner = user?.role === 'owner'
-  const status = useSetupStatus({ owner, vendorsEnabled: enabledPages.has('inventory'), restaurantId: user?.restaurant_id })
+  const status = useSetupStatus({
+    owner,
+    vendorsEnabled: enabledPages.has('inventory'),
+    restaurantId: user?.restaurant_id,
+  })
   const menuGap = useMenuGap(enabledPages.has('menu'))
   const named = user && enabledPages.has('settings') ? firstName !== '' : null
   const steps = setupSteps(

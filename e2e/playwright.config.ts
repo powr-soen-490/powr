@@ -1,7 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: Below 50% AI-generated
 
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test'
 
 /**
  * Read environment variables from file.
@@ -11,10 +11,10 @@ import { defineConfig, devices } from '@playwright/test';
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
-const E2E_FRONTEND_PORT = 5174;
-const E2E_FRONTEND_URL = `http://localhost:${E2E_FRONTEND_PORT}`;
+const E2E_FRONTEND_PORT = 5174
+const E2E_FRONTEND_URL = `http://localhost:${E2E_FRONTEND_PORT}`
 // Must match E2E_PORT in backend/tests/e2e_server.py.
-const E2E_API_URL = 'http://localhost:8001';
+const E2E_API_URL = 'http://localhost:8001'
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -97,4 +97,4 @@ export default defineConfig({
       },
     },
   ],
-});
+})

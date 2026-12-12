@@ -15,7 +15,14 @@ import { formatMoney, plural } from '../../mocks/helpers'
 import { AddIngredientBar, type CreateIngredient } from './AddIngredientBar'
 import { DishPicture, DishPictureEditor } from './DishPicture'
 import { StatusBadge } from './DishList'
-import { draftCost, lineCost, parseQuantity, unitsFor, type Draft, type DraftLine } from './recipeDraft'
+import {
+  draftCost,
+  lineCost,
+  parseQuantity,
+  unitsFor,
+  type Draft,
+  type DraftLine,
+} from './recipeDraft'
 
 type Props = {
   item: MenuItemSummary
@@ -34,7 +41,10 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
   const cost = draftCost(groups, draft.lines)
 
   function update(index: number, patch: Partial<DraftLine>) {
-    onChange({ ...draft, lines: draft.lines.map((line, i) => (i === index ? { ...line, ...patch } : line)) })
+    onChange({
+      ...draft,
+      lines: draft.lines.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    })
   }
 
   return (
@@ -44,16 +54,21 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
           <DishPicture itemId={item.id} name={item.name} size="large" />
           <div>
             <div className="caption">
-              On Toast as “{item.name}”{item.price !== null && ` · ${formatMoney(Number(item.price))}`}
+              On Toast as “{item.name}”
+              {item.price !== null && ` · ${formatMoney(Number(item.price))}`}
             </div>
             <h2 className="mm-dish-name">{readableDishName(item.name)}</h2>
-            <div className="label">{formatMoney(Number(item.revenue_90d))} sold in the last 90 days</div>
+            <div className="label">
+              {formatMoney(Number(item.revenue_90d))} sold in the last 90 days
+            </div>
           </div>
         </div>
         <div className="mm-dish-side">
-          {item.status === 'mapped'
-            ? <Badge tone="success">Done · {plural(draft.lines.length, 'ingredient')}</Badge>
-            : <StatusBadge item={item} />}
+          {item.status === 'mapped' ? (
+            <Badge tone="success">Done · {plural(draft.lines.length, 'ingredient')}</Badge>
+          ) : (
+            <StatusBadge item={item} />
+          )}
           {!readOnly && (
             <button
               type="button"
@@ -66,11 +81,19 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
           )}
         </div>
       </div>
-      {photoOpen && <DishPictureEditor itemId={item.id} name={readableDishName(item.name)} disabled={readOnly} />}
+      {photoOpen && (
+        <DishPictureEditor
+          itemId={item.id}
+          name={readableDishName(item.name)}
+          disabled={readOnly}
+        />
+      )}
 
       <h3 className="section-title mm-section">Ingredients for 1 order</h3>
       {draft.lines.length === 0 ? (
-        <p className="list-empty">No ingredients yet. Add the first one below so the forecast can count this dish.</p>
+        <p className="list-empty">
+          No ingredients yet. Add the first one below so the forecast can count this dish.
+        </p>
       ) : (
         <div className="table-scroll">
           <table>
@@ -81,45 +104,30 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
                 <th className="w-100">Unit</th>
                 <th>Vendor</th>
                 <th className="num w-100">Est. cost</th>
-                <th className="w-44"><span className="visually-hidden">Remove</span></th>
+                <th className="w-44">
+                  <span className="visually-hidden">Remove</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {draft.lines.map((line, index) => {
-                const name = line.ingredient.name
-                const amount = lineCost(groups, line)
-                const invalid = parseQuantity(line.quantity) === null
-                return (
-                  <tr key={line.ingredient.id}>
-                    <td className="strong nowrap">
-                      <FoodPicture name={name} className={`mm-food ${foodFor(name).kind}`} />
-                      {name}
-                      {!line.ingredient.active && <> <Badge tone="warning">Archived</Badge></>}
-                    </td>
-                    <td>
-                      <NumberField label={`Quantity of ${name}`} hideLabel compact value={line.quantity} disabled={readOnly}
-                        error={invalid ? 'Above 0' : undefined} onChange={(quantity) => update(index, { quantity })} />
-                    </td>
-                    <td>
-                      <Select label={`Unit for ${name}`} hideLabel compact value={line.unit} disabled={readOnly}
-                        options={unitsFor(groups, line.ingredient).map((u) => ({ value: u, label: u }))}
-                        onChange={(unit) => update(index, { unit })} />
-                    </td>
-                    <td className={`nowrap ${line.ingredient.vendorName ? 'secondary' : 'missing'}`}>
-                      {line.ingredient.vendorName ?? 'No vendor'}
-                    </td>
-                    <td className="num">{amount === null ? '—' : formatMoney(amount)}</td>
-                    <td>
-                      <IconButton icon="bin" label={`Remove ${name}`} size="sm" disabled={readOnly}
-                        onClick={() => onChange({ ...draft, lines: draft.lines.filter((_, i) => i !== index) })} />
-                    </td>
-                  </tr>
-                )
-              })}
+              {draft.lines.map((line, index) => (
+                <IngredientRow
+                  key={line.ingredient.id}
+                  line={line}
+                  groups={groups}
+                  readOnly={readOnly}
+                  onUpdate={(patch) => update(index, patch)}
+                  onRemove={() =>
+                    onChange({ ...draft, lines: draft.lines.filter((_, i) => i !== index) })
+                  }
+                />
+              ))}
               <tr className="total-row">
                 <td colSpan={4}>
                   Estimated cost per order
-                  {cost.missingPrice && <span className="caption"> · excludes ingredients without a price</span>}
+                  {cost.missingPrice && (
+                    <span className="caption"> · excludes ingredients without a price</span>
+                  )}
                 </td>
                 <td className="num">{formatMoney(cost.total)}</td>
                 <td />
@@ -137,5 +145,72 @@ export function IngredientsCard({ item, draft, groups, readOnly, onChange, onCre
         onAdd={(line) => onChange({ ...draft, lines: [...draft.lines, line] })}
       />
     </section>
+  )
+}
+
+type RowProps = {
+  line: DraftLine
+  groups: UnitGroup[]
+  readOnly: boolean
+  onUpdate: (patch: Partial<DraftLine>) => void
+  onRemove: () => void
+}
+
+// One ingredient of the recipe: its quantity, unit, vendor and estimated cost.
+function IngredientRow({ line, groups, readOnly, onUpdate, onRemove }: RowProps) {
+  const name = line.ingredient.name
+  const amount = lineCost(groups, line)
+  const invalid = parseQuantity(line.quantity) === null
+  return (
+    <tr>
+      <td className="strong nowrap">
+        <FoodPicture name={name} className={`mm-food ${foodFor(name).kind}`} />
+        {name}
+        {!line.ingredient.active && (
+          <>
+            {' '}
+            <Badge tone="warning">Archived</Badge>
+          </>
+        )}
+      </td>
+      <td>
+        <NumberField
+          label={`Quantity of ${name}`}
+          hideLabel
+          compact
+          value={line.quantity}
+          disabled={readOnly}
+          error={invalid ? 'Above 0' : undefined}
+          onChange={(quantity) => onUpdate({ quantity })}
+        />
+      </td>
+      <td>
+        <Select
+          label={`Unit for ${name}`}
+          hideLabel
+          compact
+          value={line.unit}
+          disabled={readOnly}
+          options={unitsFor(groups, line.ingredient).map((u) => ({
+            value: u,
+            label: u,
+          }))}
+          onChange={(unit) => onUpdate({ unit })}
+        />
+      </td>
+      <td className={`nowrap ${line.ingredient.vendorName ? 'secondary' : 'missing'}`}>
+        {line.ingredient.vendorName ?? 'No vendor'}
+      </td>
+      <td className="num">{amount === null ? '—' : formatMoney(amount)}</td>
+      <td>
+        <IconButton
+          icon="bin"
+          label={`Remove ${name}`}
+          size="sm"
+          disabled={readOnly}
+          onClick={onRemove}
+        />
+      </td>
+    </tr>
   )
 }

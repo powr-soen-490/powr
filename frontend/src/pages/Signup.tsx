@@ -8,9 +8,21 @@ import AuthLayout, { SubmitButton, TextField } from '../components/auth/AuthLayo
 import { EULA_VERSION } from '../lib/eula'
 import { PasswordChecklist } from '../components/auth/PasswordChecklist'
 import { SetupSteps } from '../components/auth/SetupSteps'
-import { validateEmail, validateEula, validateFirstName, validateLastName, validateNewPassword } from '../lib/validation'
+import {
+  validateEmail,
+  validateEula,
+  validateFirstName,
+  validateLastName,
+  validateNewPassword,
+} from '../lib/validation'
 import { EulaField } from './signup/EulaField'
-import { firstInvalid, NO_ERRORS, validateSignup, type Field, type FieldErrors } from './signup/signupForm'
+import {
+  firstInvalid,
+  NO_ERRORS,
+  validateSignup,
+  type Field,
+  type FieldErrors,
+} from './signup/signupForm'
 
 interface SignupProps {
   onSignedUp: (user: AuthUser) => void
@@ -61,14 +73,16 @@ export function Signup({ onSignedUp }: SignupProps) {
 
     setSubmitting(true)
     try {
-      onSignedUp(await signup({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        password,
-        eulaAccepted,
-        eulaVersion: EULA_VERSION,
-      }))
+      onSignedUp(
+        await signup({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          password,
+          eulaAccepted,
+          eulaVersion: EULA_VERSION,
+        }),
+      )
     } catch (error) {
       setFormError(error instanceof AuthError ? error.message : 'Something went wrong. Try again.')
       firstNameRef.current?.focus()
@@ -84,7 +98,14 @@ export function Signup({ onSignedUp }: SignupProps) {
       aside={<SetupSteps current={1} />}
       asideSide="right"
       error={formError ? { title: 'Could not create account', message: formError } : null}
-      footer={<>Already have an account? <TransitionLink to="/login" className="auth-link">Log in</TransitionLink></>}
+      footer={
+        <>
+          Already have an account?{' '}
+          <TransitionLink to="/login" className="auth-link">
+            Log in
+          </TransitionLink>
+        </>
+      }
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField
@@ -160,7 +181,11 @@ export function Signup({ onSignedUp }: SignupProps) {
           }}
         />
 
-        <SubmitButton pending={submitting} label="Create account" pendingLabel="Creating account…" />
+        <SubmitButton
+          pending={submitting}
+          label="Create account"
+          pendingLabel="Creating account…"
+        />
       </form>
     </AuthLayout>
   )

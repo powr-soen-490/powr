@@ -19,14 +19,20 @@ let nextId = 1
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
-  const dismiss = useCallback((id: number) => setToasts((all) => all.filter((t) => t.id !== id)), [])
+  const dismiss = useCallback(
+    (id: number) => setToasts((all) => all.filter((t) => t.id !== id)),
+    [],
+  )
 
   // Success toasts hide on their own; errors stay until closed.
-  const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
-    const id = nextId++
-    setToasts((all) => [...all, { id, message, tone }])
-    if (tone === 'success') setTimeout(() => dismiss(id), SUCCESS_TIMEOUT_MS)
-  }, [dismiss])
+  const showToast = useCallback(
+    (message: string, tone: ToastTone = 'success') => {
+      const id = nextId++
+      setToasts((all) => [...all, { id, message, tone }])
+      if (tone === 'success') setTimeout(() => dismiss(id), SUCCESS_TIMEOUT_MS)
+    },
+    [dismiss],
+  )
 
   const api = useMemo(() => ({ showToast }), [showToast])
 
@@ -47,7 +53,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, x: 40, transition: { duration: 0.18 } }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             >
-              <span className="toast-icon"><Icon name={ICONS[t.tone]} size={14} /></span>
+              <span className="toast-icon">
+                <Icon name={ICONS[t.tone]} size={14} />
+              </span>
               <span className="toast-message">{t.message}</span>
               <IconButton icon="x" label="Dismiss" size="sm" onClick={() => dismiss(t.id)} />
             </motion.div>

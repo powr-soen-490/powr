@@ -8,7 +8,7 @@ Runs on every pull request and every push to `master`. A failing job blocks merg
 
 | Job | What it does |
 |---|---|
-| `lint` | Backend: Ruff (lint and format), mypy, and the Source-File AI Declaration check. Frontend: ESLint and type check |
+| `lint` | Backend: Ruff (lint and format), mypy, and the Source-File AI Declaration check. Frontend: ESLint, Prettier format check and type check. E2E tests: ESLint and Prettier format check |
 | `frontend-tests` | Frontend unit tests (Vitest), with coverage sent to Codecov |
 | `backend-tests` | Backend unit and integration tests (pytest) with a PostgreSQL service, with coverage sent to Codecov |
 | `e2e-tests` | End-to-end tests: starts an empty PostgreSQL, then Playwright starts the backend and frontend exactly as it does locally |

@@ -7,14 +7,26 @@ import type { PageId } from '../layout/navigation'
 import { DishForecast } from './DishForecast'
 import { AllIngredients } from './forecast/AllIngredients'
 import { Detail } from './forecast/Detail'
-import { formatAmount, INGREDIENTS, needed, periodLabel, PERIODS, TOP_IDS, type Period } from './forecast/forecastData'
+import {
+  formatAmount,
+  INGREDIENTS,
+  needed,
+  periodLabel,
+  PERIODS,
+  TOP_IDS,
+  type Period,
+} from './forecast/forecastData'
 import { Change, FoodTile } from './forecast/parts'
 import './Forecast.css'
 
 const byId = (id: string) => INGREDIENTS.find((i) => i.id === id) ?? INGREDIENTS[0]
 const periodText = (period: Period) => `${period} days`
 
-function TopIngredients({ period, selectedId, onSelect }: {
+function TopIngredients({
+  period,
+  selectedId,
+  onSelect,
+}: {
   period: Period
   selectedId: string
   onSelect: (id: string) => void
@@ -29,8 +41,12 @@ function TopIngredients({ period, selectedId, onSelect }: {
           aria-pressed={ingredient.id === selectedId}
           onClick={() => onSelect(ingredient.id)}
         >
-          <span className="fc-top-name"><FoodTile ingredient={ingredient} small /> {ingredient.name}</span>
-          <span className="fc-top-need">{formatAmount(needed(ingredient, period), ingredient.unit)} forecast</span>
+          <span className="fc-top-name">
+            <FoodTile ingredient={ingredient} small /> {ingredient.name}
+          </span>
+          <span className="fc-top-need">
+            {formatAmount(needed(ingredient, period), ingredient.unit)} forecast
+          </span>
           <Change ingredient={ingredient} />
         </button>
       ))}
@@ -75,10 +91,14 @@ export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }
         onViewOrder={onNavigate ? () => onNavigate('orders') : undefined}
       />
 
-      <AllIngredients period={period} selectedId={selectedId} onSelect={(id) => {
-        setSelectedId(id)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }} />
+      <AllIngredients
+        period={period}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          setSelectedId(id)
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
+      />
     </>
   )
 }

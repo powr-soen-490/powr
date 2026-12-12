@@ -60,7 +60,9 @@ describe('MobileNav', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Settings' }))
 
     expect(onNavigate).toHaveBeenCalledWith('settings')
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Account and settings' })).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Account and settings' })).toBeNull(),
+    )
   })
 
   it('closes the account sheet with Escape', async () => {
@@ -69,17 +71,35 @@ describe('MobileNav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }))
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Account and settings' })).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Account and settings' })).toBeNull(),
+    )
   })
 
   it('logs out from the account sheet after asking', async () => {
     const onLoggedOut = vi.fn()
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 200 }))
-    render(<MobileNav page="home" items={NAV} onNavigate={() => undefined} user={OWNER} onLoggedOut={onLoggedOut} />)
+    render(
+      <MobileNav
+        page="home"
+        items={NAV}
+        onNavigate={() => undefined}
+        user={OWNER}
+        onLoggedOut={onLoggedOut}
+      />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Account and settings' })).getByRole('button', { name: 'Log out' }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Log out of POWR?' })).getByRole('button', { name: 'Log out' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Account and settings' })).getByRole('button', {
+        name: 'Log out',
+      }),
+    )
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Log out of POWR?' })).getByRole('button', {
+        name: 'Log out',
+      }),
+    )
 
     await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
   })

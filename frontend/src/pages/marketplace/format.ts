@@ -19,7 +19,10 @@ export function formatMoney(amount: string | number): string {
 }
 
 export function formatWeekdays(days: number[]): string {
-  return [...days].sort((a, b) => a - b).map((d) => WEEKDAYS[d] ?? '?').join(', ')
+  return [...days]
+    .sort((a, b) => a - b)
+    .map((d) => WEEKDAYS[d] ?? '?')
+    .join(', ')
 }
 
 export function formatMinimum(amount: string | null): string {
@@ -29,15 +32,21 @@ export function formatMinimum(amount: string | null): string {
 // timeZone 'UTC' shows a plain date (e.g. a USDA report date, sent as midnight UTC) as that
 // same date; in the local time zone it would read as the evening before in the Americas.
 export function formatDate(iso: string, timeZone?: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone })
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone,
+  })
 }
 
 // "$12.50 / kg", or "$3.53–$4.06 / kg" for a reference price range
 export function formatUnitPrice(row: PriceComparison): string {
   const low = formatMoney(row.price_per_unit)
-  const price = row.price_per_unit_high && row.price_per_unit_high !== row.price_per_unit
-    ? `${low}–${formatMoney(row.price_per_unit_high)}`
-    : low
+  const price =
+    row.price_per_unit_high && row.price_per_unit_high !== row.price_per_unit
+      ? `${low}–${formatMoney(row.price_per_unit_high)}`
+      : low
   return `${price} / ${row.unit}`
 }
 
@@ -48,7 +57,11 @@ const PER_UNIT: Record<UnitKind, { unit: string; baseUnits: number }> = {
 }
 
 // "$13.90 / kg" for a $27.80 pack of 2000 g: lets packs of different sizes be compared
-export function formatPerUnit(pricePerPack: string, packSizeBaseUnit: string, kind: UnitKind): string {
+export function formatPerUnit(
+  pricePerPack: string,
+  packSizeBaseUnit: string,
+  kind: UnitKind,
+): string {
   const { unit, baseUnits } = PER_UNIT[kind]
   return `${formatMoney((Number(pricePerPack) / Number(packSizeBaseUnit)) * baseUnits)} / ${unit}`
 }
@@ -82,8 +95,10 @@ function minimumOf(row: PriceComparison): number {
 // Rows of different units (kg vs each) can't be compared by price, so price sorts keep each
 // unit together. Reference prices have no minimum, so they go last on that sort.
 const COMPARE: Record<ComparisonSort, (a: PriceComparison, b: PriceComparison) => number> = {
-  'price-asc': (a, b) => a.unit.localeCompare(b.unit) || Number(a.price_per_unit) - Number(b.price_per_unit),
-  'price-desc': (a, b) => a.unit.localeCompare(b.unit) || Number(b.price_per_unit) - Number(a.price_per_unit),
+  'price-asc': (a, b) =>
+    a.unit.localeCompare(b.unit) || Number(a.price_per_unit) - Number(b.price_per_unit),
+  'price-desc': (a, b) =>
+    a.unit.localeCompare(b.unit) || Number(b.price_per_unit) - Number(a.price_per_unit),
   vendor: (a, b) => vendorName(a).localeCompare(vendorName(b)),
   minimum: (a, b) => minimumOf(a) - minimumOf(b),
   updated: (a, b) => Date.parse(b.price_updated_at) - Date.parse(a.price_updated_at),
@@ -99,14 +114,18 @@ export function cheapestQuoteIds(rows: PriceComparison[]): Set<string> {
   for (const row of rows) {
     if (row.type !== 'quote') continue
     const current = best.get(row.unit)
-    if (!current || Number(row.price_per_unit) < Number(current.price_per_unit)) best.set(row.unit, row)
+    if (!current || Number(row.price_per_unit) < Number(current.price_per_unit))
+      best.set(row.unit, row)
   }
   return new Set([...best.values()].map((row) => row.id))
 }
 
 // The restaurant's ingredient with the same name (any capitals) that is measured the same way
 // (weight, volume or count), if any. "Add to my vendors" chooses it for the product.
-export function matchingIngredient(product: MarketplaceProduct, ingredients: Ingredient[]): Ingredient | undefined {
+export function matchingIngredient(
+  product: MarketplaceProduct,
+  ingredients: Ingredient[],
+): Ingredient | undefined {
   const name = product.ingredient_name.trim().toLowerCase()
   return ingredients.find((i) => i.kind === product.kind && i.name.trim().toLowerCase() === name)
 }

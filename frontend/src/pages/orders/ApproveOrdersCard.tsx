@@ -44,10 +44,13 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
   useEffect(() => {
     if (!open) return
     if (checked < orders.length) {
-      const timer = setTimeout(() => {
-        callbacks.current.onApproved(orders[checked].id)
-        setChecked(checked + 1)
-      }, reduce ? 0 : CHECK_MS)
+      const timer = setTimeout(
+        () => {
+          callbacks.current.onApproved(orders[checked].id)
+          setChecked(checked + 1)
+        },
+        reduce ? 0 : CHECK_MS,
+      )
       return () => clearTimeout(timer)
     }
     const timer = finished
@@ -89,16 +92,27 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
         onAnimationComplete={() => setOpen(true)}
       >
         <header className="approve-card-head">
-          <span className={`approve-card-icon${finished ? ' done' : ''}`}><ClipboardText size={24} weight="duotone" /></span>
+          <span className={`approve-card-icon${finished ? ' done' : ''}`}>
+            <ClipboardText size={24} weight="duotone" />
+          </span>
           <div>
-            <h2 id="approve-card-title" aria-live="polite">{title}</h2>
-            <p className="label">{finished ? 'Locked and ready for your suppliers' : 'Checking each supplier'}</p>
+            <h2 id="approve-card-title" aria-live="polite">
+              {title}
+            </h2>
+            <p className="label">
+              {finished ? 'Locked and ready for your suppliers' : 'Checking each supplier'}
+            </p>
           </div>
         </header>
 
         <ul className="approve-card-list">
           {orders.map((order, index) => {
-            const state = index < checked ? 'done' : index === checked && open && !finished ? 'checking' : 'waiting'
+            const state =
+              index < checked
+                ? 'done'
+                : index === checked && open && !finished
+                  ? 'checking'
+                  : 'waiting'
             return (
               <motion.li
                 key={order.id}
@@ -109,7 +123,9 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
               >
                 <span className="approve-card-state" aria-hidden="true">
                   {state === 'done' && <DrawnCheck />}
-                  {state === 'checking' && <CircleNotch size={22} weight="bold" className="approve-card-spin" />}
+                  {state === 'checking' && (
+                    <CircleNotch size={22} weight="bold" className="approve-card-spin" />
+                  )}
                   {state === 'waiting' && <span className="approve-card-dot" />}
                 </span>
                 <span className="approve-card-vendor">
@@ -117,7 +133,9 @@ export function ApproveOrdersCard({ orders, onApproved, onClose }: ApproveOrders
                   <span className="label">Delivery {order.delivery}</span>
                 </span>
                 <span className="approve-card-amount">{money(order.total)}</span>
-                <span className="visually-hidden">{state === 'done' ? 'approved' : state === 'checking' ? 'checking' : 'waiting'}</span>
+                <span className="visually-hidden">
+                  {state === 'done' ? 'approved' : state === 'checking' ? 'checking' : 'waiting'}
+                </span>
               </motion.li>
             )
           })}
