@@ -51,17 +51,14 @@ export function ProfileMenu({ user, onLoggedOut }: { user: AuthUser; onLoggedOut
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <span className="landing-avatar" aria-hidden="true">{initials(user.email)}</span>
+        <span className="landing-avatar" aria-hidden="true">
+          {initials(user.email)}
+        </span>
         <StableText i18nKey="nav.profile" />
         <CaretDown size={14} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label={t('nav.profile')}
-          className="landing-profile-menu"
-        >
+        <div id={menuId} role="menu" aria-label={t('nav.profile')} className="landing-profile-menu">
           <div role="none" className="landing-profile-who">
             <span>{t('nav.account')}</span>
             <strong title={user.email}>{user.email}</strong>
@@ -84,7 +81,11 @@ export function ProfileMenu({ user, onLoggedOut }: { user: AuthUser; onLoggedOut
           </button>
         </div>
       )}
-      <LogoutDialog open={confirming} onClose={() => setConfirming(false)} onLoggedOut={onLoggedOut} />
+      <LogoutDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onLoggedOut={onLoggedOut}
+      />
     </div>
   )
 }

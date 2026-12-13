@@ -31,7 +31,11 @@ export function HowItWorks() {
     <span className="landing-stack">
       <strong>{t('how.recipe.dish')}</strong>
       <span className="landing-chips">
-        {chips.map((chip) => <span key={chip} className="landing-chip">{chip}</span>)}
+        {chips.map((chip) => (
+          <span key={chip} className="landing-chip">
+            {chip}
+          </span>
+        ))}
       </span>
     </span>,
     <>
@@ -45,14 +49,21 @@ export function HowItWorks() {
   return (
     <section id="how" className="landing-section" aria-labelledby="how-title">
       <div className="landing-container">
-        <SectionIntro id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} lead={t('how.lead')} />
+        <SectionIntro
+          id="how-title"
+          eyebrow={t('how.eyebrow')}
+          title={t('how.title')}
+          lead={t('how.lead')}
+        />
         <ol className="landing-steps">
           {steps.map((step, index) => (
             <li key={step.title} className="landing-step">
               <span className="landing-step-number">{`0${index + 1} / 03`}</span>
               <h3 className="landing-h3">{step.title}</h3>
               <p className="landing-step-body">{step.body}</p>
-              <div className="landing-step-picture" aria-hidden="true">{pictures[index]}</div>
+              <div className="landing-step-picture" aria-hidden="true">
+                {pictures[index]}
+              </div>
             </li>
           ))}
         </ol>

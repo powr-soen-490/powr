@@ -43,7 +43,9 @@ describe('Landing page top bar', () => {
     renderLanding()
 
     expect(topBar().getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login')
-    expect(topBar().getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('#request')
+    expect(topBar().getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe(
+      '#request',
+    )
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
     expect(nav.getByRole('link', { name: 'Features' }).getAttribute('href')).toBe('#features')
     expect(nav.getByRole('link', { name: 'About' }).getAttribute('href')).toBe('#about')
@@ -139,8 +141,12 @@ describe('Landing page top bar', () => {
 
     fireEvent.click(topBar().getByRole('button', { name: 'FR' }))
 
-    expect(topBar().getByRole('button', { name: 'EN' }).querySelector('.landing-lang-pill')).toBeNull()
-    expect(topBar().getByRole('button', { name: 'FR' }).querySelector('.landing-lang-pill')).not.toBeNull()
+    expect(
+      topBar().getByRole('button', { name: 'EN' }).querySelector('.landing-lang-pill'),
+    ).toBeNull()
+    expect(
+      topBar().getByRole('button', { name: 'FR' }).querySelector('.landing-lang-pill'),
+    ).not.toBeNull()
   })
 
   it('keeps both translations of the bar labels so its width does not change with the language', () => {

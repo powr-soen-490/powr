@@ -27,10 +27,19 @@ export function About() {
                   <dt>{t(`about.roles.${area}`)}</dt>
                   <dd>
                     {members.map(({ handle, lead }) => (
-                      <a key={handle} className="landing-handle" href={`https://github.com/${handle}`}>
+                      <a
+                        key={handle}
+                        className="landing-handle"
+                        href={`https://github.com/${handle}`}
+                      >
                         <GithubLogo size={14} aria-hidden="true" />
                         {handle}
-                        {lead && <> <span className="landing-handle-lead">{t('about.lead')}</span></>}
+                        {lead && (
+                          <>
+                            {' '}
+                            <span className="landing-handle-lead">{t('about.lead')}</span>
+                          </>
+                        )}
                       </a>
                     ))}
                   </dd>

@@ -67,11 +67,7 @@
     },
     "recipe": {
       "dish": "Souvlaki au poulet",
-      "chips": [
-        "Poulet 180 g",
-        "Pita 1",
-        "Tzatziki 60 g"
-      ]
+      "chips": ["Poulet 180 g", "Pita 1", "Tzatziki 60 g"]
     },
     "order": {
       "supplier": "Coastal Produce",

@@ -17,7 +17,13 @@ import { Footer } from './Footer'
 import './Landing.css'
 
 // The public page at /: what powr does, in one scroll, in English or French (U-S #19, #230).
-export function LandingPage({ user, onLoggedOut }: { user: AuthUser | null; onLoggedOut: () => void }) {
+export function LandingPage({
+  user,
+  onLoggedOut,
+}: {
+  user: AuthUser | null
+  onLoggedOut: () => void
+}) {
   const { i18n } = useTranslation()
   useEffect(() => {
     trackEvent('landing_page_view')

@@ -33,7 +33,15 @@ function readRequest(form: HTMLFormElement): AccessRequestForm {
   }
 }
 
-function Field({ label, name, type = 'text', inputMode, autoComplete, placeholder, required = true }: {
+function Field({
+  label,
+  name,
+  type = 'text',
+  inputMode,
+  autoComplete,
+  placeholder,
+  required = true,
+}: {
   label: string
   name: string
   type?: string
@@ -81,9 +89,18 @@ function AccessForm({ onSent }: { onSent: () => void }) {
   }
 
   return (
-    <form className="landing-form" aria-label={t('request.form.label')} onSubmit={(event) => void handleSubmit(event)}>
+    <form
+      className="landing-form"
+      aria-label={t('request.form.label')}
+      onSubmit={(event) => void handleSubmit(event)}
+    >
       <div className="landing-form-row">
-        <Field label={t('request.form.name')} name="name" autoComplete="name" placeholder={t('request.form.namePlaceholder')} />
+        <Field
+          label={t('request.form.name')}
+          name="name"
+          autoComplete="name"
+          placeholder={t('request.form.namePlaceholder')}
+        />
         <Field
           label={t('request.form.email')}
           name="email"
@@ -110,16 +127,35 @@ function AccessForm({ onSent }: { onSent: () => void }) {
         </div>
       </fieldset>
       {/* Text, not type="url": people type "www.myresto.com" without https://. */}
-      <Field label={t('request.form.website')} name="website" inputMode="url" autoComplete="url" placeholder="www.yourrestaurant.com" required={false} />
+      <Field
+        label={t('request.form.website')}
+        name="website"
+        inputMode="url"
+        autoComplete="url"
+        placeholder="www.yourrestaurant.com"
+        required={false}
+      />
       <label className="landing-field">
         <span>
           {t('request.form.note')}
           <span className="landing-optional"> {t('request.form.optional')}</span>
         </span>
-        <textarea className="input landing-textarea" name="note" rows={3} placeholder={t('request.form.notePlaceholder')} />
+        <textarea
+          className="input landing-textarea"
+          name="note"
+          rows={3}
+          placeholder={t('request.form.notePlaceholder')}
+        />
       </label>
       {/* Honeypot: hidden from people and screen readers, left for bots to fill in. */}
-      <input className="landing-honeypot" type="text" name="company_fax" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <input
+        className="landing-honeypot"
+        type="text"
+        name="company_fax"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+      />
       <button type="submit" className="btn btn-primary landing-btn-large" disabled={sending}>
         {sending ? t('request.form.sending') : t('request.form.submit')}
       </button>
@@ -135,12 +171,10 @@ function Thanks() {
   useEffect(() => heading.current?.focus(), [])
   return (
     <div className="landing-form landing-thanks" role="status">
-      <span className="landing-thanks-icon" aria-hidden="true"><Check size={22} weight="bold" /></span>
-      <h3
-        ref={heading}
-        tabIndex={-1}
-        className="landing-h3"
-      >
+      <span className="landing-thanks-icon" aria-hidden="true">
+        <Check size={22} weight="bold" />
+      </span>
+      <h3 ref={heading} tabIndex={-1} className="landing-h3">
         {t('request.thanks')}
       </h3>
       <p>{t('request.thanksBody')}</p>
@@ -157,18 +191,34 @@ export function RequestAccess() {
     <section id="request" className="landing-section landing-dark" aria-labelledby="request-title">
       <div className="landing-container landing-request">
         <div className="landing-request-text">
-          <SectionIntro id="request-title" eyebrow={t('request.eyebrow')} title={
+          <SectionIntro
+            id="request-title"
+            eyebrow={t('request.eyebrow')}
+            title={
               // The brand's own wordmark in place of the word "powr".
-              <Trans i18nKey="request.title" components={{ 1: <img className="landing-wordmark-inline" src={wordmark} alt="POWR" /> }} />
-            } lead={t('request.lead')} />
+              <Trans
+                i18nKey="request.title"
+                components={{
+                  1: <img className="landing-wordmark-inline" src={wordmark} alt="POWR" />,
+                }}
+              />
+            }
+            lead={t('request.lead')}
+          />
           <ul className="landing-request-points">
             {points.map((point) => (
-              <li key={point}><Check size={18} weight="bold" aria-hidden="true" />{point}</li>
+              <li key={point}>
+                <Check size={18} weight="bold" aria-hidden="true" />
+                {point}
+              </li>
             ))}
             <li>
               <EnvelopeSimple size={18} aria-hidden="true" />
               <span>
-                <Trans i18nKey="request.questions" components={{ 1: <a href={`mailto:${CONTACT_EMAIL}`} /> }} />
+                <Trans
+                  i18nKey="request.questions"
+                  components={{ 1: <a href={`mailto:${CONTACT_EMAIL}`} /> }}
+                />
               </span>
             </li>
           </ul>

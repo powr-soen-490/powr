@@ -32,11 +32,16 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
               <ArrowRight size={16} aria-hidden="true" />
             </a>
           )}
-          <a className="btn btn-secondary landing-btn-large" href="#how">{t('hero.secondary')}</a>
+          <a className="btn btn-secondary landing-btn-large" href="#how">
+            {t('hero.secondary')}
+          </a>
         </div>
         <ul className="landing-checks">
           {checks.map((check) => (
-            <li key={check}><Check size={16} weight="bold" aria-hidden="true" />{check}</li>
+            <li key={check}>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              {check}
+            </li>
           ))}
         </ul>
       </div>

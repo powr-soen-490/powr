@@ -252,16 +252,29 @@ describe('Landing page', () => {
 
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stop food waste before it’s ordered.' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Stop food waste before it’s ordered.',
+      }),
+    ).toBeTruthy()
     expect(screen.getByTestId('path').textContent).toBe('/')
   })
 
   it('shows the landing page while the session check is still running', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    )
 
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stop food waste before it’s ordered.' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Stop food waste before it’s ordered.',
+      }),
+    ).toBeTruthy()
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Log in' })).toBeTruthy()
   })
 
@@ -270,7 +283,9 @@ describe('Landing page', () => {
 
     renderAt('/')
 
-    expect(within(await screen.findByRole('banner')).getByRole('link', { name: 'Log in' })).toBeTruthy()
+    expect(
+      within(await screen.findByRole('banner')).getByRole('link', { name: 'Log in' }),
+    ).toBeTruthy()
   })
 
   it('shows the Profile menu at / to a signed-in visitor', async () => {

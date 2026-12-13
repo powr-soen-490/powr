@@ -21,8 +21,12 @@ export function TopBar({ user, onLoggedOut }: { user: AuthUser | null; onLoggedO
             <img src={wordmark} alt="" width={63} height={38} />
           </a>
           <nav aria-label={t('nav.main')} className="landing-bar-nav">
-            <a className="landing-nav-link" href="#features">{t('nav.features')}</a>
-            <a className="landing-nav-link" href="#about">{t('nav.about')}</a>
+            <a className="landing-nav-link" href="#features">
+              {t('nav.features')}
+            </a>
+            <a className="landing-nav-link" href="#about">
+              {t('nav.about')}
+            </a>
           </nav>
         </div>
         <div className="landing-bar-right">
@@ -31,7 +35,9 @@ export function TopBar({ user, onLoggedOut }: { user: AuthUser | null; onLoggedO
             <ProfileMenu user={user} onLoggedOut={onLoggedOut} />
           ) : (
             <>
-              <Link className="landing-nav-link" to="/login"><StableText i18nKey="nav.login" /></Link>
+              <Link className="landing-nav-link" to="/login">
+                <StableText i18nKey="nav.login" />
+              </Link>
               <a className="btn btn-primary landing-bar-cta" href="#request">
                 <StableText i18nKey="nav.requestAccess" />
               </a>

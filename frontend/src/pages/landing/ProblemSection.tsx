@@ -13,7 +13,12 @@ export function ProblemSection() {
     <section className="landing-section landing-dark" aria-labelledby="problem-title">
       <div className="landing-container landing-problem">
         <div className="landing-problem-text">
-          <SectionIntro id="problem-title" eyebrow={t('problem.eyebrow')} title={t('problem.title')} lead={t('problem.body')} />
+          <SectionIntro
+            id="problem-title"
+            eyebrow={t('problem.eyebrow')}
+            title={t('problem.title')}
+            lead={t('problem.body')}
+          />
         </div>
         <div className="landing-stat">
           <div className="landing-stat-rule" aria-hidden="true" />

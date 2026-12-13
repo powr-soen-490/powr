@@ -60,13 +60,24 @@ const CARDS: { key: 'forecast' | 'recipes' | 'orders' | 'vendors'; picture: Reac
 export function Features() {
   const { t } = useTranslation()
   return (
-    <section id="features" className="landing-section landing-section-cream" aria-labelledby="features-title">
+    <section
+      id="features"
+      className="landing-section landing-section-cream"
+      aria-labelledby="features-title"
+    >
       <div className="landing-container">
-        <SectionIntro id="features-title" eyebrow={t('features.eyebrow')} title={t('features.title')} lead={t('features.lead')} />
+        <SectionIntro
+          id="features-title"
+          eyebrow={t('features.eyebrow')}
+          title={t('features.title')}
+          lead={t('features.lead')}
+        />
         <div className="landing-cards">
           {CARDS.map(({ key, picture }) => (
             <article key={key} className="landing-card">
-              <div className="landing-card-picture" aria-hidden="true">{picture}</div>
+              <div className="landing-card-picture" aria-hidden="true">
+                {picture}
+              </div>
               <div className="landing-card-text">
                 <h3 className="landing-h3">{t(`features.${key}.title`)}</h3>
                 <p>{t(`features.${key}.body`)}</p>

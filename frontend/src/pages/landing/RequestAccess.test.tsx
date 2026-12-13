@@ -20,7 +20,9 @@ function form() {
 function fillRequired() {
   fireEvent.change(form().getByLabelText('Your name'), { target: { value: 'John Smith' } })
   fireEvent.change(form().getByLabelText('Email'), { target: { value: 'john@example.com' } })
-  fireEvent.change(form().getByLabelText('Restaurant name'), { target: { value: 'Olive Street Kitchen' } })
+  fireEvent.change(form().getByLabelText('Restaurant name'), {
+    target: { value: 'Olive Street Kitchen' },
+  })
   fireEvent.change(form().getByLabelText('City'), { target: { value: 'Tampa' } })
 }
 
@@ -60,7 +62,9 @@ describe('Request access form', () => {
     render(<RequestAccess />)
     fillRequired()
     fireEvent.click(form().getByLabelText('Other POS'))
-    fireEvent.change(form().getByLabelText(/Restaurant website/), { target: { value: '  https://olive.example  ' } })
+    fireEvent.change(form().getByLabelText(/Restaurant website/), {
+      target: { value: '  https://olive.example  ' },
+    })
     fireEvent.change(form().getByLabelText(/Note/), { target: { value: '   ' } })
 
     submit()
@@ -97,9 +101,15 @@ describe('Request access form', () => {
     render(<RequestAccess />)
     await act(() => i18n.changeLanguage('fr'))
     const french = within(screen.getByRole('form', { name: fr.request.form.label }))
-    fireEvent.change(french.getByLabelText(fr.request.form.name), { target: { value: 'Jean Tremblay' } })
-    fireEvent.change(french.getByLabelText(fr.request.form.email), { target: { value: 'jean@example.com' } })
-    fireEvent.change(french.getByLabelText(fr.request.form.restaurant), { target: { value: 'Chez Jean' } })
+    fireEvent.change(french.getByLabelText(fr.request.form.name), {
+      target: { value: 'Jean Tremblay' },
+    })
+    fireEvent.change(french.getByLabelText(fr.request.form.email), {
+      target: { value: 'jean@example.com' },
+    })
+    fireEvent.change(french.getByLabelText(fr.request.form.restaurant), {
+      target: { value: 'Chez Jean' },
+    })
     fireEvent.change(french.getByLabelText(fr.request.form.city), { target: { value: 'Montréal' } })
 
     fireEvent.click(french.getByRole('button', { name: fr.request.form.submit }))
@@ -128,11 +138,15 @@ describe('Request access form', () => {
   it('accepts a website typed without https://', async () => {
     render(<RequestAccess />)
     fillRequired()
-    fireEvent.change(form().getByLabelText(/Restaurant website/), { target: { value: 'www.olive.example' } })
+    fireEvent.change(form().getByLabelText(/Restaurant website/), {
+      target: { value: 'www.olive.example' },
+    })
 
     submit()
 
     await screen.findByText(THANKS)
-    expect(submitAccessRequest).toHaveBeenCalledWith(expect.objectContaining({ website: 'www.olive.example' }))
+    expect(submitAccessRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ website: 'www.olive.example' }),
+    )
   })
 })

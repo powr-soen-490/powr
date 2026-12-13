@@ -25,11 +25,7 @@
     "cta": "Request access",
     "ctaSignedIn": "Go to dashboard",
     "secondary": "See how it works",
-    "checks": [
-      "Runs on your Toast data",
-      "No cameras or scales",
-      "You approve every order"
-    ],
+    "checks": ["Runs on your Toast data", "No cameras or scales", "You approve every order"],
     "imageAlt": "The POWR dashboard’s Recommended orders page: $839 of orders this week across three suppliers, with Costco’s order line by line, the reason for each quantity and one quantity changed by hand.",
     "caption": "The POWR dashboard, shown with a sample restaurant and sample data."
   },
@@ -67,11 +63,7 @@
     },
     "recipe": {
       "dish": "Chicken souvlaki",
-      "chips": [
-        "Chicken 180 g",
-        "Pita 1",
-        "Tzatziki 60 g"
-      ]
+      "chips": ["Chicken 180 g", "Pita 1", "Tzatziki 60 g"]
     },
     "order": {
       "supplier": "Coastal Produce",

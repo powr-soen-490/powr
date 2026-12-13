@@ -11,7 +11,8 @@ const CONTACT_EMAIL = 'powrcapstone@gmail.com'
 const REPOSITORY = 'https://github.com/powr-soen-490/powr'
 // The EULA, which also holds the privacy terms (sections 4 to 9), on the project wiki. The page
 // name has a Unicode hyphen (U+2010) in "end‐user".
-const EULA_URL = 'https://github.com/powr-soen-490/powr/wiki/User-consent-and-end%E2%80%90user-license-agreement'
+const EULA_URL =
+  'https://github.com/powr-soen-490/powr/wiki/User-consent-and-end%E2%80%90user-license-agreement'
 
 export function Footer({ user }: { user: AuthUser | null }) {
   const { t } = useTranslation()
@@ -29,7 +30,11 @@ export function Footer({ user }: { user: AuthUser | null }) {
               <a href="#features">{t('nav.features')}</a>
               <a href="#how">{t('footer.howItWorks')}</a>
               <a href="#request">{t('nav.requestAccess')}</a>
-              {user ? <Link to={APP_PATH}>{t('nav.dashboard')}</Link> : <Link to="/login">{t('nav.login')}</Link>}
+              {user ? (
+                <Link to={APP_PATH}>{t('nav.dashboard')}</Link>
+              ) : (
+                <Link to="/login">{t('nav.login')}</Link>
+              )}
             </div>
             <div className="landing-footer-column">
               <p className="landing-footer-heading">{t('footer.project')}</p>
