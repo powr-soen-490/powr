@@ -143,7 +143,7 @@ AS $$
 DECLARE
     affected_user_id UUID;
 BEGIN
-    affected_user_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.user_id ELSE NEW.user_id END;
+    affected_user_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END;
     PERFORM refresh_restaurant_onboarding_progress(rm.restaurant_id)
     FROM restaurant_memberships rm
     WHERE rm.user_id = affected_user_id AND rm.role = 'owner';
