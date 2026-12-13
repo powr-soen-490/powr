@@ -5,7 +5,8 @@
 import os
 import uuid
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import Any, Protocol
+from urllib.parse import unquote
 
 import httpx2
 import psycopg
@@ -36,6 +37,18 @@ TEST_PASSWORD = "Str0ng!Password"
 
 
 TOAST_API_DOMAIN = "toasttab.com"
+PLATFORM_ADMIN_EMAIL = "team@powr.example.com"
+
+
+class KitchenManagerFactory(Protocol):
+    def __call__(
+        self,
+        owner: TestClient,
+        email: str,
+        restaurant_id: str,
+        *,
+        existing_client: TestClient | None = None,
+    ) -> tuple[TestClient, str]: ...
 
 
 def _refuse_toast(request: httpx2.Request) -> None:
@@ -165,6 +178,62 @@ def make_client(api_app: FastAPI) -> Iterator[Callable[[], TestClient]]:
     yield make
     for client in clients:
         client.close()
+
+
+@pytest.fixture
+def platform_admin(make_client: Callable[[], TestClient], migrated_engine: Engine) -> TestClient:
+    """A signed-in powr team member (no restaurant), for approval-flow integration tests."""
+    client = make_client()
+    response = client.post("/api/auth/signup", json=signup_payload(PLATFORM_ADMIN_EMAIL))
+    assert response.status_code == 201, response.text
+    with migrated_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE users SET is_platform_admin = TRUE WHERE email = :email"),
+            {"email": PLATFORM_ADMIN_EMAIL},
+        )
+    return client
+
+
+@pytest.fixture
+def add_kitchen_manager(
+    make_client: Callable[[], TestClient],
+    platform_admin: TestClient,
+    email_outbox: FakeEmailSender,
+) -> KitchenManagerFactory:
+    """Request, approve and accept an invite for a restaurant's kitchen manager."""
+
+    def add(
+        owner: TestClient,
+        email: str,
+        restaurant_id: str,
+        *,
+        existing_client: TestClient | None = None,
+    ) -> tuple[TestClient, str]:
+        requested = owner.post("/api/invites", json={"email": email})
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+        approved = platform_admin.post(f"/api/admin/access-requests/{request_id}/approve")
+        assert approved.status_code == 200, approved.text
+
+        message = [item for item in email_outbox.sent if item.to == email][-1]
+        token = unquote(message.text.split("token=", 1)[1].split()[0])
+        manager = existing_client or make_client()
+        if existing_client is None:
+            signed_up = manager.post("/api/auth/signup", json=signup_payload(email))
+            assert signed_up.status_code == 201, signed_up.text
+            user_id = signed_up.json()["user_id"]
+        else:
+            user_id = manager.get("/api/auth/me").json()["user_id"]
+        joined = manager.post("/api/invites/join", json={"token": token})
+        assert joined.status_code == 201, joined.text
+        if existing_client is None:
+            selected = manager.put(
+                "/api/auth/current-restaurant", json={"restaurant_id": restaurant_id}
+            )
+            assert selected.status_code == 200, selected.text
+        return manager, user_id
+
+    return add
 
 
 def signup_payload(email: str, **overrides: Any) -> dict[str, Any]:
