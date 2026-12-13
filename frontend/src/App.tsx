@@ -43,6 +43,7 @@ import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { ToastSettings } from './pages/ToastSettings'
 import { SetupFlow } from './pages/setup/SetupFlow'
+import { LandingPage } from './pages/landing/LandingPage'
 import { readSetupFinished } from './lib/setupProgress'
 
 const SETUP_PATH = '/setup'
@@ -296,6 +297,7 @@ function App() {
   // The plug-in screen on the way to the Toast connection page (see PlugInScreen).
   const [plugging, setPlugging] = useState(false)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const openToastConnection = useCallback(() => {
     if (prefersReducedMotion()) void navigate(POS_SETTINGS_PATH)
     else setPlugging(true)
@@ -325,7 +327,9 @@ function App() {
     }
   }, [])
 
-  if (checkingSession) {
+  // The landing page shows at once, as for a signed-out visitor, and swaps in the Profile menu
+  // when the check answers: a slow server never keeps visitors on the loader.
+  if (checkingSession && pathname !== '/') {
     return <PowrLoader />
   }
 
@@ -355,8 +359,8 @@ function App() {
           }
         />
         <Route path={POS_SETTINGS_PATH} element={<PosSettingsRoute user={user} />} />
-        {/* / stays here until the landing page takes it over. */}
-        <Route path="/" element={<RedirectToApp />} />
+        {/* The public landing page, for visitors and signed-in users alike. */}
+        <Route path="/" element={<LandingPage user={user} onLoggedOut={() => setUser(null)} />} />
         <Route path="/settings/pos" element={<RedirectToApp />} />
         <Route path="*" element={<Navigate to={APP_PATH} replace />} />
       </Routes>

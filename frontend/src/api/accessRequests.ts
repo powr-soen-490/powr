@@ -83,3 +83,23 @@ export function resendAccessInvite(id: string): Promise<AccessDecision> {
 export function listRestaurantOnboardingProgress(): Promise<RestaurantOnboardingProgress[]> {
   return request<RestaurantOnboardingProgress[]>('GET', '/api/admin/onboarding-progress')
 }
+
+// A request for access sent from the landing page (U-S #20, #231).
+export interface AccessRequestForm {
+  name: string
+  email: string
+  restaurant_name: string
+  city: string
+  pos: 'toast' | 'other'
+  website: string | null
+  note: string | null
+  // The hidden honeypot field, sent as typed: people never see it, so only bots fill it in and
+  // the server drops those requests.
+  company_fax: string
+}
+
+// Sends the request. The endpoint, rate limit and "request received" email come with #234; until
+// then nothing is sent or stored, and the form thanks the visitor all the same.
+export async function submitAccessRequest(request: AccessRequestForm): Promise<void> {
+  void request
+}
