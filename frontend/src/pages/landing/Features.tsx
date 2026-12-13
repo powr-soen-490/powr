@@ -10,18 +10,24 @@ import { SectionIntro } from './SectionIntro'
 
 // Menu mapping is empty until Toast sales are imported, and the only Toast data in development is
 // a scrubbed week of a real restaurant, so this card is a drawing of the recipe editor rather than
-// a screenshot. It shows only what the editor does today: ingredients and modifiers.
+// a screenshot. It shows only what the editor does today: ingredients and modifiers. Like the
+// screenshots beside it, it stays in English whatever the page's language.
+const RECIPE_ROWS: [string, string][] = [
+  ['Chicken thigh', '180 g'],
+  ['Pita bread', '1 each'],
+  ['Tzatziki', '60 g'],
+  ['Tomato', '40 g'],
+]
+
 function RecipePicture() {
-  const { t } = useTranslation()
-  const rows = t('features.recipes.rows', { returnObjects: true }) as [string, string][]
   return (
     <div className="landing-card-drawing">
       <div className="landing-card-meta">
-        <strong>{t('features.recipes.dish')}</strong>
-        <span>{t('features.recipes.meta')}</span>
+        <strong>Chicken souvlaki plate</strong>
+        <span>Toast item · $18.50</span>
       </div>
       <div className="landing-mini-table">
-        {rows.map(([ingredient, amount]) => (
+        {RECIPE_ROWS.map(([ingredient, amount]) => (
           <div key={ingredient} className="landing-mini-row">
             <span>{ingredient}</span>
             <span className="landing-muted">{amount}</span>
@@ -29,8 +35,8 @@ function RecipePicture() {
         ))}
       </div>
       <div className="landing-inline">
-        <span className="landing-chip">{t('features.recipes.modifier')}</span>
-        <span className="landing-muted">{t('features.recipes.modifierEffect')}</span>
+        <span className="landing-chip">Modifier: extra feta</span>
+        <span className="landing-muted">adds Feta 30 g</span>
       </div>
     </div>
   )

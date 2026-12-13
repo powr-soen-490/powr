@@ -20,7 +20,7 @@ export function Footer({ user }: { user: AuthUser | null }) {
       <div className="landing-container">
         <div className="landing-footer-top">
           <div className="landing-footer-brand">
-            <img src={wordmark} alt="powr" width={73} height={44} />
+            <img src={wordmark} alt="POWR" width={73} height={44} />
             <p>{t('footer.tagline')}</p>
           </div>
           <nav aria-label={t('footer.label')} className="landing-footer-nav">

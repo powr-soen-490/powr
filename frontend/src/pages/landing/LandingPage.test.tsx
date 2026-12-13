@@ -107,6 +107,15 @@ describe('Landing page top bar', () => {
     expect(localStorage.getItem('powr.language')).toBe('fr')
   })
 
+  it('keeps the recipe drawing in English, like the screenshots, when the page is in French', () => {
+    renderLanding()
+
+    fireEvent.click(topBar().getByRole('button', { name: 'FR' }))
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Éditeur de recettes' })).toBeTruthy()
+    expect(screen.getByText('Chicken souvlaki plate')).toBeTruthy()
+  })
+
   it('counts one page visit', () => {
     renderLanding()
 

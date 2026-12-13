@@ -159,7 +159,7 @@ export function RequestAccess() {
         <div className="landing-request-text">
           <SectionIntro id="request-title" eyebrow={t('request.eyebrow')} title={
               // The brand's own wordmark in place of the word "powr".
-              <Trans i18nKey="request.title" components={{ 1: <img className="landing-wordmark-inline" src={wordmark} alt="powr" /> }} />
+              <Trans i18nKey="request.title" components={{ 1: <img className="landing-wordmark-inline" src={wordmark} alt="POWR" /> }} />
             } lead={t('request.lead')} />
           <ul className="landing-request-points">
             {points.map((point) => (

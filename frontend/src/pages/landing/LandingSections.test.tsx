@@ -46,7 +46,7 @@ describe('Landing page sections', () => {
     expect(hero.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#request', '#how'])
     expect(hero.getByText('Early access · For restaurants on Toast')).toBeTruthy()
     expect(hero.getByRole('img', { name: /Recommended orders page/ })).toBeTruthy()
-    expect(hero.getByText('The powr dashboard, shown with a sample restaurant and sample data.')).toBeTruthy()
+    expect(hero.getByText('The POWR dashboard, shown with a sample restaurant and sample data.')).toBeTruthy()
   })
 
   it('shows the problem stat with its source', () => {
@@ -136,7 +136,7 @@ describe('Landing page sections', () => {
   it('has a request access section the top bar links to', () => {
     renderLanding()
 
-    const heading = section('request').getByRole('heading', { level: 2, name: 'Try powr in your kitchen.' })
-    expect(within(heading).getByRole('img', { name: 'powr' })).toBeTruthy()
+    const heading = section('request').getByRole('heading', { level: 2, name: 'Try POWR in your kitchen.' })
+    expect(within(heading).getByRole('img', { name: 'POWR' })).toBeTruthy()
   })
 })
