@@ -81,7 +81,7 @@ Rules:
 - **Decisions** for the meeting (In / Later / Out) and next steps.
 - **Inspiration:** palette, logo, mood board and reference dashboards.
 
-The hi-fi mockups that apply this proposal are in [`../mockups/`](../mockups/).
+The hi-fi mockups that apply this proposal are in [`../mockups/dashboard/v2/`](../mockups/dashboard/v2/).
 
 ### Logo (v2)
 
