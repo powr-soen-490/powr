@@ -18,9 +18,10 @@ export function CountUp({ value }: { value: string }) {
   if (parts === null) return <>{value}</>
   const grouped = value.includes(',')
   // While counting, the number on its way; once there, the exact text given.
-  const display = !animate || shown === parts.value
-    ? value
-    : `${parts.prefix}${formatNumber(shown, parts.decimals, grouped)}${parts.suffix}`
+  const display =
+    !animate || shown === parts.value
+      ? value
+      : `${parts.prefix}${formatNumber(shown, parts.decimals, grouped)}${parts.suffix}`
   return (
     <>
       <span className="visually-hidden">{value}</span>

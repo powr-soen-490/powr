@@ -17,9 +17,12 @@ export function UpcomingDeliveries({ onReview }: { onReview: () => void }) {
     <section className="card home-deliveries" aria-labelledby="home-deliveries">
       <div className="home-card-head">
         <div>
-          <h2 id="home-deliveries" className="home-card-title">This week's orders</h2>
+          <h2 id="home-deliveries" className="home-card-title">
+            This week's orders
+          </h2>
           <p className="label home-card-caption">
-            {DELIVERIES.length} suppliers · {approved} approved, {DELIVERIES.length - approved} waiting
+            {DELIVERIES.length} suppliers · {approved} approved, {DELIVERIES.length - approved}{' '}
+            waiting
           </p>
         </div>
       </div>
@@ -28,7 +31,9 @@ export function UpcomingDeliveries({ onReview }: { onReview: () => void }) {
           <li key={order.vendor} className="home-list-row home-delivery-row">
             <span className="home-list-main">
               <strong>{order.vendor}</strong>
-              <span className="label">Delivery {order.delivery} · {order.items} items</span>
+              <span className="label">
+                Delivery {order.delivery} · {order.items} items
+              </span>
             </span>
             <strong className="home-delivery-total">{money(order.total)}</strong>
             <span className={`home-status ${order.approved ? 'approved' : 'waiting'}`}>

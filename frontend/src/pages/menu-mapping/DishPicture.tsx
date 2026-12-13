@@ -5,10 +5,24 @@ import { useState } from 'react'
 import { PictureDropZone } from '../../components/PictureDropZone'
 import { FoodIcon } from '../../components/FoodIcon'
 import { dishPlaceholder } from '../../lib/dishPicture'
-import { menuItemPictureKey, PictureError, savePicture, squarePicture, usePicture } from '../../lib/pictures'
+import {
+  menuItemPictureKey,
+  PictureError,
+  savePicture,
+  squarePicture,
+  usePicture,
+} from '../../lib/pictures'
 
 // A dish's tile: its uploaded photo, or a placeholder until there is one.
-export function DishPicture({ itemId, name, size }: { itemId: string; name: string; size: 'small' | 'large' }) {
+export function DishPicture({
+  itemId,
+  name,
+  size,
+}: {
+  itemId: string
+  name: string
+  size: 'small' | 'large'
+}) {
   const picture = usePicture(menuItemPictureKey(itemId))
   return (
     <span className={`mm-dish-picture ${size}${picture ? ' food-photo' : ''}`} aria-hidden="true">
@@ -19,7 +33,15 @@ export function DishPicture({ itemId, name, size }: { itemId: string; name: stri
 
 // Add, replace or remove a dish's photo. Kept in this browser until the API stores pictures
 // (#192), and saved straight away: a photo is not part of the recipe, so it needs no Save.
-export function DishPictureEditor({ itemId, name, disabled }: { itemId: string; name: string; disabled: boolean }) {
+export function DishPictureEditor({
+  itemId,
+  name,
+  disabled,
+}: {
+  itemId: string
+  name: string
+  disabled: boolean
+}) {
   const key = menuItemPictureKey(itemId)
   const picture = usePicture(key)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +53,11 @@ export function DishPictureEditor({ itemId, name, disabled }: { itemId: string; 
         setError('This browser has no room left to keep the photo.')
       }
     } catch (problem) {
-      setError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+      setError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
     }
   }
 
@@ -49,7 +75,11 @@ export function DishPictureEditor({ itemId, name, disabled }: { itemId: string; 
           }}
         />
       )}
-      {error && <p className="field-error" role="alert">{error}</p>}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

@@ -6,8 +6,18 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { SETTINGS_LINK } from '../layout/navigation'
 import { ToastSettings } from './ToastSettings'
 
-const owner = { user_id: 'user', restaurant_id: 'restaurant', email: 'owner@example.com', role: 'owner' }
-const metadata = { id: 'credential', pos_name: 'TOAST', client_id: 'saved-client', needs_reconnect: false }
+const owner = {
+  user_id: 'user',
+  restaurant_id: 'restaurant',
+  email: 'owner@example.com',
+  role: 'owner',
+}
+const metadata = {
+  id: 'credential',
+  pos_name: 'TOAST',
+  client_id: 'saved-client',
+  needs_reconnect: false,
+}
 const mykonos = { location_id: 'guid-1', location_name: 'Mykonos Grill - Boca NEW' }
 const CREDENTIALS = 'GET /api/pos/credentials?pos_name=TOAST'
 const CONNECTION = 'GET /api/pos/toast/connection'
@@ -18,7 +28,10 @@ const fetchMock = vi.fn<typeof fetch>()
 function json(body: unknown, status = 200, requestId?: string) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...(requestId ? { 'X-Request-ID': requestId } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(requestId ? { 'X-Request-ID': requestId } : {}),
+    },
   })
 }
 
@@ -35,11 +48,17 @@ function serve(routes: Record<string, (Response | Error)[]>) {
 }
 
 function calls(key: string) {
-  return fetchMock.mock.calls.filter(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key)
+  return fetchMock.mock.calls.filter(
+    ([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key,
+  )
 }
 
 function show(role = 'owner') {
-  return render(<MemoryRouter><ToastSettings user={{ ...owner, role }} /></MemoryRouter>)
+  return render(
+    <MemoryRouter>
+      <ToastSettings user={{ ...owner, role }} />
+    </MemoryRouter>,
+  )
 }
 
 function fill(clientId = 'my-client', secret = 'private-secret') {
@@ -72,10 +91,17 @@ describe('Toast connection form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect Toast' }))
     await screen.findByText('Connected')
 
-    expect(calls(CONNECT)).toEqual([['/api/pos/toast/connection', {
-      method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client_id: 'my-client', client_secret: 'private-secret' }),
-    }]])
+    expect(calls(CONNECT)).toEqual([
+      [
+        '/api/pos/toast/connection',
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_id: 'my-client', client_secret: 'private-secret' }),
+        },
+      ],
+    ])
     expect(screen.getByText('Mykonos Grill - Boca NEW')).toBeTruthy()
     expect(screen.getByText(/Connected to Mykonos Grill - Boca NEW\./)).toBeTruthy()
     expect((screen.getByLabelText('Client secret') as HTMLInputElement).value).toBe('')
@@ -106,7 +132,9 @@ describe('Toast connection form', () => {
     expect(calls(DISCONNECT)).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm disconnect' }))
     await screen.findByText('Not connected')
-    expect(calls(DISCONNECT)).toEqual([['/api/pos/toast/connection', { method: 'DELETE', credentials: 'include' }]])
+    expect(calls(DISCONNECT)).toEqual([
+      ['/api/pos/toast/connection', { method: 'DELETE', credentials: 'include' }],
+    ])
     expect(screen.queryByText('Mykonos Grill - Boca NEW')).toBeNull()
     expect((screen.getByLabelText('Client ID') as HTMLInputElement).value).toBe('')
   })
@@ -116,10 +144,14 @@ describe('Toast connection form', () => {
     show()
     await screen.findByText('Connected')
 
-    expect(screen.getByRole('list', { name: 'Set-up steps' }).querySelector('[aria-current="step"]')?.textContent)
-      .toContain('Connect Toast')
+    expect(
+      screen.getByRole('list', { name: 'Set-up steps' }).querySelector('[aria-current="step"]')
+        ?.textContent,
+    ).toContain('Connect Toast')
     expect(screen.getByRole('link', { name: /Next: import your sales history/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'POWR, go to the dashboard' }).getAttribute('href')).toBe('/app')
+    expect(
+      screen.getByRole('link', { name: 'POWR, go to the dashboard' }).getAttribute('href'),
+    ).toBe('/app')
   })
 
   it('has no next step while Toast is not connected', async () => {
@@ -190,22 +222,25 @@ describe('Toast connection form', () => {
     [429, 'Toast is limiting logins'],
     [502, "Couldn't reach Toast"],
     [500, 'Could not save or load Toast credentials'],
-  ])('explains a %i from connecting without echoing the server or the secret', async (status, message) => {
-    serve({
-      [CREDENTIALS]: [json({}, 404)],
-      [CONNECTION]: [json({}, 404)],
-      [CONNECT]: [json({ detail: 'private-secret' }, status, 'request-123')],
-    })
-    const view = show()
-    await screen.findByText('Not connected')
-    fill()
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Toast' }))
-    await screen.findByText('request-123')
-    expect(screen.getByRole('alert').textContent).toContain(message)
-    expect(view.container.innerHTML).not.toContain('private-secret')
-    expect(screen.getByText('Not connected')).toBeTruthy()
-    expect((screen.getByLabelText('Client secret') as HTMLInputElement).value).toBe('')
-  })
+  ])(
+    'explains a %i from connecting without echoing the server or the secret',
+    async (status, message) => {
+      serve({
+        [CREDENTIALS]: [json({}, 404)],
+        [CONNECTION]: [json({}, 404)],
+        [CONNECT]: [json({ detail: 'private-secret' }, status, 'request-123')],
+      })
+      const view = show()
+      await screen.findByText('Not connected')
+      fill()
+      fireEvent.click(screen.getByRole('button', { name: 'Connect Toast' }))
+      await screen.findByText('request-123')
+      expect(screen.getByRole('alert').textContent).toContain(message)
+      expect(view.container.innerHTML).not.toContain('private-secret')
+      expect(screen.getByText('Not connected')).toBeTruthy()
+      expect((screen.getByLabelText('Client secret') as HTMLInputElement).value).toBe('')
+    },
+  )
 
   it('keeps saving disabled until the initial status request can be retried', async () => {
     serve({
@@ -214,11 +249,15 @@ describe('Toast connection form', () => {
     })
     show()
     await screen.findByRole('alert')
-    expect((screen.getByLabelText('Client ID') as HTMLInputElement).closest('fieldset')?.disabled).toBe(true)
+    expect(
+      (screen.getByLabelText('Client ID') as HTMLInputElement).closest('fieldset')?.disabled,
+    ).toBe(true)
     expect(screen.queryByText('Not connected')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await screen.findByText('Connected')
-    await waitFor(() => expect((screen.getByLabelText('Client ID') as HTMLInputElement).value).toBe('saved-client'))
+    await waitFor(() =>
+      expect((screen.getByLabelText('Client ID') as HTMLInputElement).value).toBe('saved-client'),
+    )
   })
 })
 

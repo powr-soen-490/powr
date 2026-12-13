@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.core.auth import CurrentUser, SignedInUser, get_signed_in_user, require_owner
 from app.core.database import get_db
+from app.modules.access_requests import service as access_request_service
 from app.modules.invites import service
 
 OWNER = CurrentUser(uuid4(), "john@example.com", uuid4(), "Mykonos Grill", "owner")
@@ -34,20 +35,74 @@ def fail_with(error: Exception) -> object:
     return stub
 
 
-def test_create_returns_the_link(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    invite = service.CreatedInvite(
-        uuid4(), "marco@example.com", "kitchen_manager", datetime.now(UTC), "abc"
+def test_create_returns_a_pending_request(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    request = access_request_service.AccessRequest(
+        uuid4(),
+        "kitchen_manager",
+        "marco@example.com",
+        "pending",
+        OWNER.restaurant_id,
+        "Mykonos Grill",
+        OWNER.email,
+        None,
+        None,
+        datetime.now(UTC),
+        None,
+        None,
     )
-    monkeypatch.setattr(service, "create_invite", lambda *_a, **_k: invite)
+    monkeypatch.setattr(
+        access_request_service, "request_kitchen_manager", lambda *_a, **_k: request
+    )
     response = client.post("/api/invites", json={"email": "marco@example.com"})
     assert response.status_code == 201
-    assert response.json()["accept_path"] == "/accept-invite?token=abc"
+    assert response.json()["status"] == "pending"
+    assert response.json()["email"] == "marco@example.com"
+    assert "token" not in response.json()
+
+
+def test_team_request_list_is_restaurant_scoped(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    request = access_request_service.AccessRequest(
+        uuid4(),
+        "kitchen_manager",
+        "marco@example.com",
+        "pending",
+        OWNER.restaurant_id,
+        "Mykonos Grill",
+        OWNER.email,
+        None,
+        None,
+        datetime.now(UTC),
+        None,
+        None,
+    )
+    calls: list[tuple[object, ...]] = []
+
+    def list_requests(
+        *_args: object, **kwargs: object
+    ) -> list[access_request_service.AccessRequest]:
+        calls.append(_args)
+        return [request]
+
+    monkeypatch.setattr(access_request_service, "list_restaurant_requests", list_requests)
+    response = client.get("/api/invites/requests")
+
+    assert response.status_code == 200
+    assert response.json()[0]["status"] == "pending"
+    assert calls == [(None, OWNER.restaurant_id)]
 
 
 def test_create_for_an_existing_member_is_409(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(service, "create_invite", fail_with(service.AlreadyMemberError()))
+    monkeypatch.setattr(
+        access_request_service,
+        "request_kitchen_manager",
+        fail_with(access_request_service.AlreadyMemberError()),
+    )
     assert client.post("/api/invites", json={"email": "marco@example.com"}).status_code == 409
 
 

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, EnvelopeSimple } from '@phosphor-icons/react'
 import { Trans, useTranslation } from 'react-i18next'
-import { submitAccessRequest, type AccessRequest } from '../../api/accessRequests'
+import { submitAccessRequest, type AccessRequestForm } from '../../api/accessRequests'
 import wordmark from '../../assets/brand/powr-wordmark-white.png'
 import { SectionIntro } from './SectionIntro'
 
@@ -19,7 +19,7 @@ function optional(data: FormData, field: string): string | null {
   return text(data, field) || null
 }
 
-function readRequest(form: HTMLFormElement): AccessRequest {
+function readRequest(form: HTMLFormElement): AccessRequestForm {
   const data = new FormData(form)
   return {
     name: text(data, 'name'),

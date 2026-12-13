@@ -1,0 +1,102 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+.team-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.team-header h1 {
+  margin: var(--space-4) 0 0;
+  font-size: 40px;
+  line-height: 48px;
+}
+.team-header .subtitle {
+  margin: var(--space-4) 0 0;
+}
+.team-kicker {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+.team-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  border-radius: var(--radius-12);
+}
+.team-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.team-card > p {
+  margin: 0;
+}
+.team-invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 640px;
+}
+.team-invite-form label {
+  font-weight: 600;
+}
+.team-invite-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.team-invite-controls input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.team-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.team-refresh {
+  min-height: 36px;
+}
+.team-request-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.team-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-divider);
+}
+.team-request > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.team-request > div span,
+.team-request time,
+.team-muted {
+  color: var(--color-text-muted);
+}
+.team-request time {
+  font-size: 13px;
+}
+.team-notice {
+  margin: 0;
+  color: var(--color-success);
+}
+.team-error {
+  margin: 0;
+  color: var(--color-error);
+}

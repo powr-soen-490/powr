@@ -2,12 +2,25 @@
 // AI contribution: 50% or more AI-generated
 
 import { FoodPicture } from '../../components/FoodPicture'
-import { changeTone, formatAmount, lastPeriod, needed, weekChange, type Ingredient, type Period } from './forecastData'
+import {
+  changeTone,
+  formatAmount,
+  lastPeriod,
+  needed,
+  weekChange,
+  type Ingredient,
+  type Period,
+} from './forecastData'
 
 // Small pieces shared by the Forecast page's cards and table.
 
 export function FoodTile({ ingredient, small }: { ingredient: Ingredient; small?: boolean }) {
-  return <FoodPicture name={ingredient.name} className={`fc-food ${ingredient.category}${small ? ' small' : ''}`} />
+  return (
+    <FoodPicture
+      name={ingredient.name}
+      className={`fc-food ${ingredient.category}${small ? ' small' : ''}`}
+    />
+  )
 }
 
 export function Change({ ingredient }: { ingredient: Ingredient }) {

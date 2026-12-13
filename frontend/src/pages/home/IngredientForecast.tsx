@@ -21,18 +21,28 @@ export function IngredientForecast() {
   const top = Math.max(...days.map((day) => day.value)) * (1 + SPREAD)
   const busiest = Math.max(...days.map((day) => day.value))
   const unit = INGREDIENT.unit === 'each' ? '' : ` ${INGREDIENT.unit}`
-  const busyDays = [...new Set(days.filter((day) => day.value >= busiest * BUSY_SHARE).map((day) => day.label))]
+  const busyDays = [
+    ...new Set(days.filter((day) => day.value >= busiest * BUSY_SHARE).map((day) => day.label)),
+  ]
 
   return (
     <section className="card home-forecast" aria-labelledby="home-forecast-title">
       <div className="home-card-head">
         <div>
-          <h2 id="home-forecast-title" className="home-card-title">{INGREDIENT.name} · ingredient forecast</h2>
+          <h2 id="home-forecast-title" className="home-card-title">
+            {INGREDIENT.name} · ingredient forecast
+          </h2>
           <p className="label home-card-caption">
-            {INGREDIENT.unit === 'each' ? INGREDIENT.name : INGREDIENT.unit} per day, next {OPTIONS[option]} days · bar = expected, line = likely range
+            {INGREDIENT.unit === 'each' ? INGREDIENT.name : INGREDIENT.unit} per day, next{' '}
+            {OPTIONS[option]} days · bar = expected, line = likely range
           </p>
         </div>
-        <Segmented label="Forecast length" options={Object.keys(OPTIONS)} value={option} onChange={setOption} />
+        <Segmented
+          label="Forecast length"
+          options={Object.keys(OPTIONS)}
+          value={option}
+          onChange={setOption}
+        />
       </div>
       <div
         className="home-forecast-chart"
@@ -48,9 +58,15 @@ export function IngredientForecast() {
               <span className="home-forecast-plot">
                 <span
                   className="home-forecast-range"
-                  style={{ bottom: `${((day.value * (1 - SPREAD)) / top) * 100}%`, height: `${((day.value * 2 * SPREAD) / top) * 100}%` }}
+                  style={{
+                    bottom: `${((day.value * (1 - SPREAD)) / top) * 100}%`,
+                    height: `${((day.value * 2 * SPREAD) / top) * 100}%`,
+                  }}
                 />
-                <span className="home-forecast-bar" style={{ height: `${(day.value / top) * 100}%` }} />
+                <span
+                  className="home-forecast-bar"
+                  style={{ height: `${(day.value / top) * 100}%` }}
+                />
               </span>
               <span className="home-forecast-date">{day.date.getDate()}</span>
             </div>

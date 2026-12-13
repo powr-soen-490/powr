@@ -1,7 +1,15 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import type { Dish, DishIngredient, DishStatus, InventoryItem, StockUnit, Unit, Vendor } from './types'
+import type {
+  Dish,
+  DishIngredient,
+  DishStatus,
+  InventoryItem,
+  StockUnit,
+  Unit,
+  Vendor,
+} from './types'
 
 const UNITS: Record<StockUnit, Unit[]> = { kg: ['g', 'kg'], L: ['ml', 'L'], each: ['each'] }
 
@@ -24,7 +32,10 @@ export function ingredientCost(item: InventoryItem, ingredient: DishIngredient):
   return price === null ? null : price * toStockUnits(ingredient.quantity, ingredient.unit)
 }
 
-export function dishCost(dish: Dish, items: InventoryItem[]): { total: number; missingPrice: boolean } {
+export function dishCost(
+  dish: Dish,
+  items: InventoryItem[],
+): { total: number; missingPrice: boolean } {
   let total = 0
   let missingPrice = false
   for (const ingredient of dish.ingredients) {
@@ -43,7 +54,9 @@ export function dishStatus(dish: Dish): DishStatus {
 
 // Without these the forecast can't recommend an order for the item.
 export function isIncomplete(item: InventoryItem): boolean {
-  return [item.vendorId, item.packSize, item.packPrice, item.orderMinPacks, item.leadTimeDays].some((v) => v === null)
+  return [item.vendorId, item.packSize, item.packPrice, item.orderMinPacks, item.leadTimeDays].some(
+    (v) => v === null,
+  )
 }
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })

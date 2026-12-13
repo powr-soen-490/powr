@@ -26,7 +26,12 @@ type Actions = {
   approve: (orderId: string) => void
 }
 
-function SupplierList({ orders, selectedId, onSelect, onApproveAll }: {
+function SupplierList({
+  orders,
+  selectedId,
+  onSelect,
+  onApproveAll,
+}: {
   orders: Order[]
   selectedId: string
   onSelect: (id: string) => void
@@ -37,10 +42,17 @@ function SupplierList({ orders, selectedId, onSelect, onApproveAll }: {
   return (
     <div className="orders-side">
       <div className="orders-summary">
-        <p>{plural(orders.length, 'order')} · {waiting} waiting approval</p>
+        <p>
+          {plural(orders.length, 'order')} · {waiting} waiting approval
+        </p>
         <p className="orders-summary-amount">{money(weekTotal)}</p>
         <p>Total this week</p>
-        <button type="button" className="btn orders-summary-approve" onClick={onApproveAll} disabled={waiting === 0}>
+        <button
+          type="button"
+          className="btn orders-summary-approve"
+          onClick={onApproveAll}
+          disabled={waiting === 0}
+        >
           {waiting === 0 ? 'All orders approved' : 'Approve all orders'}
         </button>
       </div>
@@ -56,9 +68,13 @@ function SupplierList({ orders, selectedId, onSelect, onApproveAll }: {
           >
             <span className="orders-supplier-top">
               <strong>{order.vendor}</strong>
-              <span key={status} className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span>
+              <span key={status} className={`orders-pill ${status}`}>
+                {STATUS_LABELS[status]}
+              </span>
             </span>
-            <span className="label">Delivery {order.delivery} · <strong>{money(orderTotal(order))}</strong></span>
+            <span className="label">
+              Delivery {order.delivery} · <strong>{money(orderTotal(order))}</strong>
+            </span>
           </button>
         )
       })}
@@ -68,7 +84,12 @@ function SupplierList({ orders, selectedId, onSelect, onApproveAll }: {
 
 // One supplier at a time: the first is shown by default, clicking another switches to it.
 // Approving one order or all of them plays the same checklist card (ApproveOrdersCard).
-function BySupplier({ orders, onApprove, onApproveAll, actions }: {
+function BySupplier({
+  orders,
+  onApprove,
+  onApproveAll,
+  actions,
+}: {
   orders: Order[]
   onApprove: (order: Order) => void
   onApproveAll: () => void
@@ -78,7 +99,12 @@ function BySupplier({ orders, onApprove, onApproveAll, actions }: {
   const selected = orders.find((o) => o.id === selectedId) ?? orders[0]
   return (
     <div className="orders-layout">
-      <SupplierList orders={orders} selectedId={selected.id} onSelect={setSelectedId} onApproveAll={onApproveAll} />
+      <SupplierList
+        orders={orders}
+        selectedId={selected.id}
+        onSelect={setSelectedId}
+        onApproveAll={onApproveAll}
+      />
       <SupplierOrder
         order={selected}
         onChangeQty={(ingredient, value) => actions.changeQty(selected.id, ingredient, value)}
@@ -89,8 +115,17 @@ function BySupplier({ orders, onApprove, onApproveAll, actions }: {
   )
 }
 
-function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; actions: Actions; onApproveAll: () => void }) {
-  const rows = orders.flatMap((order) => order.lines.map((line) => ({ order, line })))
+function ByIngredient({
+  orders,
+  actions,
+  onApproveAll,
+}: {
+  orders: Order[]
+  actions: Actions
+  onApproveAll: () => void
+}) {
+  const rows = orders
+    .flatMap((order) => order.lines.map((line) => ({ order, line })))
     .sort((a, b) => a.line.ingredient.localeCompare(b.line.ingredient))
   const belowMinimum = orders.filter((o) => shortBy(o) > 0)
   const drafts = orders.filter((o) => !o.approved).length
@@ -98,13 +133,25 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
     <section className="card orders-card" aria-labelledby="orders-all">
       <header className="orders-card-head">
         <div>
-          <h2 id="orders-all" className="orders-card-title">All ingredients</h2>
-          <p className="label">{plural(rows.length, 'ingredient')} from {plural(orders.length, 'supplier')}</p>
+          <h2 id="orders-all" className="orders-card-title">
+            All ingredients
+          </h2>
+          <p className="label">
+            {plural(rows.length, 'ingredient')} from {plural(orders.length, 'supplier')}
+          </p>
         </div>
       </header>
       <div className="orders-table-wrap">
         <table className="orders-table">
-          <thead><tr><th>Ingredient</th><th>Supplier</th><th>14-day need</th><th>Order</th><th>Status</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th>Supplier</th>
+              <th>14-day need</th>
+              <th>Order</th>
+              <th>Status</th>
+            </tr>
+          </thead>
           <tbody>
             {rows.map(({ order, line }) => {
               const status = orderStatus(order)
@@ -120,11 +167,19 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
                   <td>{line.need}</td>
                   <td>
                     <div className="orders-qty-cell">
-                      <QtyInput line={line} locked={order.approved} onChange={(value) => actions.changeQty(order.id, line.ingredient, value)} />
+                      <QtyInput
+                        line={line}
+                        locked={order.approved}
+                        onChange={(value) => actions.changeQty(order.id, line.ingredient, value)}
+                      />
                       {!order.approved && <QtyNote line={line} />}
                     </div>
                   </td>
-                  <td><span key={status} className={`orders-pill ${status}`}>{STATUS_LABELS[status]}</span></td>
+                  <td>
+                    <span key={status} className={`orders-pill ${status}`}>
+                      {STATUS_LABELS[status]}
+                    </span>
+                  </td>
                 </tr>
               )
             })}
@@ -139,7 +194,12 @@ function ByIngredient({ orders, actions, onApproveAll }: { orders: Order[]; acti
             </span>
           ))}
         </div>
-        <button type="button" className="btn btn-primary" onClick={onApproveAll} disabled={drafts === 0}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={onApproveAll}
+          disabled={drafts === 0}
+        >
           Approve all orders
         </button>
       </footer>
@@ -158,16 +218,20 @@ export function RecommendedOrders() {
     setOrders((current) => current.map((order) => (order.id === orderId ? change(order) : order)))
 
   const actions: Actions = {
-    changeQty: (orderId, ingredient, value) => update(orderId, (order) => ({
-      ...order,
-      lines: order.lines.map((line) => line.ingredient === ingredient
-        ? { ...line, edited: value === line.suggested ? undefined : value }
-        : line),
-    })),
-    reset: (orderId) => update(orderId, (order) => ({
-      ...order,
-      lines: order.lines.map((line) => ({ ...line, edited: undefined })),
-    })),
+    changeQty: (orderId, ingredient, value) =>
+      update(orderId, (order) => ({
+        ...order,
+        lines: order.lines.map((line) =>
+          line.ingredient === ingredient
+            ? { ...line, edited: value === line.suggested ? undefined : value }
+            : line,
+        ),
+      })),
+    reset: (orderId) =>
+      update(orderId, (order) => ({
+        ...order,
+        lines: order.lines.map((line) => ({ ...line, edited: undefined })),
+      })),
     approve: (orderId) => update(orderId, (order) => ({ ...order, approved: true })),
   }
 
@@ -175,22 +239,37 @@ export function RecommendedOrders() {
   const approveOrders = (list: Order[]) => {
     const drafts = list.filter((order) => !order.approved)
     if (drafts.length === 0) return
-    setApproving(drafts.map((order) => ({ id: order.id, vendor: order.vendor, total: orderTotal(order), delivery: order.delivery })))
+    setApproving(
+      drafts.map((order) => ({
+        id: order.id,
+        vendor: order.vendor,
+        total: orderTotal(order),
+        delivery: order.delivery,
+      })),
+    )
   }
   const approveAll = () => approveOrders(orders)
-
 
   return (
     <>
       <header className="orders-header">
         <p className="orders-kicker">Week of October 13</p>
         <h1>Recommended orders</h1>
-        <p className="subtitle">Built from your 14-day forecast. You always approve before anything is sent.</p>
+        <p className="subtitle">
+          Built from your 14-day forecast. You always approve before anything is sent.
+        </p>
       </header>
       <Segmented label="Group orders" options={VIEWS} value={view} onChange={setView} />
-      {view === VIEWS[0]
-        ? <BySupplier orders={orders} actions={actions} onApprove={(order) => approveOrders([order])} onApproveAll={approveAll} />
-        : <ByIngredient orders={orders} actions={actions} onApproveAll={approveAll} />}
+      {view === VIEWS[0] ? (
+        <BySupplier
+          orders={orders}
+          actions={actions}
+          onApprove={(order) => approveOrders([order])}
+          onApproveAll={approveAll}
+        />
+      ) : (
+        <ByIngredient orders={orders} actions={actions} onApproveAll={approveAll} />
+      )}
       <AnimatePresence>
         {approving && (
           <ApproveOrdersCard

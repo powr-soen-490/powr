@@ -12,7 +12,15 @@ const DEFAULT_ICON: Partial<Record<BadgeTone, IconName>> = {
   error: 'alert-circle',
 }
 
-export function Badge({ tone, icon, children }: { tone: BadgeTone; icon?: IconName; children: ReactNode }) {
+export function Badge({
+  tone,
+  icon,
+  children,
+}: {
+  tone: BadgeTone
+  icon?: IconName
+  children: ReactNode
+}) {
   const name = icon ?? DEFAULT_ICON[tone]
   return (
     <span className={`badge ${tone}`}>

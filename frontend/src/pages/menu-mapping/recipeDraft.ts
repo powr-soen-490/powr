@@ -6,7 +6,15 @@
 // duplicate lines).
 
 import type {
-  Ingredient, MenuItemStatus, MenuItemSummary, MenuModifier, Recipe, RecipeLine, RecipeSave, ReviewReason, UnitGroup,
+  Ingredient,
+  MenuItemStatus,
+  MenuItemSummary,
+  MenuModifier,
+  Recipe,
+  RecipeLine,
+  RecipeSave,
+  ReviewReason,
+  UnitGroup,
 } from '../../api/recipes'
 
 export interface IngredientRef {
@@ -107,7 +115,10 @@ export function lineCost(groups: UnitGroup[], line: DraftLine): number | null {
   return quantity * Number(factor) * line.ingredient.unitCost
 }
 
-export function draftCost(groups: UnitGroup[], lines: DraftLine[]): { total: number; missingPrice: boolean } {
+export function draftCost(
+  groups: UnitGroup[],
+  lines: DraftLine[],
+): { total: number; missingPrice: boolean } {
   let total = 0
   let missingPrice = false
   for (const line of lines) {
@@ -123,8 +134,10 @@ export function draftProblem(draft: Draft, modifierNames: Map<string, string>): 
   if (draft.lines.length === 0) return 'Add at least one ingredient.'
   const seen = new Set<string>()
   for (const line of draft.lines) {
-    if (parseQuantity(line.quantity) === null) return `Enter a quantity above zero for ${line.ingredient.name}.`
-    if (seen.has(line.ingredient.id)) return `${line.ingredient.name} is listed twice; combine it into one line.`
+    if (parseQuantity(line.quantity) === null)
+      return `Enter a quantity above zero for ${line.ingredient.name}.`
+    if (seen.has(line.ingredient.id))
+      return `${line.ingredient.name} is listed twice; combine it into one line.`
     seen.add(line.ingredient.id)
   }
   const seenModifier = new Set<string>()
@@ -145,7 +158,9 @@ export function toSave(draft: Draft, effectiveFrom: string | null): RecipeSave {
   return {
     effective_from: effectiveFrom,
     lines: draft.lines.map((line) => ({
-      ingredient_id: line.ingredient.id, quantity: line.quantity.trim(), unit: line.unit,
+      ingredient_id: line.ingredient.id,
+      quantity: line.quantity.trim(),
+      unit: line.unit,
     })),
     modifier_lines: draft.modifierLines.map((line) => ({
       menu_modifier_id: line.modifierId,
@@ -173,7 +188,11 @@ export function effectiveFromDate(date: string, now: Date): string | null {
 
 // The modifiers worth showing: those sold with the item or already mapped, unless all are asked
 // for. The backend lists the most sold first.
-export function visibleModifiers(modifiers: MenuModifier[], draft: Draft, showAll: boolean): MenuModifier[] {
+export function visibleModifiers(
+  modifiers: MenuModifier[],
+  draft: Draft,
+  showAll: boolean,
+): MenuModifier[] {
   if (showAll) return modifiers
   const mapped = new Set(draft.modifierLines.map((line) => line.modifierId))
   return modifiers.filter((m) => m.sold_with_item > 0 || mapped.has(m.id))
@@ -187,12 +206,23 @@ export const REVIEW_REASONS: Record<ReviewReason, string> = {
 
 export type ItemFilter = 'all' | MenuItemStatus
 
-export function filterItems(items: MenuItemSummary[], query: string, filter: ItemFilter): MenuItemSummary[] {
+export function filterItems(
+  items: MenuItemSummary[],
+  query: string,
+  filter: ItemFilter,
+): MenuItemSummary[] {
   const q = query.trim().toLowerCase()
-  return items.filter((item) => (filter === 'all' || item.status === filter) && item.name.toLowerCase().includes(q))
+  return items.filter(
+    (item) => (filter === 'all' || item.status === filter) && item.name.toLowerCase().includes(q),
+  )
 }
 
 export function countItems(items: MenuItemSummary[]): Record<ItemFilter, number> {
   const count = (status: MenuItemStatus) => items.filter((item) => item.status === status).length
-  return { all: items.length, unmapped: count('unmapped'), needs_review: count('needs_review'), mapped: count('mapped') }
+  return {
+    all: items.length,
+    unmapped: count('unmapped'),
+    needs_review: count('needs_review'),
+    mapped: count('mapped'),
+  }
 }

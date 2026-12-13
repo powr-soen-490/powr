@@ -24,19 +24,22 @@ export function useLatestImport() {
   useEffect(() => {
     if (!loading && !running) return
     let cancelled = false
-    const timer = setTimeout(async () => {
-      try {
-        const latest = await getLatestSalesImport()
-        if (!cancelled) {
-          setJob(latest)
-          setRequestError(null)
+    const timer = setTimeout(
+      async () => {
+        try {
+          const latest = await getLatestSalesImport()
+          if (!cancelled) {
+            setJob(latest)
+            setRequestError(null)
+          }
+        } catch (error) {
+          if (!cancelled) setRequestError(errorMessage(error))
+        } finally {
+          if (!cancelled) setLoading(false)
         }
-      } catch (error) {
-        if (!cancelled) setRequestError(errorMessage(error))
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }, loading ? 0 : POLL_MS)
+      },
+      loading ? 0 : POLL_MS,
+    )
     return () => {
       cancelled = true
       clearTimeout(timer)

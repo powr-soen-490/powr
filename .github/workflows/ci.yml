@@ -30,7 +30,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -39,6 +41,22 @@ jobs:
       - name: Lint frontend (ESLint)
         working-directory: frontend
         run: npm run lint
+
+      - name: Check frontend formatting (Prettier)
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: Install e2e dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Lint e2e tests (ESLint)
+        working-directory: e2e
+        run: npm run lint
+
+      - name: Check e2e formatting (Prettier)
+        working-directory: e2e
+        run: npm run format:check
 
       # tsc -b follows the project references; plain tsc --noEmit checks nothing here
       - name: Typecheck frontend

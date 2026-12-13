@@ -14,7 +14,15 @@ import { ForecastSchedule } from './settings/ForecastSchedule'
 import { SalesImport } from './SalesImport'
 import './Settings.css'
 
-function Row({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Row({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children: ReactNode
+}) {
   return (
     <div className="st-row">
       <div>
@@ -27,7 +35,12 @@ function Row({ title, description, children }: { title: string; description: str
 }
 
 // Two or three options side by side, with an optional icon each, like the Segmented control.
-function Choice<T extends string>({ label, value, options, onChange }: {
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
   label: string
   value: T
   options: { value: T; text: string; icon?: ReactNode }[]
@@ -59,9 +72,14 @@ function ToastCard({ onImport }: { onImport: () => void }) {
   if (status.kind === 'not-connected') {
     return (
       <section className="st-toast off" aria-label="Toast POS">
-        <span className="st-toast-icon" aria-hidden="true"><Plug size={26} weight="duotone" /></span>
+        <span className="st-toast-icon" aria-hidden="true">
+          <Plug size={26} weight="duotone" />
+        </span>
         <div className="st-toast-text">
-          <div className="st-toast-title"><strong>Toast POS</strong><span className="st-pill off">Not connected</span></div>
+          <div className="st-toast-title">
+            <strong>Toast POS</strong>
+            <span className="st-pill off">Not connected</span>
+          </div>
           <span>Connect Toast so POWR can read your sales and forecast what you'll use.</span>
         </div>
         <ToastConnectLink className="btn st-toast-primary">Connect Toast</ToastConnectLink>
@@ -70,19 +88,28 @@ function ToastCard({ onImport }: { onImport: () => void }) {
   }
 
   const { tone, detail } = describeImport(status.latest)
-  const parts = [status.location ? `Linked to “${status.location}”` : null, detail.charAt(0).toLowerCase() + detail.slice(1)]
+  const parts = [
+    status.location ? `Linked to “${status.location}”` : null,
+    detail.charAt(0).toLowerCase() + detail.slice(1),
+  ]
   return (
     <section className="st-toast" aria-label="Toast POS">
-      <span className="st-toast-icon" aria-hidden="true"><Plug size={26} weight="duotone" /></span>
+      <span className="st-toast-icon" aria-hidden="true">
+        <Plug size={26} weight="duotone" />
+      </span>
       <div className="st-toast-text">
         <div className="st-toast-title">
           <strong>Toast POS</strong>
-          <span className={`st-pill ${tone}`}>{tone === 'warning' ? 'Needs attention' : 'Connected'}</span>
+          <span className={`st-pill ${tone}`}>
+            {tone === 'warning' ? 'Needs attention' : 'Connected'}
+          </span>
         </div>
         <span>{parts.filter(Boolean).join(' · ')}</span>
       </div>
       <div className="st-toast-actions">
-        <button type="button" className="btn st-toast-secondary" onClick={onImport}>Import sales</button>
+        <button type="button" className="btn st-toast-secondary" onClick={onImport}>
+          Import sales
+        </button>
         <ToastConnectLink className="btn st-toast-primary">Manage connection</ToastConnectLink>
       </div>
     </section>
@@ -90,11 +117,19 @@ function ToastCard({ onImport }: { onImport: () => void }) {
 }
 
 // initialView lets a link open Import sales history directly; it only sets the first view.
-export function Settings({ initialView = 'main', user }: { initialView?: SettingsView; user?: AuthUser }) {
+export function Settings({
+  initialView = 'main',
+  user,
+}: {
+  initialView?: SettingsView
+  user?: AuthUser
+}) {
   const theme = useTheme()
   const [unit, setUnit] = useState<'metric' | 'us'>('metric')
   // 'restaurant' opens the main view with the address form open in its card.
-  const [view, setView] = useState<SettingsView>(initialView === 'restaurant' ? 'main' : initialView)
+  const [view, setView] = useState<SettingsView>(
+    initialView === 'restaurant' ? 'main' : initialView,
+  )
 
   if (view === 'pos') return <SalesImport onBack={() => setView('main')} />
 
@@ -114,7 +149,9 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
         <AddressCard canEdit={user?.role === 'owner'} startEditing={initialView === 'restaurant'} />
       )}
 
-      {user?.restaurant_id && <ForecastSchedule key={user.restaurant_id} canEdit={user.role === 'owner'} />}
+      {user?.restaurant_id && (
+        <ForecastSchedule key={user.restaurant_id} canEdit={user.role === 'owner'} />
+      )}
 
       <section className="card st-card" aria-labelledby="st-preferences">
         <h2 id="st-preferences">Preferences</h2>
@@ -123,7 +160,10 @@ export function Settings({ initialView = 'main', user }: { initialView?: Setting
             label="Units"
             value={unit}
             onChange={setUnit}
-            options={[{ value: 'metric', text: 'Metric (kg)' }, { value: 'us', text: 'US (lb)' }]}
+            options={[
+              { value: 'metric', text: 'Metric (kg)' },
+              { value: 'us', text: 'US (lb)' },
+            ]}
           />
         </Row>
         <Row title="Theme" description="Dark is easier on the eyes in a dim kitchen">

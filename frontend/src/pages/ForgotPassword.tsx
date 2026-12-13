@@ -40,7 +40,11 @@ export function ForgotPassword() {
       title={confirmation ? 'Check your email' : 'Forgot password?'}
       subtitle={confirmation ? undefined : 'Enter the email address associated with your account.'}
       error={formError ? { title: 'Could not request a reset', message: formError } : null}
-      footer={<Link to="/login" className="auth-link">Back to login</Link>}
+      footer={
+        <Link to="/login" className="auth-link">
+          Back to login
+        </Link>
+      }
     >
       <div role="status">{confirmation}</div>
       {!confirmation && (

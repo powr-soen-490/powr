@@ -13,7 +13,10 @@ export function ItemNotes({ item, readOnly }: { item: MenuItemSummary; readOnly:
   return (
     <>
       {readOnly && (
-        <div className="note"><Icon name="info" />Removed from the POS. Mapping is kept for past sales.</div>
+        <div className="note">
+          <Icon name="info" />
+          Removed from the POS. Mapping is kept for past sales.
+        </div>
       )}
       {item.status === 'needs_review' && (
         <div className="note">
@@ -28,13 +31,25 @@ export function ItemNotes({ item, readOnly }: { item: MenuItemSummary; readOnly:
 
 function versionCaption(recipe: Recipe | null, scheduled: RecipeVersion | null): string {
   const since = recipe ? `Current mapping since ${formatDate(recipe.version.effective_from)}. ` : ''
-  const next = scheduled ? `A change is scheduled for ${formatDate(scheduled.effective_from)}; saving replaces it. ` : ''
+  const next = scheduled
+    ? `A change is scheduled for ${formatDate(scheduled.effective_from)}; saving replaces it. `
+    : ''
   return `${since}${next}Past sales keep the mapping they were sold with.`
 }
 
 // Which version is in use, the start date for the change, and Discard and Save.
 export function EditorFooter({
-  recipe, scheduled, error, startDate, onStartDate, readOnly, dirty, saving, canSave, onDiscard, onSave,
+  recipe,
+  scheduled,
+  error,
+  startDate,
+  onStartDate,
+  readOnly,
+  dirty,
+  saving,
+  canSave,
+  onDiscard,
+  onSave,
 }: {
   recipe: Recipe | null
   scheduled: RecipeVersion | null
@@ -52,7 +67,11 @@ export function EditorFooter({
     <div className="editor-footer">
       <div>
         <span className="caption">{versionCaption(recipe, scheduled)}</span>
-        {error && <p className="field-error" role="alert">{error}</p>}
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
       <div className="actions">
         <DateField
@@ -64,7 +83,9 @@ export function EditorFooter({
           disabled={readOnly}
           onChange={onStartDate}
         />
-        <Button disabled={!dirty || saving} onClick={onDiscard}>Discard</Button>
+        <Button disabled={!dirty || saving} onClick={onDiscard}>
+          Discard
+        </Button>
         <Button variant="primary" disabled={!dirty || saving || !canSave} onClick={onSave}>
           {saving ? 'Saving…' : 'Save mapping'}
         </Button>

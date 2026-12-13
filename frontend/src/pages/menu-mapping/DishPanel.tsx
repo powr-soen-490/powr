@@ -16,7 +16,11 @@ const STATUS_FILTERS: { value: ItemFilter; label: string }[] = [
 ]
 
 // The left column: search, status filters and the list of dishes.
-export function DishPanel({ items, selectedId, onSelect }: {
+export function DishPanel({
+  items,
+  selectedId,
+  onSelect,
+}: {
   items: MenuItemSummary[]
   selectedId: string | null
   onSelect: (id: string) => void
@@ -28,7 +32,12 @@ export function DishPanel({ items, selectedId, onSelect }: {
   return (
     <section className="card flush dish-panel mm-dishes" aria-label="Menu items">
       <div className="panel-filters">
-        <SearchField label="Search menu items" placeholder="e.g. souvlaki" value={query} onChange={setQuery} />
+        <SearchField
+          label="Search menu items"
+          placeholder="e.g. souvlaki"
+          value={query}
+          onChange={setQuery}
+        />
         <div className="mm-chips" role="group" aria-label="Filter by status">
           {STATUS_FILTERS.map(({ value, label }) => (
             <button
@@ -43,7 +52,11 @@ export function DishPanel({ items, selectedId, onSelect }: {
           ))}
         </div>
       </div>
-      <DishList items={filterItems(items, query, filter)} selectedId={selectedId} onSelect={onSelect} />
+      <DishList
+        items={filterItems(items, query, filter)}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
     </section>
   )
 }

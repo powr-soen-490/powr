@@ -8,14 +8,25 @@ import { FoodPicture } from '../../components/FoodPicture'
 import { PictureDropZone } from '../../components/PictureDropZone'
 import { NumberField, Select, TextField } from '../../components/fields'
 import { foodFor } from '../../lib/food'
-import { ingredientPictureKey, PictureError, readPicture, savePicture, squarePicture } from '../../lib/pictures'
+import {
+  ingredientPictureKey,
+  PictureError,
+  readPicture,
+  savePicture,
+  squarePicture,
+} from '../../lib/pictures'
 import { isIncomplete } from '../../mocks/helpers'
 import type { InventoryItem, Vendor } from '../../mocks/types'
 
 const text = (n: number | null) => (n === null ? '' : String(n))
 const num = (s: string) => (s.trim() === '' || Number.isNaN(Number(s)) ? null : Number(s))
 
-export function ItemDialog({ item, vendors, onSave, onClose }: {
+export function ItemDialog({
+  item,
+  vendors,
+  onSave,
+  onClose,
+}: {
   item: InventoryItem
   vendors: Vendor[]
   onSave: (item: InventoryItem) => void
@@ -38,7 +49,11 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
     try {
       setPicture(await squarePicture(file, 128))
     } catch (problem) {
-      setPictureError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+      setPictureError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
     }
   }
 
@@ -67,13 +82,21 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
       width={560}
       title={`${isIncomplete(item) ? 'Complete' : 'Edit'} ${item.name}`}
       onClose={onClose}
-      actions={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={save}>Save item</Button>
-      </>}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={save}>
+            Save item
+          </Button>
+        </>
+      }
     >
       <div className="item-picture">
-        <FoodPicture name={item.name} picture={picture} className={`picture-preview ${food.kind}`} />
+        <FoodPicture
+          name={item.name}
+          picture={picture}
+          className={`picture-preview ${food.kind}`}
+        />
         <PictureDropZone
           subject="picture"
           hasPicture={Boolean(picture)}
@@ -82,23 +105,63 @@ export function ItemDialog({ item, vendors, onSave, onClose }: {
           onRemove={() => setPicture(null)}
         />
       </div>
-      {pictureError && <p role="alert" className="field-error item-picture-error">{pictureError}</p>}
+      {pictureError && (
+        <p role="alert" className="field-error item-picture-error">
+          {pictureError}
+        </p>
+      )}
       <Select
         label="Preferred vendor"
         value={vendorId}
-        options={[{ value: '', label: 'Choose a vendor' }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]}
+        options={[
+          { value: '', label: 'Choose a vendor' },
+          ...vendors.map((v) => ({ value: v.id, label: v.name })),
+        ]}
         onChange={setVendorId}
       />
       <div className="field-row">
-        <TextField className="grow" label="Pack description" placeholder="e.g. Case of 6 x 1 kg" value={packName} onChange={setPackName} />
-        <NumberField className="grow" label="Pack size" unit={item.stockUnit} placeholder="0" value={packSize} onChange={setPackSize} />
+        <TextField
+          className="grow"
+          label="Pack description"
+          placeholder="e.g. Case of 6 x 1 kg"
+          value={packName}
+          onChange={setPackName}
+        />
+        <NumberField
+          className="grow"
+          label="Pack size"
+          unit={item.stockUnit}
+          placeholder="0"
+          value={packSize}
+          onChange={setPackSize}
+        />
       </div>
       <div className="field-row">
-        <NumberField className="grow" label="Price per pack" unit="USD" placeholder="0.00" value={packPrice} onChange={setPackPrice} />
-        <NumberField className="grow" label="Order minimum" unit={packs} placeholder="0" value={orderMin} onChange={setOrderMin} />
+        <NumberField
+          className="grow"
+          label="Price per pack"
+          unit="USD"
+          placeholder="0.00"
+          value={packPrice}
+          onChange={setPackPrice}
+        />
+        <NumberField
+          className="grow"
+          label="Order minimum"
+          unit={packs}
+          placeholder="0"
+          value={orderMin}
+          onChange={setOrderMin}
+        />
       </div>
-      <NumberField label="Lead time" unit="days" placeholder="0" value={leadTime} onChange={setLeadTime}
-        help="Days from placing an order to delivery." />
+      <NumberField
+        label="Lead time"
+        unit="days"
+        placeholder="0"
+        value={leadTime}
+        onChange={setLeadTime}
+        help="Days from placing an order to delivery."
+      />
       <label className="checkbox">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         Active: include this item in forecasts and orders

@@ -86,17 +86,32 @@ describe('validateEula', () => {
 })
 
 describe('passwordChecks', () => {
-  const met = (password: string) => passwordChecks(password).filter((check) => check.met).map((check) => check.label)
+  const met = (password: string) =>
+    passwordChecks(password)
+      .filter((check) => check.met)
+      .map((check) => check.label)
 
   it('ticks each rule the password already meets', () => {
     expect(met('')).toEqual([])
     expect(met('abcdefgh')).toEqual(['8+ characters'])
     expect(met('Abcdefg1')).toEqual(['8+ characters', 'Upper and lower case', 'A number'])
-    expect(met('Str0ng!Password')).toEqual(['8+ characters', 'Upper and lower case', 'A number', 'A symbol'])
+    expect(met('Str0ng!Password')).toEqual([
+      '8+ characters',
+      'Upper and lower case',
+      'A number',
+      'A symbol',
+    ])
   })
 
   it('agrees with validateNewPassword', () => {
-    for (const password of ['short', 'alllowercase1!', 'ALLUPPER1!', 'NoNumber!', 'NoSymbol1', 'Str0ng!Password']) {
+    for (const password of [
+      'short',
+      'alllowercase1!',
+      'ALLUPPER1!',
+      'NoNumber!',
+      'NoSymbol1',
+      'Str0ng!Password',
+    ]) {
       const allMet = passwordChecks(password).every((check) => check.met)
       expect(allMet).toBe(validateNewPassword(password) === null)
     }
