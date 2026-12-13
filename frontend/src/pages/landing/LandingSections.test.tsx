@@ -101,17 +101,19 @@ describe('Landing page sections', () => {
     expect(document.getElementById('features')?.textContent).not.toMatch(/maison/i)
   })
 
-  it('lists the team by role with GitHub links only', () => {
+  it('lists the team by area with GitHub links only', () => {
     renderLanding()
     const about = section('about')
 
     const links = about.getAllByRole('link')
-    expect(links).toHaveLength(11)
+    expect(links).toHaveLength(18)
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^https:\/\/github\.com\/[A-Za-z0-9-]+$/)
     }
-    expect(about.getByRole('link', { name: /Daniel2534/ }).textContent).toMatch(/Lead/)
-    expect(about.getByRole('link', { name: 'fuji2828' }).getAttribute('href')).toBe('https://github.com/fuji2828')
+    expect(new Set(links.map((link) => link.getAttribute('href')))).toHaveProperty('size', 11)
+    expect(about.getByRole('link', { name: /fuji2828/ }).textContent).toMatch(/Lead/)
+    expect(about.getByRole('link', { name: /fuji2828/ }).getAttribute('href')).toBe('https://github.com/fuji2828')
+    expect(about.getAllByRole('link', { name: 'dmoos42' })).toHaveLength(3)
     expect(document.getElementById('about')?.textContent).not.toMatch(/@/)
   })
 

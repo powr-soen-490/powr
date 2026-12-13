@@ -106,14 +106,16 @@
     "missionLabel": "Our mission",
     "mission": "Help independent restaurants buy what they’ll use, so less food and money end up in the bin.",
     "body": "POWR is our capstone project for SOEN 490 at Concordia University in Montréal: 11 software engineering students building one product across two terms. We build it with the owner of an independent restaurant in Florida, who reviews every release and tells us what to fix.",
-    "teamLabel": "The team, by role",
+    "teamLabel": "The team, by area",
     "lead": "Lead",
     "roles": {
       "teamLead": "Team lead & scrum master",
-      "backend": "Backend & data",
+      "ml": "Machine learning",
       "pos": "POS & integrations",
-      "forecasting": "Forecasting & ML",
-      "frontend": "UI/UX & frontend"
+      "devops": "DevOps, infrastructure & security",
+      "frontend": "Frontend",
+      "onboarding": "Onboarding & customer success",
+      "docs": "Documentation"
     }
   },
   "request": {

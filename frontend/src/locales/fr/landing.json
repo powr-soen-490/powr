@@ -106,14 +106,16 @@
     "missionLabel": "Notre mission",
     "mission": "Aider les restaurants indépendants à acheter ce qu’ils utiliseront, pour que moins de nourriture et d’argent finissent à la poubelle.",
     "body": "POWR est notre projet de fin d’études du cours SOEN 490 à l’Université Concordia, à Montréal : 11 étudiants en génie logiciel qui construisent un seul produit sur deux sessions. Nous le construisons avec le propriétaire d’un restaurant indépendant en Floride, qui examine chaque version et nous dit quoi corriger.",
-    "teamLabel": "L’équipe, par rôle",
+    "teamLabel": "L’équipe, par domaine",
     "lead": "Responsable",
     "roles": {
       "teamLead": "Chef d’équipe et scrum master",
-      "backend": "Backend et données",
+      "ml": "Apprentissage automatique",
       "pos": "Point de vente et intégrations",
-      "forecasting": "Prévisions et apprentissage automatique",
-      "frontend": "UI/UX et frontend"
+      "devops": "DevOps, infrastructure et sécurité",
+      "frontend": "Frontend",
+      "onboarding": "Intégration et succès client",
+      "docs": "Documentation"
     }
   },
   "request": {

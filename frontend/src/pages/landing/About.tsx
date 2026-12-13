@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionIntro } from './SectionIntro'
 import { TEAM } from './team'
 
-// Who builds powr and why. John's quote is added here only once he gives his written OK.
+// Who builds POWR and why. John's quote is added here only once he gives his written OK.
 export function About() {
   const { t } = useTranslation()
   return (
@@ -22,9 +22,9 @@ export function About() {
           <div className="landing-about-team">
             <p className="landing-label">{t('about.teamLabel')}</p>
             <dl className="landing-team">
-              {TEAM.map(({ role, members }) => (
-                <div key={role} className="landing-team-row">
-                  <dt>{t(`about.roles.${role}`)}</dt>
+              {TEAM.map(({ area, members }) => (
+                <div key={area} className="landing-team-row">
+                  <dt>{t(`about.roles.${area}`)}</dt>
                   <dd>
                     {members.map(({ handle, lead }) => (
                       <a key={handle} className="landing-handle" href={`https://github.com/${handle}`}>
