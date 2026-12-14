@@ -141,13 +141,18 @@ def create_temp_database(base_url: str) -> tuple[Engine, str]:
 
     bench_url = url.set(database=db_name)
     engine = create_engine(bench_url)
-    migrate_up(engine)
-    raw = engine.raw_connection()
     try:
-        raw.cursor().execute(RANGE_TABLE_DDL)
-        raw.commit()
-    finally:
-        raw.close()
+        migrate_up(engine)
+        raw = engine.raw_connection()
+        try:
+            raw.cursor().execute(RANGE_TABLE_DDL)
+            raw.commit()
+        finally:
+            raw.close()
+    except BaseException:
+        engine.dispose()
+        drop_temp_database(base_url, db_name)
+        raise
     return engine, db_name
 
 
@@ -334,15 +339,29 @@ def vacuum_analyze(engine: Engine) -> None:
 
 def run_explain(
     engine: Engine, label: str, sql: str, params: dict[str, object]
-) -> tuple[list[str], Decimal]:
+) -> tuple[list[str], dict[str, Decimal]]:
     with engine.connect() as conn:
         plan_rows = conn.execute(text(f"EXPLAIN (ANALYZE, BUFFERS) {sql}"), params).scalars().all()
         totals = conn.execute(text(sql), params).all()
-    grand_total = sum((Decimal(row.total_used) for row in totals), Decimal(0))
-    print(f"\n=== {label} (grand_total={grand_total}) ===")
+    per_item = {str(row.pos_item_id): Decimal(row.total_used) for row in totals}
+    grand_total = sum(per_item.values(), Decimal(0))
+    print(f"\n=== {label} (items={len(per_item)}, grand_total={grand_total}) ===")
     for line in plan_rows:
         print(line)
-    return list(plan_rows), grand_total
+    return list(plan_rows), per_item
+
+
+def _assert_matching_results(
+    baseline: dict[str, Decimal],
+    indexed: dict[str, Decimal],
+    ranged: dict[str, Decimal],
+) -> None:
+    for name, candidate in (("indexed", indexed), ("tstzrange", ranged)):
+        if candidate != baseline:
+            raise AssertionError(
+                f"Per-item mismatch between baseline and {name}: "
+                f"baseline={baseline!r}, {name}={candidate!r}"
+            )
 
 
 def parse_args() -> BenchmarkConfig:
@@ -389,7 +408,7 @@ def main() -> None:
             f"{config.versions_per_item} versions/item) in {db_name}"
         )
 
-        _, total_a = run_explain(
+        _, per_item_a = run_explain(
             engine,
             "A. Baseline 07_recipes.sql (LATERAL effective_from <= opened_at)",
             LATERAL_ROLLUP_SQL,
@@ -400,22 +419,24 @@ def main() -> None:
             conn.execute(text(ADD_LOOKUP_INDEXES_SQL))
         vacuum_analyze(engine)
 
-        _, total_b = run_explain(
+        _, per_item_b = run_explain(
             engine,
             "B. Indexed (restaurant_id, recipe_id, effective_from DESC) + opened_at",
             LATERAL_ROLLUP_SQL,
             params,
         )
-        _, total_c = run_explain(
+        _, per_item_c = run_explain(
             engine,
             "C. tstzrange + GiST exclusion index (effective_period @> opened_at)",
             RANGE_ROLLUP_SQL,
             params,
         )
-        assert total_a == total_b == total_c, (
-            f"Strategy mismatch: {total_a} vs {total_b} vs {total_c}"
+        _assert_matching_results(per_item_a, per_item_b, per_item_c)
+        grand_total = sum(per_item_a.values(), Decimal(0))
+        print(
+            f"\nVerified all 3 strategies produced identical per-item usage across "
+            f"{len(per_item_a)} items (total_used={grand_total})"
         )
-        print(f"\nVerified all 3 strategies produced identical total_used={total_a}")
     finally:
         engine.dispose()
         if not config.keep_db:
