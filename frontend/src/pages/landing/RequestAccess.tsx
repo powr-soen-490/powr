@@ -10,6 +10,11 @@ import { SectionIntro } from './SectionIntro'
 
 const CONTACT_EMAIL = 'powrcapstone@gmail.com'
 
+// The server's limits (OwnerAccessRequest in backend/app/schemas/access_requests.py). The
+// browser enforces them too, because the form thanks the visitor even when the server refuses a
+// request, so a too-long field would otherwise lose the request without anyone knowing.
+const MAX_LENGTH = { name: 200, email: 254, restaurant: 200, city: 100, website: 500, note: 2000 }
+
 function text(data: FormData, field: string): string {
   const value = data.get(field)
   return typeof value === 'string' ? value.trim() : ''
@@ -40,6 +45,7 @@ function Field({
   inputMode,
   autoComplete,
   placeholder,
+  maxLength,
   required = true,
 }: {
   label: string
@@ -48,6 +54,7 @@ function Field({
   inputMode?: 'url'
   autoComplete?: string
   placeholder?: string
+  maxLength: number
   required?: boolean
 }) {
   const { t } = useTranslation()
@@ -64,6 +71,7 @@ function Field({
         name={name}
         autoComplete={autoComplete}
         placeholder={placeholder}
+        maxLength={maxLength}
         required={required}
       />
     </label>
@@ -99,6 +107,7 @@ function AccessForm({ onSent }: { onSent: () => void }) {
           label={t('request.form.name')}
           name="name"
           autoComplete="name"
+          maxLength={MAX_LENGTH.name}
           placeholder={t('request.form.namePlaceholder')}
         />
         <Field
@@ -106,12 +115,23 @@ function AccessForm({ onSent }: { onSent: () => void }) {
           name="email"
           type="email"
           autoComplete="email"
+          maxLength={MAX_LENGTH.email}
           placeholder={t('request.form.emailPlaceholder')}
         />
       </div>
       <div className="landing-form-row">
-        <Field label={t('request.form.restaurant')} name="restaurant" autoComplete="organization" />
-        <Field label={t('request.form.city')} name="city" autoComplete="address-level2" />
+        <Field
+          label={t('request.form.restaurant')}
+          name="restaurant"
+          autoComplete="organization"
+          maxLength={MAX_LENGTH.restaurant}
+        />
+        <Field
+          label={t('request.form.city')}
+          name="city"
+          autoComplete="address-level2"
+          maxLength={MAX_LENGTH.city}
+        />
       </div>
       <fieldset className="landing-fieldset">
         <legend>{t('request.form.pos')}</legend>
@@ -132,6 +152,7 @@ function AccessForm({ onSent }: { onSent: () => void }) {
         name="website"
         inputMode="url"
         autoComplete="url"
+        maxLength={MAX_LENGTH.website}
         placeholder="www.yourrestaurant.com"
         required={false}
       />
@@ -144,6 +165,7 @@ function AccessForm({ onSent }: { onSent: () => void }) {
           className="input landing-textarea"
           name="note"
           rows={3}
+          maxLength={MAX_LENGTH.note}
           placeholder={t('request.form.notePlaceholder')}
         />
       </label>

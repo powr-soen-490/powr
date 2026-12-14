@@ -12,7 +12,14 @@ export interface AccessRequest {
   email: string
   status: AccessRequestStatus
   restaurant_id: string | null
+  // The kitchen manager's restaurant, or the one an owner named on the landing page
   restaurant_name: string | null
+  // What an owner told us on the landing page; null for everyone else
+  requester_name: string | null
+  city: string | null
+  pos: 'toast' | 'other' | null
+  website: string | null
+  note: string | null
   requested_by_email: string | null
   decided_by_email: string | null
   decided_at: string | null
@@ -98,8 +105,13 @@ export interface AccessRequestForm {
   company_fax: string
 }
 
-// Sends the request. The endpoint, rate limit and "request received" email come with #234; until
-// then nothing is sent or stored, and the form thanks the visitor all the same.
-export async function submitAccessRequest(request: AccessRequestForm): Promise<void> {
-  void request
+// Sends the request (#234). The server answers 202 whether or not it saved it, so a known email
+// looks like any other; anything else throws, and the form thanks the visitor all the same.
+export async function submitAccessRequest(form: AccessRequestForm): Promise<void> {
+  const response = await send('POST', '/api/access-requests', form, (message) => {
+    return new AccessRequestsApiError(message)
+  })
+  if (!response.ok) {
+    throw new AccessRequestsApiError(SERVER_ERROR, response.status)
+  }
 }

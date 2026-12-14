@@ -38,6 +38,23 @@ afterEach(async () => {
 })
 
 describe('Request access form', () => {
+  it('limits each field to the length the server accepts', () => {
+    render(<RequestAccess />)
+    const limits: Array<[string | RegExp, number]> = [
+      ['Your name', 200],
+      ['Email', 254],
+      ['Restaurant name', 200],
+      ['City', 100],
+      [/Restaurant website/, 500],
+      [/^Note/, 2000],
+    ]
+
+    for (const [label, limit] of limits) {
+      const field = form().getByLabelText(label) as HTMLInputElement | HTMLTextAreaElement
+      expect(field.maxLength).toBe(limit)
+    }
+  })
+
   it('sends the request and thanks the visitor', async () => {
     render(<RequestAccess />)
     fillRequired()
