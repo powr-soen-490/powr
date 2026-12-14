@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, EnvelopeSimple } from '@phosphor-icons/react'
 import { Trans, useTranslation } from 'react-i18next'
 import { submitAccessRequest, type AccessRequestForm } from '../../api/accessRequests'
+import { trackEvent } from '../../lib/usage'
 import wordmark from '../../assets/brand/powr-wordmark-white.png'
 import { SectionIntro } from './SectionIntro'
 
@@ -86,6 +87,8 @@ function AccessForm({ onSent }: { onSent: () => void }) {
     event.preventDefault()
     const form = event.currentTarget
     if (!form.reportValidity()) return
+    // Counted for every submission (#231), whether or not the server saves it.
+    trackEvent('access_request_submitted')
     setSending(true)
     try {
       await submitAccessRequest(readRequest(form))

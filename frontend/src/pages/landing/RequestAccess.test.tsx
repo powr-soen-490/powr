@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../lib/i18n'
 import fr from '../../locales/fr/landing.json'
 import { submitAccessRequest } from '../../api/accessRequests'
+import { trackEvent } from '../../lib/usage'
 import { RequestAccess } from './RequestAccess'
 
 vi.mock('../../api/accessRequests', () => ({ submitAccessRequest: vi.fn(() => Promise.resolve()) }))
+vi.mock('../../lib/usage', () => ({ trackEvent: vi.fn() }))
 
 const THANKS = 'Thanks, we’ll be in touch.'
 
@@ -53,6 +55,17 @@ describe('Request access form', () => {
       const field = form().getByLabelText(label) as HTMLInputElement | HTMLTextAreaElement
       expect(field.maxLength).toBe(limit)
     }
+  })
+
+  it('counts each submission as a usage event, even when sending fails', async () => {
+    vi.mocked(submitAccessRequest).mockRejectedValueOnce(new Error('offline'))
+    render(<RequestAccess />)
+    fillRequired()
+
+    submit()
+
+    expect(await screen.findByText(THANKS)).toBeTruthy()
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith('access_request_submitted')
   })
 
   it('sends the request and thanks the visitor', async () => {
@@ -100,6 +113,7 @@ describe('Request access form', () => {
     submit()
 
     expect(submitAccessRequest).not.toHaveBeenCalled()
+    expect(trackEvent).not.toHaveBeenCalled()
     expect((form().getByLabelText('City') as HTMLInputElement).validity.valueMissing).toBe(true)
     expect(screen.queryByText(THANKS)).toBeNull()
   })
