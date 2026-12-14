@@ -87,7 +87,8 @@ END $$
 """
 # Undo db/16_forecasting.sql and db/19_forecast_schedules.sql.
 DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS forecast_schedules, dish_forecasts, forecast_runs"
-# Undo db/17_access_requests.sql. Owner invites have no restaurant, so they are deleted before
+# Undo db/17_access_requests.sql (and db/21_access_request_details.sql, whose columns go with
+# the table). Owner invites have no restaurant, so they are deleted before
 # restaurant_id is required again. IF EXISTS keeps a second down from failing.
 UNDO_ACCESS_REQUESTS = (
     "DROP TABLE IF EXISTS access_requests",
@@ -204,7 +205,8 @@ def migrate_down(engine: Engine) -> None:
     """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
     db/13_auth_security_state.sql, db/13_user_profile.sql, db/14_restaurant_profile.sql,
     db/15_pos_connection_credentials.sql, db/16_forecasting.sql, db/17_access_requests.sql,
-    db/19_forecast_schedules.sql and db/20_restaurant_onboarding_progress.sql: drops their tables
+    db/19_forecast_schedules.sql, db/20_restaurant_onboarding_progress.sql and
+    db/21_access_request_details.sql: drops their tables
     and columns and everything in them, except the POS logins, which go back to pos_credentials."""
     with engine.begin() as connection:
         for statement in UNDO_ONBOARDING_PROGRESS:

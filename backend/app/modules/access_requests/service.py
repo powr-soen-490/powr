@@ -27,6 +27,7 @@ from app.modules.invites import service as invites_service
 OWNER = "owner"
 KITCHEN_MANAGER = "kitchen_manager"
 STATUSES = frozenset({"pending", "approved", "declined", "waitlist"})
+TOAST = "toast"
 ACCEPT_PATH = "/accept-invite?token="
 
 
@@ -76,6 +77,12 @@ class AccessRequest:
     created_at: datetime
     invite_expires_at: datetime | None
     invite_accepted_at: datetime | None
+    # What an owner told us on the landing page; None for everyone else
+    requester_name: str | None = None
+    city: str | None = None
+    pos: str | None = None
+    website: str | None = None
+    note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,11 @@ def _request(row: dict[str, Any]) -> AccessRequest:
         created_at=row["created_at"],
         invite_expires_at=row["invite_expires_at"],
         invite_accepted_at=row["invite_accepted_at"],
+        requester_name=row["requester_name"],
+        city=row["city"],
+        pos=row["pos"],
+        website=row["website"],
+        note=row["note"],
     )
 
 
@@ -177,6 +189,46 @@ def request_kitchen_manager(
 
     request_id = _transaction(db, request)
     return _read(db, request_id)
+
+
+@dataclass(frozen=True)
+class OwnerRequestForm:
+    """What an owner sends from the landing page, already validated."""
+
+    name: str
+    email: str
+    restaurant_name: str
+    city: str
+    pos: str
+    website: str | None
+    note: str | None
+
+
+def request_owner_access(db: Session, form: OwnerRequestForm) -> UUID | None:
+    """Saves an owner's own request from the landing page for the powr team to answer: 'pending'
+    for Toast restaurants, 'waitlist' for the others. Returns the new request's id, or None when
+    nothing was saved because the email already has an account or a request that is waiting or
+    approved. The caller answers the same either way, so nobody learns which emails are known."""
+    normalized = form.email.strip().lower()
+
+    def request() -> UUID | None:
+        if repository.account_exists(db, normalized):
+            return None
+        if repository.find_owner_request(db, normalized) is not None:
+            return None
+        return repository.insert_owner_request(
+            db,
+            email=normalized,
+            status="pending" if form.pos == TOAST else "waitlist",
+            requester_name=form.name,
+            restaurant_name=form.restaurant_name,
+            city=form.city,
+            pos=form.pos,
+            website=form.website or None,
+            note=form.note or None,
+        )
+
+    return _transaction(db, request)
 
 
 def _send_invite(created: invites_service.CreatedInvite, restaurant_name: str | None) -> bool:

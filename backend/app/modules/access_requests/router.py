@@ -1,14 +1,17 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
 """The powr team's Access requests endpoints (issue #220): invite an owner, list requests, and
-approve, decline or resend. Only platform admins reach them; anyone else gets 404."""
+approve, decline or resend. Only platform admins reach them; anyone else gets 404.
+
+public_router holds the one endpoint anyone may call: an owner asking for access from the
+landing page (issue #234)."""
 
 import logging
 from dataclasses import asdict
 from typing import Annotated, Literal, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import PlatformAdminDep
@@ -18,11 +21,13 @@ from app.schemas.access_requests import (
     AccessDecisionResponse,
     AccessRequestResponse,
     InviteOwnerRequest,
+    OwnerAccessRequest,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/access-requests", tags=["access requests"])
+public_router = APIRouter(prefix="/api/access-requests", tags=["access requests"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 StatusFilter = Literal["pending", "approved", "declined", "waitlist"]
@@ -62,6 +67,31 @@ def _decision(decision: service.Decision) -> AccessDecisionResponse:
         request=AccessRequestResponse(**asdict(decision.request)),
         email_sent=decision.email_sent,
     )
+
+
+@public_router.post("", status_code=status.HTTP_202_ACCEPTED, response_class=Response)
+def request_access(payload: OwnerAccessRequest, db: DbSession) -> Response:
+    """An owner asks for access from the landing page. The answer is the same 202 whether the
+    request was saved or the email already has an account or a request, so it never tells
+    anyone which emails powr knows."""
+    form = service.OwnerRequestForm(
+        name=payload.name,
+        email=payload.email,
+        restaurant_name=payload.restaurant_name,
+        city=payload.city,
+        pos=payload.pos,
+        website=payload.website,
+        note=payload.note,
+    )
+    try:
+        request_id = service.request_owner_access(db, form)
+    except service.AccessRequestError as exc:
+        _raise(exc)
+    if request_id is None:
+        logger.info("Access request from the landing page not saved: already known")
+    else:
+        logger.info("Access request from the landing page saved (request_id=%s)", request_id)
+    return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
 @router.get("", response_model=list[AccessRequestResponse])

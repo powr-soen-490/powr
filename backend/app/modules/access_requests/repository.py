@@ -16,7 +16,9 @@ OPEN_STATUSES = ("pending", "waitlist")
 
 # Each request with the names and dates the admin Access requests and owner Team pages show.
 _SELECT = """
-    SELECT ar.id, ar.role, ar.email, ar.status, ar.restaurant_id, r.name AS restaurant_name,
+    SELECT ar.id, ar.role, ar.email, ar.status, ar.restaurant_id,
+           COALESCE(r.name, ar.restaurant_name) AS restaurant_name,
+           ar.requester_name, ar.city, ar.pos, ar.website, ar.note,
            requester.email AS requested_by_email, decider.email AS decided_by_email,
            ar.decided_at, ar.created_at, ar.invite_id,
            i.expires_at AS invite_expires_at, i.accepted_at AS invite_accepted_at
@@ -105,6 +107,45 @@ def insert_request(
     ).one()
     request_id: UUID = row.id
     return request_id
+
+
+def insert_owner_request(
+    db: Session,
+    *,
+    email: str,
+    status: str,
+    requester_name: str,
+    restaurant_name: str,
+    city: str,
+    pos: str,
+    website: str | None,
+    note: str | None,
+) -> UUID | None:
+    """An owner's own request from the landing page. None when one for this email is already
+    waiting: uq_access_requests_open allows one, even when two arrive at the same time."""
+    row = db.execute(
+        text("""
+            INSERT INTO access_requests
+                (role, email, status, requester_name, restaurant_name, city, pos, website, note)
+            VALUES (
+                'owner', :email, :status, :requester_name, :restaurant_name, :city, :pos,
+                :website, :note
+            )
+            ON CONFLICT DO NOTHING
+            RETURNING id
+        """),
+        {
+            "email": email,
+            "status": status,
+            "requester_name": requester_name,
+            "restaurant_name": restaurant_name,
+            "city": city,
+            "pos": pos,
+            "website": website,
+            "note": note,
+        },
+    ).first()
+    return None if row is None else row.id
 
 
 def lock_request(db: Session, request_id: UUID) -> dict[str, Any] | None:
