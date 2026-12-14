@@ -1,6 +1,7 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Integration tests for issue #39: db/02_auth_tables.sql, migrated up and down.
+"""Integration tests for issues #39 and #205: db/02_auth_tables.sql and db/13_user_profile.sql,
+migrated up and down.
 
 Each test runs in a throwaway database on the DATABASE_URL server, so migrating down never
 touches a developer's own data. Skipped when that user cannot create databases.
@@ -9,13 +10,14 @@ touches a developer's own data. Skipped when that user cannot create databases.
 import uuid
 
 import pytest
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Connection, Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import migrate_down, migrate_up
-from tests.integration.helpers import table_names
+from tests.integration.helpers import add_restaurant, table_names
 
 AUTH_TABLES = {"users", "restaurant_memberships", "invites", "eula_acceptances"}
+PROFILE_COLUMNS = {"first_name", "last_name", "phone_number", "address"}
 
 
 @pytest.fixture
@@ -52,6 +54,58 @@ def test_migration_runs_up_and_down_cleanly(engine: Engine) -> None:
 
     migrate_up(engine)
     assert table_names(engine) >= AUTH_TABLES
+
+
+def user_columns(engine: Engine) -> set[str]:
+    return {column["name"] for column in inspect(engine).get_columns("users")}
+
+
+def test_user_profile_columns_are_added_and_removed(engine: Engine) -> None:
+    migrate_up(engine)
+    migrate_up(engine)  # db/13_user_profile.sql can run again
+    assert user_columns(engine) >= PROFILE_COLUMNS
+
+    migrate_down(engine)
+    migrate_down(engine)  # nothing left to undo, still no error
+    assert "users" not in table_names(engine)
+
+    migrate_up(engine)
+    assert user_columns(engine) >= PROFILE_COLUMNS
+
+
+def test_profile_columns_are_optional(migrated: Connection) -> None:
+    user_id = add_user(migrated, "john@example.com")
+    profile = migrated.execute(
+        text("SELECT first_name, last_name, phone_number, address FROM users WHERE id = :id"),
+        {"id": user_id},
+    ).one()
+    assert tuple(profile) == (None, None, None, None)
+
+
+def test_membership_role_defaults_to_owner(migrated: Connection) -> None:
+    user_id = add_user(migrated, "john@example.com")
+    restaurant_id = add_restaurant(migrated)
+    migrated.execute(
+        text(
+            "INSERT INTO restaurant_memberships (user_id, restaurant_id) "
+            "VALUES (:user_id, :restaurant_id)"
+        ),
+        {"user_id": user_id, "restaurant_id": restaurant_id},
+    )
+    role = migrated.execute(
+        text("SELECT role FROM restaurant_memberships WHERE user_id = :id"), {"id": user_id}
+    ).scalar_one()
+    assert role == "owner"
+
+
+def test_a_user_can_belong_to_several_restaurants(migrated: Connection) -> None:
+    user_id = add_user(migrated, "john@example.com")
+    add_membership(migrated, user_id, add_restaurant(migrated, "Mykonos Grill"), "owner")
+    add_membership(migrated, user_id, add_restaurant(migrated, "Athens"), "kitchen_manager")
+    memberships = migrated.execute(
+        text("SELECT count(*) FROM restaurant_memberships WHERE user_id = :id"), {"id": user_id}
+    ).scalar_one()
+    assert memberships == 2
 
 
 def test_email_is_unique(migrated: Connection) -> None:

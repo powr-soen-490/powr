@@ -1,25 +1,20 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Unit tests for app/core/security.py: password policy, Argon2id hashing, session tokens and
-the failed-login rate limiter. No database or HTTP involved."""
+"""Unit tests for security helpers: password policy, tokens and proxy-derived client addresses."""
 
 import time
-from collections.abc import Iterator
-from types import SimpleNamespace
 
 import pytest
 from argon2 import Type, extract_parameters
 from itsdangerous import TimestampSigner
+from starlette.requests import Request
 
-from app.core import security
+from app.core.auth import get_client_ip
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
-    clear_failed_logins,
     create_session_token,
     hash_password,
-    is_login_rate_limited,
-    record_failed_login,
-    revoke_session_token,
+    hash_session_token,
     validate_password_policy,
     verify_password,
     verify_session_token,
@@ -139,6 +134,25 @@ def test_every_token_is_unique() -> None:
     assert make_token() != make_token()
 
 
+def test_session_hash_is_stable_and_does_not_reveal_the_token() -> None:
+    token = make_token()
+
+    assert hash_session_token(token) == hash_session_token(token)
+    assert token not in hash_session_token(token)
+
+
+def test_client_ip_ignores_an_untrusted_forwarded_header() -> None:
+    request = Request(
+        {
+            "type": "http",
+            "headers": [(b"x-forwarded-for", b"203.0.113.99")],
+            "client": ("127.0.0.1", 8000),
+        }
+    )
+
+    assert get_client_ip(request) == "127.0.0.1"
+
+
 def test_token_signed_with_another_secret_is_rejected() -> None:
     assert verify(make_token(secret=OTHER_SECRET)) is None
 
@@ -163,85 +177,3 @@ def test_expired_token_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(TimestampSigner, "get_timestamp", lambda _self: an_hour_later)
 
     assert verify(token) is None
-
-
-def test_revoked_token_is_rejected() -> None:
-    token = make_token()
-    revoke_session_token(token)
-
-    assert verify(token) is None
-    assert verify(make_token()) is not None
-
-
-# --- Failed-login rate limiter ---------------------------------------------------------------
-
-MAX_ATTEMPTS = 5
-WINDOW_SECONDS = 60
-IP = "203.0.113.7"
-EMAIL = "john@example.com"
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def monotonic(self) -> float:
-        return self.now
-
-
-@pytest.fixture
-def clock(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeClock]:
-    fake = FakeClock()
-    # Only the security module sees the fake clock; the real time module is untouched.
-    monkeypatch.setattr(security, "time", SimpleNamespace(monotonic=fake.monotonic))
-    security._failed_login_attempts.clear()
-    yield fake
-    security._failed_login_attempts.clear()
-
-
-def fail(times: int, ip: str = IP, email: str = EMAIL) -> None:
-    for _ in range(times):
-        record_failed_login(ip, email, window_seconds=WINDOW_SECONDS)
-
-
-def is_limited(ip: str = IP, email: str = EMAIL) -> bool:
-    return is_login_rate_limited(
-        ip, email, max_attempts=MAX_ATTEMPTS, window_seconds=WINDOW_SECONDS
-    )
-
-
-def test_allows_attempts_below_the_limit(clock: FakeClock) -> None:
-    fail(MAX_ATTEMPTS - 1)
-    assert not is_limited()
-
-
-def test_blocks_once_the_limit_is_reached(clock: FakeClock) -> None:
-    fail(MAX_ATTEMPTS)
-    assert is_limited()
-
-
-def test_failures_expire_after_the_window(clock: FakeClock) -> None:
-    fail(MAX_ATTEMPTS)
-    clock.now += WINDOW_SECONDS + 1
-
-    assert not is_limited()
-
-
-def test_limit_is_per_ip_and_email(clock: FakeClock) -> None:
-    # Kitchen staff share one Wi-Fi: one person's typos must not lock out the others.
-    fail(MAX_ATTEMPTS)
-
-    assert not is_limited(ip="198.51.100.9")
-    assert not is_limited(email="maria@example.com")
-
-
-def test_email_case_and_spaces_do_not_bypass_the_limit(clock: FakeClock) -> None:
-    fail(MAX_ATTEMPTS, email=" John@Example.com ")
-    assert is_limited(email="john@example.com")
-
-
-def test_successful_login_clears_the_failures(clock: FakeClock) -> None:
-    fail(MAX_ATTEMPTS)
-    clear_failed_logins(IP, EMAIL)
-
-    assert not is_limited()

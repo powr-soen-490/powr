@@ -26,7 +26,10 @@ const copied: ApiVendor = {
 const SAVE = `PUT /api/vendors/${copied.id}`
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function serve(routes: Record<string, () => Response>) {
@@ -111,9 +114,17 @@ describe('My vendors', () => {
         return json(vendor)
       },
     })
-    render(<MockDataProvider><ToastProvider><Inventory /></ToastProvider></MockDataProvider>)
+    render(
+      <MockDataProvider>
+        <ToastProvider>
+          <Inventory />
+        </ToastProvider>
+      </MockDataProvider>,
+    )
 
-    const card = (await screen.findByRole('heading', { name: 'Aegean Imports Wholesale' })).closest('article')!
+    const card = (await screen.findByRole('heading', { name: 'Aegean Imports Wholesale' })).closest(
+      'article',
+    )!
     expect(within(card).getByText('Marketplace')).not.toBeNull()
     expect(within(card).getByText('Needs details')).not.toBeNull()
 

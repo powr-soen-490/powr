@@ -11,13 +11,7 @@ vi.mock('@flagsmith/flagsmith/react', async () => {
   const React = await import('react')
 
   return {
-    FlagsmithProvider: ({
-      children,
-      options,
-    }: {
-      children: ReactNode
-      options: unknown
-    }) => {
+    FlagsmithProvider: ({ children, options }: { children: ReactNode; options: unknown }) => {
       providerCapture.options.push(options)
       return React.createElement(React.Fragment, null, children)
     },
@@ -111,9 +105,6 @@ describe('FeatureFlagsProvider', () => {
     })
     const error = new Error('offline')
     options.onError(error)
-    expect(consoleError).toHaveBeenCalledWith(
-      'Unable to load Flagsmith feature flags.',
-      error,
-    )
+    expect(consoleError).toHaveBeenCalledWith('Unable to load Flagsmith feature flags.', error)
   })
 })

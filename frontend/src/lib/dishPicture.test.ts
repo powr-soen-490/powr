@@ -6,18 +6,18 @@ import { dishPlaceholder } from './dishPicture'
 
 describe('dishPlaceholder', () => {
   it.each([
-    ['BEEF AND LAMB GYRO PITA', '🥙'],
-    ['2 Souvlaki stick Platter', '🍢'],
-    ['GREEK VILLAGE SALAD', '🥗'],
-    ['Beef & Lamb Pita , Fries and Soda', '🥙'],
-    ['BAKLAVA', '🍰'],
-    ['SPINACH PIE (SPANAKOPITA)', '🥧'],
-    ['Large Tray Greek Salad', '🥗'],
-  ])('shows %s as %s', (name, picture) => {
-    expect(dishPlaceholder(name)).toBe(picture)
+    ['BEEF AND LAMB GYRO PITA', 'Hamburger'],
+    ['2 Souvlaki stick Platter', 'Flame'],
+    ['GREEK VILLAGE SALAD', 'Leaf'],
+    ['Beef & Lamb Pita , Fries and Soda', 'Hamburger'],
+    ['BAKLAVA', 'Cake'],
+    ['SPINACH PIE (SPANAKOPITA)', 'Cookie'],
+    ['Large Tray Greek Salad', 'Leaf'],
+  ])('shows %s as %s', (name, icon) => {
+    expect(dishPlaceholder(name).icon).toBe(icon)
   })
 
   it('falls back to the first letter', () => {
-    expect(dishPlaceholder('Moussaka')).toBe('M')
+    expect(dishPlaceholder('Moussaka')).toEqual({ icon: null, letter: 'M' })
   })
 })

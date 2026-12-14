@@ -1,6 +1,8 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
+import { CountUp } from '../../components/CountUp'
+
 // Food ordered but not used, per week; the last week is the goal reached, so it is green.
 const WEEKS = [
   { week: 'Sep 14', kg: 26 },
@@ -21,7 +23,9 @@ export function SavingsHero({ restaurant }: { restaurant: string }) {
     <section className="home-hero" aria-labelledby="home-hero-title">
       <div className="home-hero-text">
         <p id="home-hero-title">This month, POWR saved {restaurant}</p>
-        <p className="home-hero-amount">$610</p>
+        <p className="home-hero-amount">
+          <CountUp value="$610" />
+        </p>
         <p>
           and <strong>42 kg</strong> of food that didn't end up in the bin. That's{' '}
           <strong>12% better</strong> than last month.
@@ -37,7 +41,10 @@ export function SavingsHero({ restaurant }: { restaurant: string }) {
             <div key={w.week} className="home-hero-week">
               <span className={`home-hero-value ${tone(i)}`}>+{w.kg} kg</span>
               <span className="home-hero-track">
-                <span className={`home-hero-bar ${tone(i)}`} style={{ height: `${Math.max(6, (w.kg / max) * 100)}%` }} />
+                <span
+                  className={`home-hero-bar ${tone(i)}`}
+                  style={{ height: `${Math.max(6, (w.kg / max) * 100)}%` }}
+                />
               </span>
               <span className="home-hero-week-label">{w.week}</span>
             </div>

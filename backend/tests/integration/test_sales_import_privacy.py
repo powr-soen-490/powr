@@ -23,6 +23,7 @@ from app.integrations.pos.toast.menus import MENUS_PATH
 from app.integrations.pos.toast.orders import ORDERS_PATH
 from app.modules.pos import import_service
 from app.modules.pos.import_service import start_import
+from tests.integration.helpers import add_toast_connection
 from tests.unit.toast_fakes import RECORDED_WEEK_DIR, FakeToast
 
 PERSONAL_DATA = {
@@ -67,13 +68,7 @@ def test_personal_data_in_toast_orders_is_never_stored(migrated_engine: Engine) 
         restaurant_id: uuid.UUID = db.execute(
             text("INSERT INTO restaurants (name) VALUES ('Mykonos Grill') RETURNING id")
         ).scalar_one()
-        db.execute(
-            text(
-                "INSERT INTO pos_connections (restaurant_id, provider, location_id) "
-                "VALUES (:restaurant_id, 'TOAST', 'guid')"
-            ),
-            {"restaurant_id": restaurant_id},
-        )
+        add_toast_connection(db, restaurant_id)
         db.commit()
         job = start_import(
             db,

@@ -23,7 +23,9 @@ function VendorCell({ row }: { row: PriceComparison }) {
       <td>
         <span className="item-name">
           <span className="strong">{row.market_name}</span>
-          <Badge tone="neutral" icon="info">Reference price</Badge>
+          <Badge tone="neutral" icon="info">
+            Reference price
+          </Badge>
         </span>
       </td>
     )
@@ -40,7 +42,10 @@ function VendorCell({ row }: { row: PriceComparison }) {
 }
 
 // action: what a quote row offers, e.g. the Add to my vendors button
-export function PriceComparisonTable({ rows, action }: {
+export function PriceComparisonTable({
+  rows,
+  action,
+}: {
   rows: PriceComparison[] // already in the order to show
   action?: (row: PriceComparison) => ReactNode
 }) {
@@ -57,12 +62,19 @@ export function PriceComparisonTable({ rows, action }: {
             <th>Minimum order</th>
             <th>Delivers</th>
             <th>Price source</th>
-            {action && <th><span className="visually-hidden">Actions</span></th>}
+            {action && (
+              <th>
+                <span className="visually-hidden">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={`${row.type}-${row.id}`} className={row.type === 'reference' ? 'reference' : undefined}>
+            <tr
+              key={`${row.type}-${row.id}`}
+              className={row.type === 'reference' ? 'reference' : undefined}
+            >
               <VendorCell row={row} />
               <td>
                 <div>{row.product_name}</div>
@@ -88,7 +100,9 @@ export function PriceComparisonTable({ rows, action }: {
                   {row.is_stale && <Badge tone="warning">Stale</Badge>}
                 </span>
               </td>
-              {action && <td className="row-action">{row.type === 'quote' ? action(row) : null}</td>}
+              {action && (
+                <td className="row-action">{row.type === 'quote' ? action(row) : null}</td>
+              )}
             </tr>
           ))}
         </tbody>

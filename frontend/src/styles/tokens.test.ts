@@ -9,7 +9,8 @@ function block(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`)
   const body = css.slice(start, css.indexOf('}', start))
   const tokens: Record<string, string> = {}
-  for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) tokens[name] = value.trim()
+  for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g))
+    tokens[name] = value.trim()
   return tokens
 }
 
@@ -68,10 +69,18 @@ const PAIRS: [text: string, background: string][] = [
   ['--color-error', '--color-accent-bg'],
   ['--color-sidebar-text', '--color-sidebar'],
   ['--color-sidebar-text', '--color-sidebar-active'],
-  ['--color-sidebar-text', '--color-inverse'],
+  ['--color-sidebar-strong', '--color-sidebar'],
+  ['--color-sidebar-muted', '--color-sidebar'],
+  ['--color-primary', '--color-sidebar-active'],
+  ['--color-on-inverse', '--color-inverse'],
+  ['--color-mint', '--color-inverse'],
+  ['--color-text-muted', '--color-primary-subtle'],
 ]
 
-describe.each([['light', LIGHT], ['dark', DARK]])('%s theme colours', (_, tokens) => {
+describe.each([
+  ['light', LIGHT],
+  ['dark', DARK],
+])('%s theme colours', (_, tokens) => {
   it.each(PAIRS)('%s on %s meets WCAG AA (4.5:1)', (text, background) => {
     expect(contrast(tokens, text, background)).toBeGreaterThanOrEqual(4.5)
   })

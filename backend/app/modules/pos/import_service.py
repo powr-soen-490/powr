@@ -6,6 +6,10 @@ The sync_jobs row is the source of truth. Each business day is saved in one tran
 together with the job's bookmark (last_completed_date), so a job that stops for any reason
 (an error, a restart, a disconnect) can be retried and continues from the day after the
 bookmark, without losing or duplicating anything.
+
+An archived restaurant's sales imports stop: it can't start or retry one, and a running or
+resumed job checks before it calls the POS and before each day, since it runs outside the
+request that the archive check of app.core.auth protects.
 """
 
 import logging
@@ -25,14 +29,14 @@ from app.integrations.pos.toast.client import (
     ToastAuthenticationError,
     ToastRateLimitError,
 )
-from app.modules.pos import import_repository, repository, service, toast_tokens
+from app.modules.pos import credential_service, import_repository, repository, toast_tokens
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_mapper import menu_rows, order_rows
 from app.modules.pos.sync_job_repository import SyncJob
 
 logger = logging.getLogger(__name__)
 
-TOAST = service.TOAST
+TOAST = credential_service.TOAST
 # Story #52: Mykonos Grill has sales in Toast since 2024.
 DEFAULT_START_DATE = date(2024, 1, 1)
 # A business day ends after closing, often around 4am the next morning. Waiting 36 hours
@@ -49,6 +53,7 @@ LOGINS_LIMITED_ERROR = (
     "Toast is limiting logins right now. Retry in a few minutes: the days already imported "
     "are kept."
 )
+ARCHIVED_ERROR = "This restaurant was archived, so its sales are no longer imported."
 
 type AdapterFactory = Callable[[Session, UUID], PosAdapter]
 type SessionFactory = Callable[[], AbstractContextManager[Session]]
@@ -75,6 +80,10 @@ class ImportNotRetryableError(SalesImportError):
 
 
 class PosNotConnectedError(SalesImportError):
+    pass
+
+
+class RestaurantArchivedError(SalesImportError):
     pass
 
 
@@ -150,6 +159,14 @@ def get_latest_import(db: Session, *, restaurant_id: UUID) -> SyncJob | None:
     return jobs.get_latest_job(db, restaurant_id=restaurant_id, provider=TOAST)
 
 
+def list_restaurants_with_completed_imports(db: Session) -> list[UUID]:
+    return jobs.list_restaurants_with_completed_imports(db, provider=TOAST)
+
+
+def get_training_bounds(db: Session, *, restaurant_id: UUID) -> tuple[date, date] | None:
+    return jobs.get_training_bounds(db, restaurant_id=restaurant_id, provider=TOAST)
+
+
 def run_import(
     session_factory: SessionFactory,
     *,
@@ -211,6 +228,7 @@ def _run(
     job = jobs.get_job(db, job_id=job_id, restaurant_id=restaurant_id)
     if job is None or job.status != jobs.RUNNING:
         return
+    _require_still_connected(db, restaurant_id)  # before any Toast request
     first_day = (job.last_completed_date or job.start_date - timedelta(days=1)) + timedelta(days=1)
     logger.info("Sales import %s running from %s to %s", job_id, first_day, job.end_date)
     # One adapter for the whole job. It reuses the saved token, so a job usually needs no
@@ -286,11 +304,15 @@ def _fetch_day(adapter: PosAdapter, day: date, sleep: Callable[[float], None]) -
 
 
 def _require_connection(db: Session, restaurant_id: UUID) -> None:
+    if not repository.restaurant_is_active(db, restaurant_id):
+        raise RestaurantArchivedError(ARCHIVED_ERROR)
     if repository.get_connection(db, restaurant_id, TOAST) is None:
         raise PosNotConnectedError("Connect Toast before importing sales.")
 
 
 def _require_still_connected(db: Session, restaurant_id: UUID) -> None:
+    if not repository.restaurant_is_active(db, restaurant_id):
+        raise _ImportStoppedError(ARCHIVED_ERROR)
     if repository.get_connection(db, restaurant_id, TOAST) is None:
         raise _ImportStoppedError(
             "Toast was disconnected. Reconnect Toast, then retry to continue the import."

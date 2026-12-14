@@ -163,14 +163,16 @@ def test_signed_session_for_a_restaurant_without_membership_is_refused(
 ) -> None:
     _, johns, _, marias = two_restaurants
     # A genuinely signed token naming Maria's restaurant, as if the secret had leaked or a
-    # stale session survived: John has no membership there, so the database check refuses it.
+    # stale session survived: John has no membership there, so the session has no current
+    # restaurant and every restaurant endpoint refuses it.
     token = create_session_token(johns["user_id"], marias["restaurant_id"], role="owner")
     intruder = make_client()
     intruder.cookies.set(get_settings().session_cookie_name, token)
 
-    assert intruder.get("/probe/items").status_code == 401
-    assert intruder.get(f"/probe/items/{marias['item_id']}").status_code == 401
-    assert intruder.get("/api/auth/me").status_code == 401
+    assert intruder.get("/probe/items").status_code == 403
+    assert intruder.get(f"/probe/items/{marias['item_id']}").status_code == 403
+    me = intruder.get("/api/auth/me").json()
+    assert (me["restaurant_id"], me["role"]) == (None, None)
 
 
 def test_requests_without_a_session_see_nothing(

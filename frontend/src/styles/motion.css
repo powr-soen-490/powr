@@ -1,0 +1,183 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* Motion for the whole app (#193). Rules from the Brand Identity page: short (0.15–0.6 s),
+   soft, played once, and only a fade for people who turned on "reduce motion". */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---- Login, sign-up and Toast setup ------------------------------------------------------
+   The brand panel and the form are named, so when the page changes (React Router links with
+   `viewTransition`) the browser slides the panel to its new side instead of jumping. */
+.auth-split .auth-aside {
+  view-transition-name: auth-aside;
+}
+.auth-split .auth-main {
+  view-transition-name: auth-main;
+}
+
+::view-transition-group(auth-aside),
+::view-transition-group(auth-main) {
+  animation-duration: 0.6s;
+  animation-timing-function: var(--ease-in-out);
+}
+/* The panel passes over the form while they swap sides. */
+::view-transition-group(auth-aside) {
+  z-index: 2;
+}
+/* The panel's text changes between pages: cross-fade it while the panel moves. */
+::view-transition-old(auth-aside),
+::view-transition-new(auth-aside),
+::view-transition-old(auth-main),
+::view-transition-new(auth-main) {
+  animation-duration: 0.35s;
+}
+
+.auth-card {
+  animation: rise 0.45s var(--ease-out) both;
+}
+.auth-aside-logo {
+  animation: fade-in 0.6s ease both;
+}
+.auth-aside-body > * {
+  animation: rise 0.5s var(--ease-out) 0.1s both;
+}
+.auth-alert {
+  animation: slide-in-right 0.3s var(--ease-out) both;
+}
+
+/* ---- Dashboard pages ---------------------------------------------------------------------
+   App.tsx wraps each page in .page-view: Motion slides the old page out and the new one in,
+   and a gold line runs across the top. The menu keeps its place. */
+.app > .content {
+  position: relative;
+}
+.page-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 248px; /* the sidebar's width */
+  right: 0;
+  z-index: 40;
+  height: 3px;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  transform-origin: left;
+  pointer-events: none;
+}
+/* A phone has no sidebar, so the line runs the full width. */
+.app-phone .route-progress {
+  left: 0;
+}
+
+/* Charts and bars grow once. */
+.home-hero-bar {
+  transform-origin: bottom;
+  animation: grow-y 0.6s var(--ease-out) 0.15s both;
+}
+.home-over-track > span {
+  display: block;
+  transform-origin: left;
+  animation: grow-x 0.6s var(--ease-out) 0.25s both;
+}
+
+/* Menu, buttons and cards respond to the pointer. */
+.nav-item {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.btn,
+.auth-button {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+.btn:active:not(:disabled),
+.auth-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+button.card,
+a.card {
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s var(--ease-out);
+}
+button.card:hover,
+a.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgb(20 35 58 / 0.08);
+}
+
+/* Dialogs, toasts, tabs, the menu highlight and buttons animate with Motion, in their own
+   components (Dialog, Toast, Segmented, Sidebar, Button). */

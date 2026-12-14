@@ -21,7 +21,7 @@ from app.core import encryption
 from app.core.config import Settings
 from app.integrations.pos.toast.client import LOGIN_PATH
 from app.integrations.pos.toast.recorded import recorded_toast_transport
-from app.modules.pos import service
+from app.modules.pos import transport
 
 CONNECTION = "/api/pos/toast/connection"
 IMPORTS = "/api/pos/toast/imports"
@@ -54,7 +54,7 @@ def toast(monkeypatch: pytest.MonkeyPatch) -> CountingToast:
     settings = Settings(_env_file=None, pos_credentials_encryption_key=key)
     monkeypatch.setattr(encryption, "get_settings", lambda: settings)
     counting = CountingToast()
-    monkeypatch.setattr(service, "toast_transport", counting.transport)
+    monkeypatch.setattr(transport, "toast_transport", counting.transport)
     return counting
 
 
@@ -77,7 +77,7 @@ def import_a_day(owner: TestClient) -> dict[str, Any]:
 def saved_login(engine: Engine) -> dict[str, Any]:
     with engine.connect() as db:
         row = db.execute(
-            text("SELECT access_token, expires_at, needs_reconnect FROM pos_credentials")
+            text("SELECT access_token, expires_at, needs_reconnect FROM pos_connections")
         ).mappings()
         return dict(row.one())
 
@@ -85,7 +85,7 @@ def saved_login(engine: Engine) -> dict[str, Any]:
 def expire_the_saved_token(engine: Engine) -> None:
     with engine.begin() as db:
         db.execute(
-            text("UPDATE pos_credentials SET expires_at = :past"),
+            text("UPDATE pos_connections SET expires_at = :past"),
             {"past": datetime.now(UTC) - timedelta(minutes=1)},
         )
 
@@ -155,7 +155,7 @@ def test_a_rate_limited_login_stops_the_import_without_a_reconnect(
         toast.logins += 1
         return httpx2.Response(429)
 
-    monkeypatch.setattr(service, "toast_transport", lambda: httpx2.MockTransport(limited))
+    monkeypatch.setattr(transport, "toast_transport", lambda: httpx2.MockTransport(limited))
 
     failed = import_a_day(owner)
 

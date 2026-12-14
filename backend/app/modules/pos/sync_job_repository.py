@@ -93,6 +93,42 @@ def get_latest_job(db: Session, *, restaurant_id: UUID, provider: str) -> SyncJo
     return _job(row._mapping) if row is not None else None
 
 
+def list_restaurants_with_completed_imports(db: Session, *, provider: str) -> list[UUID]:
+    rows = db.execute(
+        text("""
+            SELECT DISTINCT job.restaurant_id
+            FROM sync_jobs AS job
+            JOIN restaurants AS restaurant ON restaurant.id = job.restaurant_id
+            WHERE restaurant.archived_at IS NULL
+              AND job.provider = :provider
+              AND job.last_completed_date IS NOT NULL
+            ORDER BY job.restaurant_id
+        """),
+        {"provider": provider},
+    )
+    return list(rows.scalars())
+
+
+def get_training_bounds(
+    db: Session, *, restaurant_id: UUID, provider: str
+) -> tuple[date, date] | None:
+    row = db.execute(
+        text("""
+            SELECT min(start_date) AS training_start,
+                   max(last_completed_date) AS training_end
+            FROM sync_jobs
+            WHERE restaurant_id = :restaurant_id
+              AND provider = :provider
+              AND last_completed_date IS NOT NULL
+              AND start_date <= last_completed_date
+        """),
+        {"restaurant_id": restaurant_id, "provider": provider},
+    ).one()
+    if row.training_start is None or row.training_end is None:
+        return None
+    return row.training_start, row.training_end
+
+
 def complete_day(
     db: Session, *, job_id: UUID, restaurant_id: UUID, day: date, orders: int, items: int
 ) -> None:

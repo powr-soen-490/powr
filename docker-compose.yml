@@ -55,6 +55,22 @@ services:
       db:
         condition: service_healthy
 
+  ml:
+    build:
+      context: ./backend
+      dockerfile: ../ml/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-powr_user}:${POSTGRES_PASSWORD:-powr_password}@db:5432/${POSTGRES_DB:-powr_dev}
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
   frontend:
     build:
       context: ./frontend

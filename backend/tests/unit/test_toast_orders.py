@@ -3,6 +3,7 @@
 """Fetching Toast orders by date range and translating them into SaleLine models."""
 
 import json
+import logging
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
@@ -12,6 +13,7 @@ import pytest
 
 from app.integrations.pos.models import SaleLine, SaleModifier
 from app.integrations.pos.toast import adapter as adapter_module
+from app.integrations.pos.toast import orders as orders_module
 from app.integrations.pos.toast.client import ToastApiError
 from app.integrations.pos.toast.orders import (
     ORDERS_PAGE_SIZE,
@@ -48,6 +50,14 @@ def simple_order(number: int) -> dict[str, Any]:
             }
         ],
     }
+
+
+def skip_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == orders_module.__name__ and record.levelno == logging.WARNING
+    ]
 
 
 @pytest.fixture
@@ -177,11 +187,41 @@ class TestSaleLines:
         assert line.business_date == date(2026, 10, 1)
 
     @pytest.mark.parametrize("business_date", [None, "not-a-date", 20261399])
-    def test_skips_orders_without_a_valid_business_date(self, business_date: Any) -> None:
+    def test_skips_orders_without_a_valid_business_date(
+        self, business_date: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
         order = simple_order(1)
         order["businessDate"] = business_date
 
         assert list(sale_lines_from_order(order, CONNECTION)) == []
+        assert skip_warnings(caplog) == [
+            "Skipped a Toast order: unreadable business date "
+            f"(order_id=order-1, restaurant_id={CONNECTION.restaurant_id})"
+        ]
+        assert "not-a-date" not in caplog.text
+
+    @pytest.mark.parametrize(
+        ("field", "reason", "order_id"),
+        [
+            ("guid", "missing order ID", "unknown"),
+            ("openedDate", "missing opened date", "order-1"),
+        ],
+    )
+    def test_skips_orders_without_an_id_or_opened_date(
+        self, field: str, reason: str, order_id: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        order = simple_order(1)
+        del order[field]
+
+        assert list(sale_lines_from_order(order, CONNECTION)) == []
+        assert skip_warnings(caplog) == [
+            f"Skipped a Toast order: {reason} "
+            f"(order_id={order_id}, restaurant_id={CONNECTION.restaurant_id})"
+        ]
+
+    def test_a_complete_order_logs_nothing(self, caplog: pytest.LogCaptureFixture) -> None:
+        assert len(list(sale_lines_from_order(simple_order(1), CONNECTION))) == 1
+        assert skip_warnings(caplog) == []
 
     def test_keeps_weighed_quantities_exact(self, lines: dict[str, SaleLine]) -> None:
         assert lines["line-olives"].quantity == Decimal("0.35")

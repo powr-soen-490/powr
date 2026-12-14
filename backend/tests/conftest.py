@@ -5,7 +5,8 @@
 import os
 import uuid
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import Any, Protocol
+from urllib.parse import unquote
 
 import httpx2
 import psycopg
@@ -27,13 +28,27 @@ os.environ.setdefault("DATABASE_URL", UNIT_TEST_DATABASE_URL)
 from app.core import security  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.core.database import migrate_up  # noqa: E402
+from app.integrations.email.fake import FakeEmailSender  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.modules.email import service as email_service  # noqa: E402
 
 # Meets the password policy; used by sign_up_owner.
 TEST_PASSWORD = "Str0ng!Password"
 
 
 TOAST_API_DOMAIN = "toasttab.com"
+PLATFORM_ADMIN_EMAIL = "team@powr.example.com"
+
+
+class KitchenManagerFactory(Protocol):
+    def __call__(
+        self,
+        owner: TestClient,
+        email: str,
+        restaurant_id: str,
+        *,
+        existing_client: TestClient | None = None,
+    ) -> tuple[TestClient, str]: ...
 
 
 def _refuse_toast(request: httpx2.Request) -> None:
@@ -72,6 +87,17 @@ def block_real_toast_calls(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", guarded)
     monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", guarded_async)
+
+
+@pytest.fixture(autouse=True)
+def email_outbox(monkeypatch: pytest.MonkeyPatch) -> FakeEmailSender:
+    """Every test sends email to a fresh fake sender, never to a real provider.
+
+    Tests read ``email_outbox.sent`` to check which emails went out.
+    """
+    outbox = FakeEmailSender()
+    monkeypatch.setattr(email_service, "get_email_sender", lambda: outbox)
+    return outbox
 
 
 @pytest.fixture
@@ -155,21 +181,97 @@ def make_client(api_app: FastAPI) -> Iterator[Callable[[], TestClient]]:
 
 
 @pytest.fixture
+def platform_admin(make_client: Callable[[], TestClient], migrated_engine: Engine) -> TestClient:
+    """A signed-in powr team member (no restaurant), for approval-flow integration tests."""
+    client = make_client()
+    response = client.post("/api/auth/signup", json=signup_payload(PLATFORM_ADMIN_EMAIL))
+    assert response.status_code == 201, response.text
+    with migrated_engine.begin() as connection:
+        connection.execute(
+            text("UPDATE users SET is_platform_admin = TRUE WHERE email = :email"),
+            {"email": PLATFORM_ADMIN_EMAIL},
+        )
+    return client
+
+
+@pytest.fixture
+def add_kitchen_manager(
+    make_client: Callable[[], TestClient],
+    platform_admin: TestClient,
+    email_outbox: FakeEmailSender,
+) -> KitchenManagerFactory:
+    """Request, approve and accept an invite for a restaurant's kitchen manager."""
+
+    def add(
+        owner: TestClient,
+        email: str,
+        restaurant_id: str,
+        *,
+        existing_client: TestClient | None = None,
+    ) -> tuple[TestClient, str]:
+        requested = owner.post("/api/invites", json={"email": email})
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+        approved = platform_admin.post(f"/api/admin/access-requests/{request_id}/approve")
+        assert approved.status_code == 200, approved.text
+
+        message = [item for item in email_outbox.sent if item.to == email][-1]
+        token = unquote(message.text.split("token=", 1)[1].split()[0])
+        manager = existing_client or make_client()
+        if existing_client is None:
+            signed_up = manager.post("/api/auth/signup", json=signup_payload(email))
+            assert signed_up.status_code == 201, signed_up.text
+            user_id = signed_up.json()["user_id"]
+        else:
+            user_id = manager.get("/api/auth/me").json()["user_id"]
+        joined = manager.post("/api/invites/join", json={"token": token})
+        assert joined.status_code == 201, joined.text
+        if existing_client is None:
+            selected = manager.put(
+                "/api/auth/current-restaurant", json={"restaurant_id": restaurant_id}
+            )
+            assert selected.status_code == 200, selected.text
+        return manager, user_id
+
+    return add
+
+
+def signup_payload(email: str, **overrides: Any) -> dict[str, Any]:
+    """A valid /api/auth/signup body for this email."""
+    return {
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": email,
+        "password": TEST_PASSWORD,
+        "eula_accepted": True,
+        **overrides,
+    }
+
+
+def restaurant_payload(name: str, **overrides: Any) -> dict[str, Any]:
+    """A valid POST /api/restaurants body for this name."""
+    return {"name": name, "time_zone": "America/Toronto", "currency": "CAD", **overrides}
+
+
+@pytest.fixture
 def sign_up_owner() -> Callable[[TestClient, str], dict[str, Any]]:
-    """Signs up a new restaurant owner through the API; the client keeps the session cookie."""
+    """Signs up a user who owns one new restaurant, picked as the session's current restaurant.
+
+    Returns the /api/auth/me body; the client keeps the session cookie. Sign-up creates only the
+    user, so the restaurant is created afterwards through POST /api/restaurants, as the
+    onboarding flow does.
+    """
 
     def sign_up(client: TestClient, email: str) -> dict[str, Any]:
-        response = client.post(
-            "/api/auth/signup",
-            json={
-                "restaurant_name": f"Restaurant of {email}",
-                "email": email,
-                "password": TEST_PASSWORD,
-                "eula_accepted": True,
-            },
-        )
+        response = client.post("/api/auth/signup", json=signup_payload(email))
         assert response.status_code == 201, response.text
-        body: dict[str, Any] = response.json()
+        created = client.post("/api/restaurants", json=restaurant_payload(f"Restaurant of {email}"))
+        assert created.status_code == 201, created.text
+        picked = client.put(
+            "/api/auth/current-restaurant", json={"restaurant_id": created.json()["id"]}
+        )
+        assert picked.status_code == 200, picked.text
+        body: dict[str, Any] = picked.json()
         return body
 
     return sign_up

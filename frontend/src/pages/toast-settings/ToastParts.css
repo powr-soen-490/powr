@@ -1,0 +1,22 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* The Toast credentials form (CredentialsForm), used on the Toast page and in the setup flow. */
+.toast-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.toast-fields .field-input {
+  width: 100%;
+}
+
+.toast-save {
+  width: 100%;
+}
+
+.toast-fields:disabled {
+  opacity: 0.65;
+}

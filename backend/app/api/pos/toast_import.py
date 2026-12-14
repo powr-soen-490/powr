@@ -23,6 +23,8 @@ DbSession = Annotated[Session, Depends(get_db)]
 IMPORT_ERRORS: dict[type[import_service.SalesImportError], int] = {
     import_service.InvalidImportRangeError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     import_service.PosNotConnectedError: status.HTTP_404_NOT_FOUND,
+    # get_current_user already refuses an archived restaurant, so this is only a safety net.
+    import_service.RestaurantArchivedError: status.HTTP_404_NOT_FOUND,
     import_service.ImportJobNotFoundError: status.HTTP_404_NOT_FOUND,
     import_service.ImportAlreadyRunningError: status.HTTP_409_CONFLICT,
     import_service.ImportNotRetryableError: status.HTTP_409_CONFLICT,

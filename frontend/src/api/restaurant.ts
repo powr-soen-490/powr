@@ -19,6 +19,9 @@ export interface Restaurant {
   id: string
   name: string
   address: Address | null // null until the restaurant enters it
+  // Whether the POS (Toast for now) is connected. Every member can read it, unlike the
+  // owner-only Toast settings.
+  pos_connected: boolean
 }
 
 export interface Region {
@@ -54,6 +57,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     )
   }
   return (await response.json()) as T
+}
+
+// Creates a restaurant owned by the signed-in user. The session doesn't switch to it on its own:
+// call setCurrentRestaurant (api/auth) with its id.
+export function createRestaurant(details: {
+  name: string
+  time_zone: string
+  currency: string
+}): Promise<Restaurant> {
+  return request<Restaurant>('POST', '/api/restaurants', details)
 }
 
 export function getRestaurant(): Promise<Restaurant> {

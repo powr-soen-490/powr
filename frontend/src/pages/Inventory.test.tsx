@@ -50,7 +50,10 @@ describe('Vendors page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /2 items missing details/ }))
 
-    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual(['Grape leaves', 'Lemon'])
+    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Grape leaves',
+      'Lemon',
+    ])
   })
 
   it('offers to add each missing detail and opens the item to fill it in', () => {
@@ -64,6 +67,23 @@ describe('Vendors page', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
+  it('searches the items and clears the filters when nothing matches', () => {
+    renderVendors()
+    const search = screen.getByLabelText('Search items')
+
+    fireEvent.change(search, { target: { value: 'grape' } })
+    expect(itemRows().map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Grape leaves',
+    ])
+
+    fireEvent.change(search, { target: { value: 'no such item' } })
+    expect(screen.getByText(/No items match your filters/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect((search as HTMLInputElement).value).toBe('')
+    expect(itemRows()).toHaveLength(14)
+  })
+
   it('shows pack, price and delivery for a complete item', () => {
     renderVendors()
     const chicken = within(rowFor('Chicken thigh, boneless'))
@@ -75,10 +95,11 @@ describe('Vendors page', () => {
     expect(chicken.getByRole('button', { name: 'Edit Chicken thigh, boneless' })).toBeTruthy()
   })
 
-  it('describes each vendor by delivery time and item count', () => {
+  it('describes each vendor by delivery time and item count', async () => {
     renderVendors()
 
-    expect(screen.getByText('Arrives in 2 days · 6 items')).toBeTruthy()
+    // Skeletons show until the saved vendors have answered.
+    expect(await screen.findByText('Arrives in 2 days · 6 items')).toBeTruthy()
     expect(screen.getAllByText('Arrives in 1 day · 3 items')).toHaveLength(2)
   })
 })

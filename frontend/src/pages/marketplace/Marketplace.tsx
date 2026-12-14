@@ -22,6 +22,7 @@ import { AddToMyVendorsDialog } from './AddToMyVendorsDialog'
 import { MarketplaceVendorCards } from './MarketplaceVendorCards'
 import { PriceComparisonTable } from './PriceComparisonTable'
 import { COMPARISON_SORTS, sortComparisons, type ComparisonSort } from './format'
+import { LoadingRegion, SkeletonCard } from '../../components/Skeleton'
 
 // Waits this long after the last key press before searching, so typing "feta" sends one
 // request instead of four.
@@ -36,11 +37,13 @@ function AddressNeeded({ onOpenRestaurantDetails }: { onOpenRestaurantDetails?: 
     <section className="card marketplace-empty" aria-label="Address needed">
       <h2>Add your address to see vendors near you</h2>
       <p className="label">
-        The marketplace only shows vendors that deliver to your restaurant, so it needs your
-        address first.
+        The marketplace only shows vendors that deliver to your restaurant, so it needs your address
+        first.
       </p>
       {onOpenRestaurantDetails && (
-        <Button variant="primary" onClick={onOpenRestaurantDetails}>Open Restaurant details</Button>
+        <Button variant="primary" onClick={onOpenRestaurantDetails}>
+          Open Restaurant details
+        </Button>
       )}
     </section>
   )
@@ -62,11 +65,15 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   // rows is null when the search for that query failed; error then says why
-  const [results, setResults] = useState<
-    { query: string; rows: PriceComparison[] | null; error?: string } | null
-  >(null)
+  const [results, setResults] = useState<{
+    query: string
+    rows: PriceComparison[] | null
+    error?: string
+  } | null>(null)
   const [sort, setSort] = useState<ComparisonSort>('price-asc')
-  const [adding, setAdding] = useState<{ vendor: MarketplaceVendor; productId?: string } | null>(null)
+  const [adding, setAdding] = useState<{ vendor: MarketplaceVendor; productId?: string } | null>(
+    null,
+  )
   // Bumped after an add, so the vendors and the comparison show the new "In my vendors"
   const [version, setVersion] = useState(0)
 
@@ -119,7 +126,9 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
   function addButton(vendor: MarketplaceVendor, productId?: string) {
     const label = productId
       ? 'Add'
-      : vendor.my_vendor_id ? 'Add more products' : 'Add to my vendors'
+      : vendor.my_vendor_id
+        ? 'Add more products'
+        : 'Add to my vendors'
     return (
       <Button
         size="sm"
@@ -161,13 +170,17 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
         </div>
         {search ? (
           shown === undefined ? (
-            <p className="list-empty" role="status">Comparing prices…</p>
+            <p className="list-empty" role="status">
+              Comparing prices…
+            </p>
           ) : shown.rows === null ? (
             <p className="list-empty" role="alert">
               Couldn't compare prices for “{search}”. {shown.error}
             </p>
           ) : shown.rows.length === 0 ? (
-            <p className="list-empty">No vendor near you sells “{search}”. Try another ingredient.</p>
+            <p className="list-empty">
+              No vendor near you sells “{search}”. Try another ingredient.
+            </p>
           ) : (
             <PriceComparisonTable rows={sortComparisons(shown.rows, sort)} action={rowAction} />
           )
@@ -177,7 +190,13 @@ export function Marketplace({ onOpenRestaurantDetails }: { onOpenRestaurantDetai
               Vendors that deliver to your restaurant. Search an ingredient to compare their prices.
             </p>
             {vendors === null ? (
-              !error && <p className="list-empty" role="status">Loading vendors…</p>
+              !error && (
+                <LoadingRegion label="Loading vendors…" className="skeleton-grid">
+                  <SkeletonCard lines={3} />
+                  <SkeletonCard lines={3} />
+                  <SkeletonCard lines={3} />
+                </LoadingRegion>
+              )
             ) : (
               <MarketplaceVendorCards vendors={vendors} action={(vendor) => addButton(vendor)} />
             )}

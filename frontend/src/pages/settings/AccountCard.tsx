@@ -6,32 +6,69 @@ import { PencilSimple } from '@phosphor-icons/react'
 import type { AuthUser } from '../../api/auth'
 import { PictureDropZone } from '../../components/PictureDropZone'
 import { initials } from '../../lib/initials'
-import { PictureError, restaurantPictureKey, savePicture, squarePicture, usePicture } from '../../lib/pictures'
+import {
+  PictureError,
+  restaurantPictureKey,
+  savePicture,
+  squarePicture,
+  usePicture,
+} from '../../lib/pictures'
 import { saveFirstName, useFirstName } from '../../lib/profile'
 
 // The restaurant photo (or initials) and the user's first name are kept in this browser until
 // the account API stores them (#192).
 
 function Avatar({ photo, name }: { photo: string | null; name: string }) {
-  return <span className="st-avatar" aria-hidden="true">{photo ? <img src={photo} alt="" /> : initials(name)}</span>
+  return (
+    <span className="st-avatar" aria-hidden="true">
+      {photo ? <img src={photo} alt="" /> : initials(name)}
+    </span>
+  )
 }
 
 function Facts({ user, name }: { user: AuthUser; name: ReactNode }) {
   return (
     <dl className="st-facts">
-      {user.restaurant_name && <div><dt>Restaurant</dt><dd>{user.restaurant_name}</dd></div>}
-      <div><dt id="st-name-label">Name</dt><dd>{name}</dd></div>
-      <div><dt>Role</dt><dd>{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd></div>
-      <div><dt>Email</dt><dd className="st-email" title={user.email}>{user.email}</dd></div>
+      {user.restaurant_name && (
+        <div>
+          <dt>Restaurant</dt>
+          <dd>{user.restaurant_name}</dd>
+        </div>
+      )}
+      <div>
+        <dt id="st-name-label">Name</dt>
+        <dd>{name}</dd>
+      </div>
+      {user.role && (
+        <div>
+          <dt>Role</dt>
+          <dd>{user.role === 'owner' ? 'Owner' : 'Kitchen manager'}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Email</dt>
+        <dd className="st-email" title={user.email}>
+          {user.email}
+        </dd>
+      </div>
     </dl>
   )
 }
 
 // Edit mode keeps the view's layout: the name becomes a text box in place, the photo drop area
 // appears underneath, and Edit turns into Cancel and Save. Nothing is kept until Save.
-function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
+// Without a current restaurant (pictureKey undefined) there is no restaurant photo to change.
+function AccountForm({
+  user,
+  restaurant,
+  pictureKey,
+  savedPhoto,
+  savedFirstName,
+  onDone,
+}: {
   user: AuthUser
   restaurant: string
+  pictureKey: string | undefined
   savedPhoto: string | null
   savedFirstName: string
   onDone: () => void
@@ -45,7 +82,11 @@ function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
     try {
       setPhoto(await squarePicture(file, 160))
     } catch (problem) {
-      setError(problem instanceof PictureError ? problem.message : 'That picture could not be opened. Try a JPG or PNG.')
+      setError(
+        problem instanceof PictureError
+          ? problem.message
+          : 'That picture could not be opened. Try a JPG or PNG.',
+      )
     }
   }
 
@@ -55,7 +96,7 @@ function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
       aria-labelledby="st-account"
       onSubmit={(event) => {
         event.preventDefault()
-        if (photo !== savedPhoto && !savePicture(restaurantPictureKey(user.restaurant_id), photo)) {
+        if (pictureKey && photo !== savedPhoto && !savePicture(pictureKey, photo)) {
           setError('This browser has no room left to keep the photo.')
           return
         }
@@ -66,15 +107,19 @@ function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
       <header className="st-card-head">
         <h2 id="st-account">Restaurant &amp; account</h2>
         <div className="actions">
-          <button type="button" className="btn btn-secondary" onClick={onDone}>Cancel</button>
-          <button type="submit" className="btn btn-primary">Save</button>
+          <button type="button" className="btn btn-secondary" onClick={onDone}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-primary">
+            Save
+          </button>
         </div>
       </header>
       <div className="st-account-body">
         <Avatar photo={photo} name={restaurant} />
         <Facts
           user={user}
-          name={(
+          name={
             <input
               className="input input-compact st-name-input"
               aria-labelledby="st-name-label"
@@ -84,31 +129,45 @@ function AccountForm({ user, restaurant, savedPhoto, savedFirstName, onDone }: {
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
             />
-          )}
+          }
         />
       </div>
-      <PictureDropZone
-        subject="restaurant photo"
-        hasPicture={Boolean(photo)}
-        removeLabel="Remove photo"
-        onPick={(file) => void pick(file)}
-        onRemove={() => setPhoto(null)}
-      />
-      {error && <p role="alert" className="field-error">{error}</p>}
+      {pictureKey && (
+        <PictureDropZone
+          subject="restaurant photo"
+          hasPicture={Boolean(photo)}
+          removeLabel="Remove photo"
+          onPick={(file) => void pick(file)}
+          onRemove={() => setPhoto(null)}
+        />
+      )}
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
     </form>
   )
 }
 
 export function AccountCard({ user }: { user: AuthUser }) {
   const [editing, setEditing] = useState(false)
-  const photo = usePicture(restaurantPictureKey(user.restaurant_id))
-  const firstName = useFirstName(user.user_id)
+  const pictureKey = user.restaurant_id ? restaurantPictureKey(user.restaurant_id) : undefined
+  const photo = usePicture(pictureKey)
+  const firstName = useFirstName(user.user_id) || user.first_name || ''
   const restaurant = user.restaurant_name ?? user.email
 
   return (
     <section className="card st-card" aria-labelledby="st-account">
       {editing ? (
-        <AccountForm user={user} restaurant={restaurant} savedPhoto={photo} savedFirstName={firstName} onDone={() => setEditing(false)} />
+        <AccountForm
+          user={user}
+          restaurant={restaurant}
+          pictureKey={pictureKey}
+          savedPhoto={photo}
+          savedFirstName={firstName}
+          onDone={() => setEditing(false)}
+        />
       ) : (
         <>
           <header className="st-card-head">

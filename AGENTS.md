@@ -30,16 +30,26 @@ backend/
     schemas/           Pydantic request and response models, one file per area
     integrations/      provider-independent contracts with external systems
       pos/             PosAdapter interface and internal POS models; <provider>/ per POS
-    modules/           one package per business area: service.py, repository.py and,
-                       for newer modules, their own router.py
-      auth/            owner sign-up and login
-      invites/         kitchen-manager invites (router, service, repository)
-      pos/             POS credentials, connection, Toast token reuse, sales import
-      restaurants/     the restaurant's own details: its address (router, service, repository)
+      email/           EmailSender interface, the Resend sender and a fake that records emails
+    modules/           one package per business area: its service module(s), repository
+                       module(s) and, for newer modules, their own router.py
+      auth/            sign-up (the user only, no restaurant), login, the session's current
+                       restaurant (none, or one of the user's memberships)
+      invites/         kitchen-manager invites for new and existing accounts (router,
+                       service, repository)
+      access_requests/ the powr team approves everyone who joins: owner invites, approve,
+                       decline, resend (router, service, repository)
+      pos/             each restaurant's POS connections (one per provider, with their
+                       encrypted login), Toast token reuse, sales import: credential_service
+                       (stored logins), connection_service (connect Toast), sales_service,
+                       import_service, transport (how requests reach Toast)
+      restaurants/     create and list the user's restaurants; the current restaurant's
+                       details, address, members and archiving (router, service, repository)
+      email/           send_email(to, template, data) and the email templates (templates/<name>/)
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
                        (docs/integrations/vendor-marketplace.md)
-      forecasting/     demand forecasting (empty until U-S #7; where ML code lives is still
-                       to be decided, see #194)
+      forecasting/     demand forecasting: per-dish XGBoost models, features, holiday effects,
+                       backtest and saved forecast runs (docs/development/forecasting.md)
   db/                  SQL schema scripts, applied in name order on every start (safe to repeat)
   dev_data/            recorded Toast week for TOAST_USE_RECORDED_DATA
   scripts/             Toast pull/recording scripts, mock menu builder
@@ -58,10 +68,21 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
 ## Architecture rules
 
 - Modular monolith: one deployable backend, organised by business area under `app/modules/`.
-- Layers: router -> `service.py` -> `repository.py`. Routers hold no business logic or SQL;
-  services never import FastAPI.
+- Layers: router -> service module -> repository module. A module with one of each names them
+  `service.py` and `repository.py`; once it grows, split it by area into `<area>_service.py`
+  and `<area>_repository.py` (e.g. `pos/credential_service.py`) rather than growing one file
+  past the 500-line limit. Routers hold no business logic or SQL; services never import FastAPI.
 - Modules call each other only through services, never another module's repository.
 - Every restaurant-owned table has a `restaurant_id`, and every query filters by it.
+- Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
+  refuse a session with no current restaurant (403); endpoints on the account itself take
+  `SignedInUserDep`. Memberships and roles are read from the database on every request.
+- powr team pages take `PlatformAdminDep`, which answers 404 to everyone else.
+  `backend/scripts/set_platform_admin.py` grants the flag; the app never does.
+- Archiving a restaurant sets `archived_at` and never deletes. An archived restaurant is never
+  a current restaurant, and queries that pick, list or join restaurants leave it out.
+- Phone numbers and addresses never appear in logs or error messages. Log database errors
+  with `describe_database_error` (`app/core/logging_config.py`), not their full message.
 - Toast: never log in per request; reuse the saved token. The rules are in
   `docs/integrations/toast.md`, section "Toast Logins and the Saved Token".
 - Raw POS payloads never leave `integrations/pos/<provider>/`; adapters return the internal
@@ -81,13 +102,15 @@ mypy
 pytest
 ```
 
-From `frontend/`: `npm ci`, `npm run lint`, `npx tsc -b`, `npm test`. From `e2e/`: `npm test`.
-From the root: `python .github/scripts/check_headers.py`.
+From `frontend/`: `npm ci`, `npm run lint`, `npm run format:check` (`npm run format` fixes it),
+`npx tsc -b`, `npm test`. From `e2e/`: `npm ci`, `npm run lint`, `npm run format:check`,
+`npm test`. From the root: `python .github/scripts/check_headers.py`.
 
 ## Conventions
 
-- Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
-  function. Keep files under 500 lines.
+- Code-quality limits: cyclomatic complexity <= 15 everywhere; <= 50 statements per function in
+  the backend (Ruff) and <= 150 lines per function outside tests in the frontend (ESLint, which
+  counts JSX markup lines). Keep files under 500 lines. Prettier formats the frontend.
 - Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.
 - Commits: Conventional Commits (`feat(backend): ...`, `fix: ...`); releases depend on it.
 - Default branch is `master`; all changes go through a reviewed pull request.

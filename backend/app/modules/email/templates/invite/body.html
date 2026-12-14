@@ -1,0 +1,19 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+<!DOCTYPE html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.5">
+    <p>You're invited to join <strong>{{ restaurant_name }}</strong> on powr as a kitchen manager.</p>
+    <p>
+      <a href="{{ invite_url }}"
+         style="display: inline-block; padding: 10px 16px; background: #1f2937; color: #ffffff; text-decoration: none; border-radius: 6px">
+        Accept the invite
+      </a>
+    </p>
+    <p>Or copy this link into your browser:<br>{{ invite_url }}</p>
+    <p style="color: #6b7280; font-size: 14px">
+      The link works once and expires in {{ valid_hours }} hours. If you weren't expecting this
+      invite, you can ignore this email.
+    </p>
+  </body>
+</html>

@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from app.core import encryption
 from app.core.config import Settings
 from app.integrations.pos.toast.recorded import RECORDED_RESTAURANT_NAME
-from app.modules.pos import service
+from app.modules.pos import transport
 
 # Sale lines in each recorded day, Nov 9 to 15, and the orders they belong to. The week has
 # 368 Toast orders, but one (Nov 15) is an empty voided order with no items, so nothing is saved.
@@ -29,7 +29,7 @@ def recorded_toast(monkeypatch: pytest.MonkeyPatch) -> None:
         _env_file=None, pos_credentials_encryption_key=key, toast_use_recorded_data=True
     )
     monkeypatch.setattr(encryption, "get_settings", lambda: settings)
-    monkeypatch.setattr(service, "get_settings", lambda: settings)
+    monkeypatch.setattr(transport, "get_settings", lambda: settings)
 
 
 def test_the_recorded_week_imports_without_toast_credentials(

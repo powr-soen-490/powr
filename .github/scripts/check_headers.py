@@ -50,7 +50,7 @@ SOURCE_SUFFIXES = {".py", ".sql", ".sh", ".ts", ".tsx", ".js", ".jsx", ".mjs", "
 SOURCE_NAMES = {"docker-compose.yml", "pyproject.toml", "pytest.ini"}
 # Dockerfile and variants such as Dockerfile.dev or Dockerfile.prod.
 DOCKERFILE_PATTERN = re.compile(r"^Dockerfile(?:\.[\w-]+)?$")
-REQUIREMENTS_PATTERN = re.compile(r"^requirements(?:-[\w-]+)?\.txt$")
+REQUIREMENTS_PATTERN = re.compile(r"^requirements(?:-[\w-]+)?\.in$")
 WORKFLOWS_DIR = ".github/workflows/"
 # Generated or third-party code is exempt from the declaration requirement.
 EXCLUDED_DIRS = {"node_modules", "dist", "build", ".venv", "venv"}

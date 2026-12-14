@@ -24,6 +24,7 @@ from app.integrations.pos.toast.token_store import ToastTokenStore
 from tests.unit.toast_fakes import BASE_URL, FakeToast
 
 CONNECTION = "/api/pos/toast/connection"
+CREDENTIALS = "/api/pos/credentials"
 SECRET = "private-client-secret"
 
 
@@ -59,15 +60,15 @@ def fake_toast_and_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(toast_connection, "find_toast_locations", find_with_fake_toast)
 
 
-def stored(engine: Engine) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def stored(engine: Engine) -> list[dict[str, Any]]:
     with engine.connect() as db:
-        connections = db.execute(
-            text("SELECT restaurant_id, location_id, location_name FROM pos_connections")
+        rows = db.execute(
+            text(
+                "SELECT restaurant_id, provider, location_id, location_name, client_id,"
+                " client_secret FROM pos_connections ORDER BY client_id"
+            )
         ).mappings()
-        credentials = db.execute(
-            text("SELECT pos_name, client_id, client_secret FROM pos_credentials")
-        ).mappings()
-        return [dict(row) for row in connections], [dict(row) for row in credentials]
+        return [dict(row) for row in rows]
 
 
 def test_owner_connects_sees_only_their_restaurant_and_disconnects(
@@ -83,12 +84,10 @@ def test_owner_connects_sees_only_their_restaurant_and_disconnects(
     response = owner.put(CONNECTION, json={"client_id": "my-client", "client_secret": SECRET})
 
     assert response.status_code == 200, response.text
-    connections, credentials = stored(migrated_engine)
-    assert [
-        (str(row["restaurant_id"]), row["location_id"], row["location_name"]) for row in connections
-    ] == [(restaurant_id, "guid-1", "Mykonos Grill - Boca NEW")]
-    [saved] = credentials
-    assert (saved["pos_name"], saved["client_id"]) == ("TOAST", "my-client")
+    [saved] = stored(migrated_engine)
+    assert (str(saved["restaurant_id"]), saved["provider"]) == (restaurant_id, "TOAST")
+    assert (saved["location_id"], saved["location_name"]) == ("guid-1", "Mykonos Grill - Boca NEW")
+    assert saved["client_id"] == "my-client"
     assert SECRET not in saved["client_secret"]
     assert (
         decrypt_secret(saved["client_secret"], context="pos_credentials:TOAST:client_secret")
@@ -101,21 +100,19 @@ def test_owner_connects_sees_only_their_restaurant_and_disconnects(
     }
     assert other.get(CONNECTION).status_code == 404
 
-    # Connecting again replaces the restaurant's link instead of adding a second one.
+    # Connecting again replaces the restaurant's connection instead of adding a second one.
     assert (
         owner.put(CONNECTION, json={"client_id": "new-client", "client_secret": SECRET}).status_code
         == 200
     )
-    connections, credentials = stored(migrated_engine)
-    assert len(connections) == 1
-    assert [row["client_id"] for row in credentials] == ["new-client"]
+    assert [row["client_id"] for row in stored(migrated_engine)] == ["new-client"]
 
     assert owner.delete(CONNECTION).status_code == 200
-    assert stored(migrated_engine) == ([], [])
+    assert stored(migrated_engine) == []
     assert owner.get(CONNECTION).status_code == 404
 
 
-def test_disconnecting_one_restaurant_keeps_the_login_for_the_others(
+def test_each_restaurant_keeps_its_own_login_when_another_one_disconnects(
     make_client: Callable[[], TestClient],
     sign_up_owner: Callable[[TestClient, str], dict[str, Any]],
     migrated_engine: Engine,
@@ -123,21 +120,81 @@ def test_disconnecting_one_restaurant_keeps_the_login_for_the_others(
     first = make_client()
     sign_up_owner(first, "first@example.com")
     second = make_client()
-    sign_up_owner(second, "second@example.com")
-    body = {"client_id": "shared-client", "client_secret": SECRET}
-    assert first.put(CONNECTION, json=body).status_code == 200
-    assert second.put(CONNECTION, json=body).status_code == 200
+    second_id = sign_up_owner(second, "second@example.com")["restaurant_id"]
+    assert first.put(CONNECTION, json={"client_id": "first", "client_secret": SECRET}).is_success
+    assert second.put(CONNECTION, json={"client_id": "second", "client_secret": SECRET}).is_success
 
     assert first.delete(CONNECTION).status_code == 200
 
-    connections, credentials = stored(migrated_engine)
-    assert len(connections) == 1
-    assert [row["client_id"] for row in credentials] == ["shared-client"]
+    [left] = stored(migrated_engine)
+    assert (str(left["restaurant_id"]), left["client_id"]) == (second_id, "second")
     assert first.get(CONNECTION).status_code == 404
     assert second.get(CONNECTION).status_code == 200
 
-    assert second.delete(CONNECTION).status_code == 200
-    assert stored(migrated_engine) == ([], [])
+
+def test_another_owner_can_never_see_or_change_this_restaurants_login(
+    make_client: Callable[[], TestClient],
+    sign_up_owner: Callable[[TestClient, str], dict[str, Any]],
+    migrated_engine: Engine,
+) -> None:
+    """Every POS credential and connection route acts on the session's restaurant only, even
+    when the request names another restaurant in its body or query string."""
+    mine = make_client()
+    my_id = sign_up_owner(mine, "mine@example.com")["restaurant_id"]
+    theirs = make_client()
+    their_id = sign_up_owner(theirs, "theirs@example.com")["restaurant_id"]
+    assert mine.put(CONNECTION, json={"client_id": "my-client", "client_secret": SECRET}).is_success
+    other_secret = "their-secret"
+    aimed_at_me = {"restaurant_id": my_id}
+
+    # The other owner sees no login until they connect their own, and then only theirs.
+    assert theirs.get(CONNECTION, params=aimed_at_me).status_code == 404
+    assert theirs.get(CREDENTIALS, params={"pos_name": "TOAST", **aimed_at_me}).status_code == 404
+    assert theirs.get(f"{CREDENTIALS}/all", params=aimed_at_me).json() == []
+    response = theirs.put(
+        CONNECTION,
+        params=aimed_at_me,
+        json={"client_id": "their-client", "client_secret": other_secret, **aimed_at_me},
+    )
+    assert response.status_code == 200, response.text
+    assert [row["client_id"] for row in theirs.get(f"{CREDENTIALS}/all").json()] == ["their-client"]
+    assert {str(row["restaurant_id"]): row["client_id"] for row in stored(migrated_engine)} == {
+        my_id: "my-client",
+        their_id: "their-client",
+    }
+
+    # Disconnecting removes only the other owner's own login.
+    assert theirs.delete(CONNECTION, params=aimed_at_me).status_code == 200
+    [left] = stored(migrated_engine)
+    assert (str(left["restaurant_id"]), left["client_id"]) == (my_id, "my-client")
+    assert mine.get(CREDENTIALS, params={"pos_name": "TOAST"}).json()["client_id"] == "my-client"
+    for response in (mine.get(CONNECTION), mine.get(f"{CREDENTIALS}/all")):
+        assert response.status_code == 200
+        assert "their-client" not in response.text
+        assert other_secret not in response.text
+
+
+def test_kitchen_managers_cannot_see_or_change_the_connection(
+    make_client: Callable[[], TestClient],
+    sign_up_owner: Callable[[TestClient, str], dict[str, Any]],
+    migrated_engine: Engine,
+) -> None:
+    owner = make_client()
+    sign_up_owner(owner, "owner@example.com")
+    assert owner.put(CONNECTION, json={"client_id": "owners", "client_secret": SECRET}).is_success
+    with migrated_engine.begin() as db:
+        db.execute(text("UPDATE restaurant_memberships SET role = 'kitchen_manager'"))
+
+    for response in (
+        owner.get(CONNECTION),
+        owner.put(CONNECTION, json={"client_id": "managers", "client_secret": SECRET}),
+        owner.delete(CONNECTION),
+        owner.get("/api/pos/credentials", params={"pos_name": "TOAST"}),
+        owner.get("/api/pos/credentials/all"),
+    ):
+        assert response.status_code == 403
+        assert "owners" not in response.text
+    assert [row["client_id"] for row in stored(migrated_engine)] == ["owners"]
 
 
 def test_location_name_migration_can_run_again(migrated_engine: Engine) -> None:

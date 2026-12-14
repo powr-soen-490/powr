@@ -3,17 +3,22 @@
 
 import { readDetail, send, SERVER_ERROR } from './client'
 
-// The signed-in user, as returned by login and sign-up.
+// The signed-in user, as returned by login and sign-up. The restaurant fields are null while the
+// user has no current restaurant: a new account has none until a restaurant is added.
 export interface AuthUser {
   user_id: string
-  restaurant_id: string
-  restaurant_name?: string
+  restaurant_id: string | null
+  restaurant_name?: string | null
   email: string
-  role: string
+  role: string | null
+  is_platform_admin?: boolean
+  first_name?: string | null
+  last_name?: string | null
 }
 
 export interface SignupRequest {
-  restaurantName: string
+  firstName: string
+  lastName: string
   email: string
   password: string
   eulaAccepted: boolean
@@ -29,8 +34,34 @@ export class AuthError extends Error {
 
 const authError = (message: string) => new AuthError(message)
 
+export class InvalidResetLinkError extends AuthError {}
+
 function postJson(path: string, body: unknown): Promise<Response> {
   return send('POST', path, body, authError)
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const response = await postJson('/api/auth/forgot-password', { email })
+  if (response.ok) {
+    const { message } = (await response.json()) as { message: string }
+    return message
+  }
+  if (response.status === 422) {
+    throw new AuthError('Enter a valid email address.')
+  }
+  throw new AuthError(SERVER_ERROR)
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  const response = await postJson('/api/auth/reset-password', { token, password })
+  if (response.ok) return
+  if (response.status === 400) {
+    throw new InvalidResetLinkError('This reset link is invalid or has expired.')
+  }
+  if (response.status === 422 || response.status === 429) {
+    throw new AuthError((await readDetail(response)) ?? 'Check the form and try again.')
+  }
+  throw new AuthError(SERVER_ERROR)
 }
 
 // Log in with email and password, then the backend sets the session cookie after successful authentication.
@@ -58,10 +89,11 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-// Create a restaurant and its owner account, then the backend signs the new user in.
+// Create the user's account (no restaurant yet), then the backend signs the new user in.
 export async function signup(request: SignupRequest): Promise<AuthUser> {
   const response = await postJson('/api/auth/signup', {
-    restaurant_name: request.restaurantName,
+    first_name: request.firstName,
+    last_name: request.lastName,
     email: request.email,
     password: request.password,
     eula_accepted: request.eulaAccepted,
@@ -82,6 +114,20 @@ export async function signup(request: SignupRequest): Promise<AuthUser> {
   }
   if (response.status === 422) {
     throw new AuthError('Check the form and try again.')
+  }
+  throw new AuthError(SERVER_ERROR)
+}
+
+// Makes one of the user's restaurants the session's current one; returns the user with it.
+export async function setCurrentRestaurant(restaurantId: string): Promise<AuthUser> {
+  const response = await send(
+    'PUT',
+    '/api/auth/current-restaurant',
+    { restaurant_id: restaurantId },
+    authError,
+  )
+  if (response.ok) {
+    return (await response.json()) as AuthUser
   }
   throw new AuthError(SERVER_ERROR)
 }

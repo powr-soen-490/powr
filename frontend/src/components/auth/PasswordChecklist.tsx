@@ -10,9 +10,11 @@ export function PasswordChecklist({ id, password }: { id: string; password: stri
     <ul id={id} className="password-checks" aria-label="Requirements">
       {passwordChecks(password).map((check) => (
         <li key={check.label} className={check.met ? 'met' : undefined}>
-          {check.met
-            ? <CheckCircle size={18} weight="fill" aria-hidden="true" />
-            : <Circle size={18} aria-hidden="true" />}
+          {check.met ? (
+            <CheckCircle size={18} weight="fill" aria-hidden="true" />
+          ) : (
+            <Circle size={18} aria-hidden="true" />
+          )}
           {check.label}
           <span className="visually-hidden">{check.met ? ' (done)' : ' (not yet)'}</span>
         </li>

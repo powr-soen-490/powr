@@ -1,0 +1,9 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+You're invited to join {{ restaurant_name }} on powr as a kitchen manager.
+
+Open this link to accept the invite:
+{{ invite_url }}
+
+The link works once and expires in {{ valid_hours }} hours. If you weren't expecting this
+invite, you can ignore this email.
