@@ -159,6 +159,50 @@ describe('Access requests page', () => {
     expect(await screen.findByRole('status')).toBeTruthy()
   })
 
+  it('shows what a landing-page owner sent and lets the team approve a waitlisted request', async () => {
+    const waitlisted = {
+      ...accessRequest('pending', 'owner'),
+      status: 'waitlist',
+      restaurant_name: 'Athens Taverna',
+      requester_name: 'Elena Kostas',
+      city: 'Laval',
+      pos: 'other',
+      website: 'athens.example.com',
+      note: 'We use Square today.',
+      requested_by_email: null,
+    }
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/admin/onboarding-progress')) {
+        return Promise.resolve(Response.json([]))
+      }
+      if (String(input).endsWith('/api/admin/access-requests')) {
+        return Promise.resolve(Response.json([waitlisted]))
+      }
+      if (String(input).endsWith('/request-1/approve')) {
+        return Promise.resolve(
+          Response.json({ request: { ...waitlisted, status: 'approved' }, email_sent: true }),
+        )
+      }
+      return Promise.resolve(new Response(null, { status: 404 }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<AccessRequests />)
+
+    expect(await screen.findByText('Elena Kostas')).toBeTruthy()
+    for (const text of ['Athens Taverna', 'Laval', 'Other', 'athens.example.com']) {
+      expect(screen.getByText(text)).toBeTruthy()
+    }
+    expect(screen.getByText('We use Square today.')).toBeTruthy()
+    expect(screen.getByText('Self-request')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'Approved owner@example.com; the invitation email was sent.',
+    )
+  })
+
   it('shows the current onboarding step and its tracked duration', async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       if (String(input).endsWith('/api/admin/access-requests')) {
