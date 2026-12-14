@@ -9,6 +9,7 @@ request. Approving, declining and resending send their emails after the database
 committed; a failed email never undoes the decision (send_email reports it as False).
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -23,6 +24,8 @@ from app.core.config import get_settings
 from app.modules.access_requests import repository
 from app.modules.email.service import send_email
 from app.modules.invites import service as invites_service
+
+logger = logging.getLogger(__name__)
 
 OWNER = "owner"
 KITCHEN_MANAGER = "kitchen_manager"
@@ -57,6 +60,10 @@ class AccountAlreadyExistsError(AccessRequestError):
 
 class AlreadyMemberError(AccessRequestError):
     """This email already belongs to the restaurant."""
+
+
+class TooManyRequestsError(AccessRequestError):
+    """This client sent too many landing-page requests in the current window."""
 
 
 class AccessRequestStorageError(AccessRequestError):
@@ -202,14 +209,46 @@ class OwnerRequestForm:
     pos: str
     website: str | None
     note: str | None
+    # The hidden field people never see: anything in it means a bot filled in the form.
+    honeypot: str = ""
 
 
-def request_owner_access(db: Session, form: OwnerRequestForm) -> UUID | None:
+@dataclass(frozen=True)
+class SavedOwnerRequest:
+    """A landing-page request that was saved, with what its "request received" email needs."""
+
+    id: UUID
+    email: str
+    waitlist: bool
+
+
+def allow_owner_request(db: Session, client_ip: str, *, limit: int, window_seconds: int) -> None:
+    """Counts one landing-page request from this client IP. Raises TooManyRequestsError once it
+    has sent ``limit`` requests in the window. Counted in PostgreSQL, so every server process
+    shares the limit."""
+
+    def take() -> bool:
+        allowed = repository.take_attempt(
+            db, f"owner-request-ip:{client_ip}", limit, window_seconds
+        )
+        repository.prune_expired_limits(db)
+        return allowed
+
+    if not _transaction(db, take):
+        raise TooManyRequestsError
+
+
+def request_owner_access(db: Session, form: OwnerRequestForm) -> SavedOwnerRequest | None:
     """Saves an owner's own request from the landing page for the powr team to answer: 'pending'
-    for Toast restaurants, 'waitlist' for the others. Returns the new request's id, or None when
-    nothing was saved because the email already has an account or a request that is waiting or
-    approved. The caller answers the same either way, so nobody learns which emails are known."""
+    for Toast restaurants, 'waitlist' for the others. Returns None when nothing was saved: a bot
+    filled in the honeypot, or the email already has an account or a request that is waiting or
+    approved. The caller answers the same either way, so nobody learns which emails are known
+    and bots never learn they were caught."""
+    if form.honeypot.strip():
+        logger.info("Access request from the landing page dropped: honeypot filled in")
+        return None
     normalized = form.email.strip().lower()
+    waitlist = form.pos != TOAST
 
     def request() -> UUID | None:
         if repository.account_exists(db, normalized):
@@ -219,7 +258,7 @@ def request_owner_access(db: Session, form: OwnerRequestForm) -> UUID | None:
         return repository.insert_owner_request(
             db,
             email=normalized,
-            status="pending" if form.pos == TOAST else "waitlist",
+            status="waitlist" if waitlist else "pending",
             requester_name=form.name,
             restaurant_name=form.restaurant_name,
             city=form.city,
@@ -228,7 +267,23 @@ def request_owner_access(db: Session, form: OwnerRequestForm) -> UUID | None:
             note=form.note or None,
         )
 
-    return _transaction(db, request)
+    request_id = _transaction(db, request)
+    if request_id is None:
+        return None
+    return SavedOwnerRequest(
+        id=request_id,
+        email=normalized,
+        waitlist=waitlist,
+    )
+
+
+def send_request_received(saved: SavedOwnerRequest) -> bool:
+    """Tells the owner their request arrived and what happens next. Sent only for a request that
+    was saved, so asking again while one waits sends nothing more.
+
+    The email holds nothing the visitor typed: anyone can enter someone else's address, so
+    repeating their name or restaurant would let a stranger send their own words from powr."""
+    return send_email(saved.email, "request_received", {"waitlist": saved.waitlist})
 
 
 def _send_invite(created: invites_service.CreatedInvite, restaurant_name: str | None) -> bool:

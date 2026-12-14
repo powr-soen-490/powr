@@ -1,14 +1,18 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
 """Integration tests for issue #234: an owner asks for access from the landing page, through the
-real API and a real database, and the powr team sees the request on its Access requests page."""
+real API and a real database, and the powr team sees the request on its Access requests page.
+Bots that fill in the honeypot and clients over the rate limit save nothing; a saved request
+gets a "request received" email."""
 
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from app.integrations.email.fake import FakeEmailSender
 from tests.conftest import signup_payload
 
 ClientFactory = Callable[[], TestClient]
@@ -67,8 +71,8 @@ def test_toast_and_other_requests_reach_the_admin_page(
     assert (elena["status"], elena["pos"], elena["note"]) == ("waitlist", "other", None)
 
 
-def test_asking_again_keeps_one_request(
-    make_client: ClientFactory, migrated_engine: Engine
+def test_asking_again_keeps_one_request_and_sends_one_email(
+    make_client: ClientFactory, migrated_engine: Engine, email_outbox: FakeEmailSender
 ) -> None:
     visitor = make_client()
     email = "john@mykonos.example.com"
@@ -80,10 +84,11 @@ def test_asking_again_keeps_one_request(
     rows = owner_requests(migrated_engine, email)
     assert len(rows) == 1
     assert rows[0]["city"] == "Montreal"
+    assert [message.to for message in email_outbox.sent] == [email]
 
 
 def test_an_existing_account_gets_the_same_answer_and_no_request(
-    make_client: ClientFactory, migrated_engine: Engine
+    make_client: ClientFactory, migrated_engine: Engine, email_outbox: FakeEmailSender
 ) -> None:
     email = "john@mykonos.example.com"
     member = make_client()
@@ -93,6 +98,7 @@ def test_an_existing_account_gets_the_same_answer_and_no_request(
 
     assert response.status_code == 202
     assert owner_requests(migrated_engine, email) == []
+    assert email_outbox.sent == []
 
 
 def test_a_waitlisted_request_can_be_approved(
@@ -106,3 +112,53 @@ def test_a_waitlisted_request_can_be_approved(
 
     assert approved.status_code == 200, approved.text
     assert approved.json()["request"]["status"] == "approved"
+
+
+@pytest.mark.parametrize(("pos", "next_step"), [("toast", "reply by email"), ("other", "waitlist")])
+def test_a_saved_request_gets_a_request_received_email(
+    make_client: ClientFactory, email_outbox: FakeEmailSender, pos: str, next_step: str
+) -> None:
+    email = "john@mykonos.example.com"
+
+    assert make_client().post(URL, json=payload(email, pos=pos)).status_code == 202
+
+    [message] = email_outbox.sent
+    assert message.to == email
+    assert message.subject == "We received your powr access request"
+    assert next_step in message.text
+    # Nothing the visitor typed: the address was never checked, so it could be anyone's.
+    for typed in ("John Pappas", "Mykonos Grill", "Montreal", "second location"):
+        assert typed not in message.text
+        assert typed not in message.html
+
+
+def test_a_filled_honeypot_gets_the_same_answer_and_saves_nothing(
+    make_client: ClientFactory, migrated_engine: Engine, email_outbox: FakeEmailSender
+) -> None:
+    email = "bot@spam.example.com"
+
+    response = make_client().post(URL, json=payload(email, company_fax="+1 555 0100"))
+
+    assert response.status_code == 202
+    assert response.content == b""
+    assert owner_requests(migrated_engine, email) == []
+    assert email_outbox.sent == []
+
+
+def test_one_client_is_limited_to_ten_requests_an_hour(
+    make_client: ClientFactory, migrated_engine: Engine
+) -> None:
+    visitor = make_client()
+    for number in range(10):
+        sent = visitor.post(URL, json=payload(f"owner{number}@example.com"))
+        assert sent.status_code == 202, number
+
+    refused = visitor.post(URL, json=payload("owner10@example.com"))
+
+    assert refused.status_code == 429
+    assert owner_requests(migrated_engine, "owner10@example.com") == []
+    # A forwarded header from an untrusted client does not reset the count.
+    spoofed = visitor.post(
+        URL, json=payload("owner11@example.com"), headers={"X-Forwarded-For": "192.0.2.1"}
+    )
+    assert spoofed.status_code == 429

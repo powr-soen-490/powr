@@ -148,6 +148,48 @@ def insert_owner_request(
     return None if row is None else row.id
 
 
+def take_attempt(db: Session, key: str, limit: int, window_seconds: int) -> bool:
+    """Counts one attempt for this key and says whether it is within the limit. Atomic, so two
+    requests at the same time on two server processes cannot both take the last attempt. The
+    count starts again once the window is over."""
+    row = db.execute(
+        text("""
+            INSERT INTO access_request_limits (key, attempts, expires_at)
+            VALUES (:key, 1, statement_timestamp() + :window * INTERVAL '1 second')
+            ON CONFLICT (key) DO UPDATE
+            SET attempts = CASE
+                    WHEN access_request_limits.expires_at <= statement_timestamp() THEN 1
+                    ELSE access_request_limits.attempts + 1
+                END,
+                expires_at = CASE
+                    WHEN access_request_limits.expires_at <= statement_timestamp()
+                    THEN EXCLUDED.expires_at
+                    ELSE access_request_limits.expires_at
+                END
+            WHERE access_request_limits.expires_at <= statement_timestamp()
+               OR access_request_limits.attempts < :limit
+            RETURNING attempts
+        """),
+        {"key": key, "limit": limit, "window": window_seconds},
+    ).first()
+    return row is not None
+
+
+def prune_expired_limits(db: Session) -> None:
+    """Deletes up to 100 finished windows, skipping any another request is using."""
+    db.execute(
+        text("""
+            WITH expired AS (
+                SELECT key FROM access_request_limits
+                WHERE expires_at <= statement_timestamp()
+                ORDER BY expires_at
+                LIMIT 100 FOR UPDATE SKIP LOCKED
+            )
+            DELETE FROM access_request_limits WHERE key IN (SELECT key FROM expired)
+        """)
+    )
+
+
 def lock_request(db: Session, request_id: UUID) -> dict[str, Any] | None:
     """The request, locked until the transaction ends, so two admins deciding it at the same
     time go one after the other."""

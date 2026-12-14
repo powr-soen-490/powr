@@ -31,8 +31,8 @@ class OwnerAccessRequest(BaseModel):
     pos: Literal["toast", "other"]
     website: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
-    # The form's hidden honeypot field. Accepted here so the form's payload is valid; dropping
-    # the requests that fill it in comes with the spam protection of issue #234.
+    # The form's hidden honeypot field: people never see it, so a value means a bot, and the
+    # request is dropped without saying so.
     company_fax: Annotated[str, StringConstraints(max_length=200)] = ""
 
 

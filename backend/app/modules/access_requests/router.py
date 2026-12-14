@@ -11,10 +11,20 @@ from dataclasses import asdict
 from typing import Annotated, Literal, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.core.auth import PlatformAdminDep
+from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.modules.access_requests import service
 from app.schemas.access_requests import (
@@ -30,6 +40,7 @@ router = APIRouter(prefix="/api/admin/access-requests", tags=["access requests"]
 public_router = APIRouter(prefix="/api/access-requests", tags=["access requests"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
 StatusFilter = Literal["pending", "approved", "declined", "waitlist"]
 
 _ERRORS: dict[type[service.AccessRequestError], tuple[int, str]] = {
@@ -49,6 +60,10 @@ _ERRORS: dict[type[service.AccessRequestError], tuple[int, str]] = {
     service.AccountAlreadyExistsError: (
         status.HTTP_409_CONFLICT,
         "This email already has a powr account. They can log in and add their restaurant.",
+    ),
+    service.TooManyRequestsError: (
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "Too many requests. Please try again later.",
     ),
     service.AccessRequestStorageError: (
         status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -70,10 +85,23 @@ def _decision(decision: service.Decision) -> AccessDecisionResponse:
 
 
 @public_router.post("", status_code=status.HTTP_202_ACCEPTED, response_class=Response)
-def request_access(payload: OwnerAccessRequest, db: DbSession) -> Response:
+def request_access(
+    payload: OwnerAccessRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    settings: AppSettings,
+) -> Response:
     """An owner asks for access from the landing page. The answer is the same 202 whether the
-    request was saved or the email already has an account or a request, so it never tells
-    anyone which emails powr knows."""
+    request was saved, the email already has an account or a request, or a bot filled in the
+    honeypot, so it never tells anyone which emails powr knows. Too many requests from one
+    client IP get 429.
+
+    The "request received" email goes out after the response, so a saved request answers as
+    fast as one that was not."""
+    # The ASGI client: the visitor's own IP, as uvicorn trusts the proxy's forwarded header
+    # only from FORWARDED_ALLOW_IPS.
+    client_ip = request.client.host if request.client else "unknown"
     form = service.OwnerRequestForm(
         name=payload.name,
         email=payload.email,
@@ -82,15 +110,23 @@ def request_access(payload: OwnerAccessRequest, db: DbSession) -> Response:
         pos=payload.pos,
         website=payload.website,
         note=payload.note,
+        honeypot=payload.company_fax,
     )
     try:
-        request_id = service.request_owner_access(db, form)
+        service.allow_owner_request(
+            db,
+            client_ip,
+            limit=settings.access_request_ip_limit,
+            window_seconds=settings.access_request_window_seconds,
+        )
+        saved = service.request_owner_access(db, form)
     except service.AccessRequestError as exc:
         _raise(exc)
-    if request_id is None:
-        logger.info("Access request from the landing page not saved: already known")
+    if saved is None:
+        logger.info("Access request from the landing page not saved")
     else:
-        logger.info("Access request from the landing page saved (request_id=%s)", request_id)
+        logger.info("Access request from the landing page saved (request_id=%s)", saved.id)
+        background_tasks.add_task(service.send_request_received, saved)
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 

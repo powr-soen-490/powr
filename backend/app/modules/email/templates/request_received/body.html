@@ -1,0 +1,22 @@
+{# Source-File AI Declaration #}
+{# AI contribution: 50% or more AI-generated -#}
+{#- Nothing the visitor typed goes in this email: the address it goes to was never checked. -#}
+<!DOCTYPE html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.5">
+    <p>Hello,</p>
+    <p>Thanks for asking for access to powr. We received your request.</p>
+    {% if waitlist %}
+    <p>
+      powr works with Toast for now, so we added your restaurant to our waitlist. We'll email you
+      when powr works with your POS.
+    </p>
+    {% else %}
+    <p>
+      Our team reads every request and will reply by email. If we approve it, you'll get a link to
+      create your account.
+    </p>
+    {% endif %}
+    <p>If you didn't ask for this, you can ignore this email.</p>
+  </body>
+</html>
