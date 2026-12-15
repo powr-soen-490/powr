@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.core.auth import FORBIDDEN_ERROR, NO_RESTAURANT_ERROR
-from tests.conftest import signup_payload
+from tests.conftest import KitchenManagerFactory
 
 ClientFactory = Callable[[], TestClient]
 SignUp = Callable[[TestClient, str], dict[str, Any]]
@@ -27,23 +27,6 @@ def pick(client: TestClient, restaurant_id: str) -> Any:
     return client.put("/api/auth/current-restaurant", json={"restaurant_id": restaurant_id})
 
 
-def add_kitchen_manager(
-    owner: TestClient, make_client: ClientFactory, email: str, restaurant_id: str
-) -> tuple[TestClient, str]:
-    """Invites the email as kitchen manager; it signs up, joins and picks the restaurant.
-    Returns its client and user id."""
-    invite = owner.post("/api/invites", json={"email": email})
-    assert invite.status_code == 201, invite.text
-    manager = make_client()
-    signed_up = manager.post("/api/auth/signup", json=signup_payload(email))
-    assert signed_up.status_code == 201, signed_up.text
-    joined = manager.post("/api/invites/join", json={"token": invite.json()["token"]})
-    assert joined.status_code == 201, joined.text
-    assert pick(manager, restaurant_id).status_code == 200
-    user_id: str = signed_up.json()["user_id"]
-    return manager, user_id
-
-
 def set_role(client: TestClient, user_id: str, role: str) -> Any:
     return client.patch(f"/api/restaurant/members/{user_id}", json={"role": role})
 
@@ -54,10 +37,14 @@ def roles(client: TestClient) -> dict[str, str]:
     return {member["email"]: member["role"] for member in response.json()}
 
 
-def test_an_owner_lists_the_members(make_client: ClientFactory, sign_up_owner: SignUp) -> None:
+def test_an_owner_lists_the_members(
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
+) -> None:
     owner = make_client()
     body = sign_up_owner(owner, JOHN)
-    _, kim_id = add_kitchen_manager(owner, make_client, KIM, body["restaurant_id"])
+    _, kim_id = add_kitchen_manager(owner, KIM, body["restaurant_id"])
 
     response = owner.get("/api/restaurant/members")
 
@@ -81,11 +68,13 @@ def test_an_owner_lists_the_members(make_client: ClientFactory, sign_up_owner: S
 
 
 def test_a_promoted_kitchen_manager_gets_owner_access_on_the_next_request(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     owner = make_client()
     restaurant_id = sign_up_owner(owner, JOHN)["restaurant_id"]
-    kim, kim_id = add_kitchen_manager(owner, make_client, KIM, restaurant_id)
+    kim, kim_id = add_kitchen_manager(owner, KIM, restaurant_id)
     assert kim.get("/api/restaurant/members").status_code == 403
 
     response = set_role(owner, kim_id, "owner")
@@ -98,11 +87,13 @@ def test_a_promoted_kitchen_manager_gets_owner_access_on_the_next_request(
 
 
 def test_the_last_owner_cannot_be_demoted_or_removed(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     owner = make_client()
     body = sign_up_owner(owner, JOHN)
-    add_kitchen_manager(owner, make_client, KIM, body["restaurant_id"])
+    add_kitchen_manager(owner, KIM, body["restaurant_id"])
 
     for response in (
         set_role(owner, body["user_id"], "kitchen_manager"),
@@ -114,11 +105,13 @@ def test_the_last_owner_cannot_be_demoted_or_removed(
 
 
 def test_an_owner_steps_down_once_there_is_another_owner(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     john = make_client()
     body = sign_up_owner(john, JOHN)
-    kim, kim_id = add_kitchen_manager(john, make_client, KIM, body["restaurant_id"])
+    kim, kim_id = add_kitchen_manager(john, KIM, body["restaurant_id"])
     assert set_role(john, kim_id, "owner").status_code == 200
 
     assert set_role(john, body["user_id"], "kitchen_manager").status_code == 200
@@ -130,11 +123,14 @@ def test_an_owner_steps_down_once_there_is_another_owner(
 
 
 def test_a_removed_member_loses_access_on_the_next_request(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     owner = make_client()
     restaurant_id = sign_up_owner(owner, JOHN)["restaurant_id"]
-    kim, kim_id = add_kitchen_manager(owner, make_client, KIM, restaurant_id)
+    kim, kim_id = add_kitchen_manager(owner, KIM, restaurant_id)
     assert kim.get("/api/restaurant").status_code == 200
 
     response = owner.delete(f"/api/restaurant/members/{kim_id}")
@@ -155,11 +151,13 @@ def test_a_removed_member_loses_access_on_the_next_request(
 
 
 def test_kitchen_managers_cannot_manage_members(
-    make_client: ClientFactory, sign_up_owner: SignUp
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     owner = make_client()
     body = sign_up_owner(owner, JOHN)
-    kim, kim_id = add_kitchen_manager(owner, make_client, KIM, body["restaurant_id"])
+    kim, kim_id = add_kitchen_manager(owner, KIM, body["restaurant_id"])
 
     for response in (
         kim.get("/api/restaurant/members"),
@@ -190,12 +188,15 @@ def test_members_of_another_restaurant_are_out_of_reach(
 
 
 def test_two_owners_demoting_each_other_at_once_leave_one_owner(
-    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+    make_client: ClientFactory,
+    sign_up_owner: SignUp,
+    migrated_engine: Engine,
+    add_kitchen_manager: KitchenManagerFactory,
 ) -> None:
     john = make_client()
     body = sign_up_owner(john, JOHN)
     restaurant_id, john_id = body["restaurant_id"], body["user_id"]
-    kim, kim_id = add_kitchen_manager(john, make_client, KIM, restaurant_id)
+    kim, kim_id = add_kitchen_manager(john, KIM, restaurant_id)
     assert set_role(john, kim_id, "owner").status_code == 200
     results: list[int] = []
 

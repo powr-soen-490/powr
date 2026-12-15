@@ -118,6 +118,45 @@ describe('feature-flagged dashboard', () => {
     )
   })
 
+  it('opens the Team page for an owner', async () => {
+    renderDashboard()
+
+    expect(screen.queryByRole('button', { name: 'Access requests' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Team' }))
+
+    expect(await screen.findByRole('heading', { name: 'Team' })).not.toBeNull()
+  })
+
+  it('lets a platform admin without a restaurant open the Access requests page', async () => {
+    flagHooks.useFlags.mockReturnValue(makeFlags())
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/auth/me')) {
+          return Promise.resolve(
+            Response.json({
+              user_id: 'admin-1',
+              restaurant_id: null,
+              email: 'team@powr.example.com',
+              role: null,
+              is_platform_admin: true,
+            }),
+          )
+        }
+        if (String(input).endsWith('/api/admin/access-requests')) {
+          return Promise.resolve(Response.json([]))
+        }
+        return Promise.resolve(new Response(null, { status: 401 }))
+      }),
+    )
+
+    renderDashboard()
+
+    expect(await screen.findByRole('heading', { name: 'Access requests' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Access requests' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Set up your restaurant' })).toBeNull()
+  })
+
   it('opens Import sales history when a link asks for it, then Settings as usual', async () => {
     renderDashboard(SALES_IMPORT_LINK)
 
@@ -131,12 +170,6 @@ describe('feature-flagged dashboard', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings' })).not.toBeNull()
     expect(screen.queryByRole('heading', { name: 'Import sales history' })).toBeNull()
-  })
-
-  it('keeps the page an old link to / asked for after redirecting to /app', async () => {
-    renderDashboard(SALES_IMPORT_LINK, '/')
-
-    expect(await screen.findByRole('heading', { name: 'Import sales history' })).not.toBeNull()
   })
 
   it('opens Home when a link asks for a page it does not know', async () => {

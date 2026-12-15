@@ -38,7 +38,7 @@ describe('MobileNav', () => {
     const names = tabs()
       .getAllByRole('button')
       .map((tab) => tab.textContent)
-    expect(names).toEqual(['Home', 'Orders', 'Forecast', 'Menu', 'Vendors'])
+    expect(names).toEqual(['Home', 'Orders', 'Forecast', 'Menu', 'Vendors', 'Team'])
     expect(tabs().getByRole('button', { name: 'Forecast' }).getAttribute('aria-current')).toBe(
       'page',
     )
