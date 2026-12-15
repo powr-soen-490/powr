@@ -34,6 +34,41 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value))
 }
 
+function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={wide ? 'access-request-wide' : undefined}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  )
+}
+
+// What the team needs to decide a request; an owner who asked on the landing page (#234) also
+// says who they are, where the restaurant is, its POS, and optionally its website and a note.
+function RequestDetails({ request }: { request: AccessRequest }) {
+  return (
+    <dl className="access-request-details">
+      <Detail
+        label="Request type"
+        value={request.role === 'owner' ? 'Restaurant owner' : 'Kitchen manager'}
+      />
+      {request.requester_name && <Detail label="Name" value={request.requester_name} />}
+      <Detail label="Restaurant" value={request.restaurant_name ?? 'Not created yet'} />
+      {request.city && <Detail label="City" value={request.city} />}
+      {request.pos && <Detail label="POS" value={request.pos === 'toast' ? 'Toast' : 'Other'} />}
+      {/* Plain text, not a link: the visitor typed it and nobody has checked it. */}
+      {request.website && <Detail label="Website" value={request.website} />}
+      <Detail label="Requested by" value={request.requested_by_email ?? 'Self-request'} />
+      <Detail label="Submitted" value={formatDate(request.created_at)} />
+      {request.decided_by_email && <Detail label="Decided by" value={request.decided_by_email} />}
+      {request.invite_expires_at && (
+        <Detail label="Invite expires" value={formatDate(request.invite_expires_at)} />
+      )}
+      {request.note && <Detail label="Note" value={request.note} wide />}
+    </dl>
+  )
+}
+
 type DecideRequest = (
   id: string,
   action: (requestId: string) => Promise<AccessDecision>,
@@ -50,6 +85,8 @@ function AccessRequestRow({
   onDecide: DecideRequest
 }) {
   const busy = busyRequestId === request.id
+  // A waitlisted owner (POS other than Toast) is decided like a pending request.
+  const canDecide = request.status === 'pending' || request.status === 'waitlist'
   const canResend = request.status === 'approved' && !request.invite_accepted_at
   return (
     <li className="access-request">
@@ -58,39 +95,10 @@ function AccessRequestRow({
           <strong>{request.email}</strong>
           <span className={`access-status status-${request.status}`}>{requestStatus(request)}</span>
         </div>
-        <dl className="access-request-details">
-          <div>
-            <dt>Request type</dt>
-            <dd>{request.role === 'owner' ? 'Restaurant owner' : 'Kitchen manager'}</dd>
-          </div>
-          <div>
-            <dt>Restaurant</dt>
-            <dd>{request.restaurant_name ?? 'Not created yet'}</dd>
-          </div>
-          <div>
-            <dt>Requested by</dt>
-            <dd>{request.requested_by_email ?? 'Self-request'}</dd>
-          </div>
-          <div>
-            <dt>Submitted</dt>
-            <dd>{formatDate(request.created_at)}</dd>
-          </div>
-          {request.decided_by_email && (
-            <div>
-              <dt>Decided by</dt>
-              <dd>{request.decided_by_email}</dd>
-            </div>
-          )}
-          {request.invite_expires_at && (
-            <div>
-              <dt>Invite expires</dt>
-              <dd>{formatDate(request.invite_expires_at)}</dd>
-            </div>
-          )}
-        </dl>
+        <RequestDetails request={request} />
       </div>
       <div className="access-request-actions">
-        {request.status === 'pending' && (
+        {canDecide && (
           <>
             <button
               type="button"
@@ -170,8 +178,8 @@ export function RequestsSection({
         <div>
           <h2 id="requests-heading">Requests</h2>
           <p>
-            Pending requests appear first. Owner invitations and kitchen-manager requests are listed
-            here.
+            Waiting requests appear first. Owner invitations, requests from the landing page and
+            kitchen-manager requests are listed here.
           </p>
         </div>
         <button type="button" className="btn access-refresh" onClick={onRefresh}>

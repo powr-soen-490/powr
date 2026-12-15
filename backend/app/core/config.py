@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     password_reset_request_window_seconds: int = Field(default=3600, gt=0)
     password_reset_submit_ip_limit: int = Field(default=10, gt=0)
     password_reset_submit_window_seconds: int = Field(default=900, gt=0)
+    # Access requests from the landing page allowed per client IP and window (issue #234)
+    access_request_ip_limit: int = Field(default=10, gt=0)
+    access_request_window_seconds: int = Field(default=3600, gt=0)
     frontend_base_url: HttpUrl | None = None
 
     @model_validator(mode="after")

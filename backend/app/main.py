@@ -27,6 +27,7 @@ from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
 from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
 from app.core.logging_config import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.modules.access_requests.router import public_router as public_access_requests_router
 from app.modules.access_requests.router import router as access_requests_router
 from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pos_router)
     app.include_router(invites_router)
     app.include_router(access_requests_router)
+    app.include_router(public_access_requests_router)
     app.include_router(restaurants_router)
     app.include_router(restaurant_admin_router)
     app.include_router(vendors_router)

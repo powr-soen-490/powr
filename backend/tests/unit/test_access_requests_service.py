@@ -57,6 +57,11 @@ def test_kitchen_manager_request_is_pending_and_normalizes_the_email(
         "created_at": datetime.now(UTC),
         "invite_expires_at": None,
         "invite_accepted_at": None,
+        "requester_name": None,
+        "city": None,
+        "pos": None,
+        "website": None,
+        "note": None,
     }
     db = Mock(spec=Session)
     monkeypatch.setattr(invites_service, "is_member", lambda *_args: False)
@@ -103,6 +108,11 @@ def test_duplicate_pending_request_is_returned_without_creating_another(
         "created_at": datetime.now(UTC),
         "invite_expires_at": None,
         "invite_accepted_at": None,
+        "requester_name": None,
+        "city": None,
+        "pos": None,
+        "website": None,
+        "note": None,
     }
     db = Mock(spec=Session)
     monkeypatch.setattr(invites_service, "is_member", lambda *_args: False)
