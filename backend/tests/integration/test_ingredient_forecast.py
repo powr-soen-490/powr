@@ -5,9 +5,10 @@
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from app.modules.usage.forecast_service import build_ingredient_forecast
@@ -19,6 +20,7 @@ DEC_10 = date(2026, 12, 10)
 DEC_11 = date(2026, 12, 11)
 LONG_AGO = datetime(2024, 1, 1, tzinfo=UTC)
 SLOW_LIKELY_BUSY = ("12", "20", "28")
+MIAMI = ZoneInfo("America/New_York")
 
 
 @pytest.fixture
@@ -100,6 +102,36 @@ def test_each_day_uses_the_version_in_effect_that_day(kitchen: Kitchen) -> None:
         (DEC_10, feta): ("40", "40", "40"),
         (DEC_11, feta): ("50", "50", "50"),  # starts that afternoon, so counts all day
     }
+
+
+def forecast_with_an_evening_change(kitchen: Kitchen, time_zone: str | None) -> UUID:
+    """40 g feta, then 50 g from 9 p.m. Miami time on Dec 10 (2 a.m. UTC on Dec 11)."""
+    kitchen.db.execute(
+        text("UPDATE restaurants SET time_zone = :time_zone WHERE id = :id"),
+        {"time_zone": time_zone, "id": kitchen.restaurant_id},
+    )
+    salad = kitchen.dish("salad")
+    feta = kitchen.ingredient("Feta")
+    kitchen.version(salad, LONG_AGO, {feta: "40"})
+    kitchen.version(salad, datetime(2026, 12, 10, 21, tzinfo=MIAMI), {feta: "50"})
+    run_id = kitchen.forecast_run(TRAINING_END)
+    kitchen.dish_forecast(run_id, "salad", DEC_10, ("1", "1", "1"))
+    build(kitchen, run_id)
+    return run_id
+
+
+def test_a_day_ends_at_midnight_in_the_restaurants_time_zone(kitchen: Kitchen) -> None:
+    run_id = forecast_with_an_evening_change(kitchen, "America/New_York")
+
+    [quantities] = kitchen.ingredient_forecast(run_id).values()
+    assert quantities == ("50", "50", "50")  # 9 p.m. is still Dec 10 in Miami
+
+
+def test_a_restaurant_without_a_time_zone_ends_its_day_at_midnight_utc(kitchen: Kitchen) -> None:
+    run_id = forecast_with_an_evening_change(kitchen, None)
+
+    [quantities] = kitchen.ingredient_forecast(run_id).values()
+    assert quantities == ("40", "40", "40")  # 2 a.m. UTC is already Dec 11
 
 
 def test_a_first_version_scheduled_later_also_covers_earlier_days(kitchen: Kitchen) -> None:

@@ -6,7 +6,9 @@ A forecast run's dish forecast (P10, P50 and P90 plates per dish per day) is tur
 ingredient quantities with the same recipes as the usage:
 
 - Each forecast day uses the dish's recipe version in effect that day (one that starts during
-  the day counts from that day), and the first version also covers days before it.
+  the day counts from that day), and the first version also covers days before it. The day ends
+  at midnight in the restaurant's time zone (UTC when it has none): a recipe changed at 9 p.m. in
+  Miami counts for that day, not the next.
 - Modifiers are not forecast, so each dish gets its average per plate over the 28 days of
   sales before the forecast starts: 40 extra feta on 200 salads adds 0.2 x 30 g = 6 g a plate.
   A plate never uses less than none of an ingredient.
@@ -49,6 +51,13 @@ _INSERT_FORECAST = text("""
         SELECT id, provider, training_end FROM forecast_runs
         WHERE id = :run_id AND restaurant_id = :restaurant_id
     ),
+    place AS (
+        SELECT coalesce(
+            (SELECT zone.name FROM pg_timezone_names AS zone WHERE zone.name = r.time_zone),
+            'UTC'
+        ) AS time_zone
+        FROM restaurants AS r WHERE r.id = :restaurant_id
+    ),
     dishes AS (
         SELECT f.business_date, mi.id AS menu_item_id, f.p10, f.p50, f.p90
         FROM dish_forecasts AS f
@@ -64,7 +73,7 @@ _INSERT_FORECAST = text("""
              JOIN recipe_versions AS v
                ON v.recipe_id = r.id AND v.restaurant_id = r.restaurant_id
              WHERE r.restaurant_id = :restaurant_id AND r.menu_item_id = d.menu_item_id
-               AND v.effective_from < (d.business_date + 1)::timestamp AT TIME ZONE 'UTC'
+               AND v.effective_from < (d.business_date + 1)::timestamp AT TIME ZONE place.time_zone
              ORDER BY v.effective_from DESC LIMIT 1),
             (SELECT v.id FROM recipes AS r
              JOIN recipe_versions AS v
@@ -72,7 +81,7 @@ _INSERT_FORECAST = text("""
              WHERE r.restaurant_id = :restaurant_id AND r.menu_item_id = d.menu_item_id
              ORDER BY v.effective_from LIMIT 1)
         ) AS version_id
-        FROM dishes AS d
+        FROM dishes AS d CROSS JOIN place
     ),
     recent AS (
         SELECT mi.id AS menu_item_id, line.quantity, line.modifiers, o.provider
