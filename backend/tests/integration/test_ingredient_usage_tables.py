@@ -1,6 +1,6 @@
 # Source-File AI Declaration
 # AI contribution: 50% or more AI-generated
-"""Integration tests for issue #184: db/19_ingredient_usage.sql, migrated up and down.
+"""Integration tests for issue #184: db/23_ingredient_usage.sql, migrated up and down.
 
 Each test runs in a throwaway database (see ``scratch_engine``), so nothing here touches a
 developer's own data.

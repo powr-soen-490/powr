@@ -4,7 +4,7 @@ How powr turns dish sales and dish forecasts into ingredient quantities (issue #
 #80): the rules, when the numbers are recalculated, what the Forecast page shows, and how to time
 it. Back to the [README](../../README.md).
 
-The code is in `backend/app/modules/usage/`. The tables are in `backend/db/19_ingredient_usage.sql`.
+The code is in `backend/app/modules/usage/`. The tables are in `backend/db/23_ingredient_usage.sql`.
 
 ## What gets saved
 
@@ -42,9 +42,9 @@ of the same rules on the recorded Toast week.
 | Event | What is recalculated | Where |
 |---|---|---|
 | A sales import saves a day | that day, in the same transaction | `pos/import_service.py` |
-| A recipe version is saved | that dish: its whole history if it is the first version, otherwise from the new version's start date minus 2 days of margin, in the same transaction | `recipes/recipe_service.py` |
+| A recipe version is saved | that dish: its whole history if it is the first version, otherwise from the new version's start date minus 2 days of margin; and the latest run's ingredient forecast. All in the same transaction | `recipes/recipe_service.py` |
 | A forecast run finishes | the run's ingredient forecast, before the run is marked done | `forecasting/service.py` |
-| An owner asks | everything: `POST /api/usage/recompute` | `usage/router.py` |
+| An owner asks | everything, and the latest run's ingredient forecast: `POST /api/usage/recompute` | `usage/router.py` |
 
 Recalculating deletes the rows in the range and inserts them again, so running it twice gives the
 same result.
@@ -52,7 +52,8 @@ same result.
 ## Ingredient forecast
 
 For each forecast day, every dish's P10, P50 and P90 is multiplied by the grams per plate of the
-recipe version in effect that day (a version starting during a day counts for the whole day), and
+recipe version in effect that day (a version starting during a day counts for the whole day; the
+day ends at midnight in the restaurant's time zone, or UTC when it has none), and
 the results are added up per ingredient. Modifiers use each dish's average modifier use per plate
 over the 28 days before the forecast starts.
 
