@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { getLatestForecast, type ForecastPoint, type LatestForecast } from '../api/forecast'
 import { Segmented } from '../components/Segmented'
+import { ConfidenceNotice } from './forecast/ConfidenceNotice'
 import './Forecast.css'
 
 const dateLabel = (day: string) =>
@@ -376,6 +377,7 @@ export function DishForecast({ onBack }: { onBack: () => void }) {
       )}
       {result && dish && points.length > 0 && (
         <>
+          <ConfidenceNotice show={result.low_confidence} />
           <TopDishes dishes={dishes.slice(0, 5)} selectedId={dish.id} onSelect={setSelected} />
           <DishDetail dish={dish} period={period} trainingEnd={result.training_end} />
           <AllDishes dishes={dishes} selectedId={dish.id} onSelect={setSelected} />

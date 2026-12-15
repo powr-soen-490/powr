@@ -24,6 +24,7 @@ export interface LatestForecast {
   finished_at: string
   training_end: string
   forecasts: ForecastPoint[]
+  low_confidence: boolean // the run did not beat "same as last week" in its backtest
 }
 
 export class ForecastApiError extends Error {
