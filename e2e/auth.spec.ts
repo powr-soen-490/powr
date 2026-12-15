@@ -2,7 +2,15 @@
 // AI contribution: 50% or more AI-generated
 
 import { expect, test } from '@playwright/test'
-import { addRestaurantAndSkipSetup, expectLoginScreen, logIn, logOut, newOwner, signUp, signedInAs } from './auth'
+import {
+  addRestaurantAndSkipSetup,
+  expectLoginScreen,
+  logIn,
+  logOut,
+  newOwner,
+  signUp,
+  signedInAs,
+} from './auth'
 
 // The database starts empty (see backend/tests/e2e_server.py). This test creates the only
 // account it needs, so there is no seed data.

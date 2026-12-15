@@ -147,7 +147,7 @@ async function errorMessage(response: Response): Promise<string> {
   if (response.status === 404) return 'This item no longer exists. Refresh the page.'
   if (response.status === 409 || response.status === 422) {
     try {
-      const body = await response.json() as { detail?: unknown }
+      const body = (await response.json()) as { detail?: unknown }
       if (typeof body.detail === 'string') return body.detail
       if (Array.isArray(body.detail) && body.detail.length > 0) {
         const first = body.detail[0] as { msg?: unknown }
@@ -167,10 +167,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'include',
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      ...(body === undefined
+        ? {}
+        : {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
     })
   } catch {
     throw new RecipeApiError('Could not reach the server. Check your connection and try again.')
@@ -178,15 +180,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (method === 'GET' && response.status === 404) return null
   if (!response.ok) {
     throw new RecipeApiError(
-      await errorMessage(response), response.status, response.headers.get('X-Request-ID'),
+      await errorMessage(response),
+      response.status,
+      response.headers.get('X-Request-ID'),
     )
   }
-  return await response.json() as T
+  return (await response.json()) as T
 }
 
 async function required<T>(method: string, path: string, body?: unknown): Promise<T> {
   const result = await request<T>(method, path, body)
-  if (result === null) throw new RecipeApiError('This item no longer exists. Refresh the page.', 404)
+  if (result === null)
+    throw new RecipeApiError('This item no longer exists. Refresh the page.', 404)
   return result
 }
 

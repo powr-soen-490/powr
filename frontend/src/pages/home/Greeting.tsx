@@ -9,7 +9,12 @@ import { SyncPill } from './SyncPill'
 // Until Toast is connected (toastConnected false), it says the numbers below are an example, and
 // the setup reminder's first step stands in for the sync status. While that is being checked
 // (undefined), the task count waits.
-export function Greeting({ user, taskCount, toastConnected, onSync }: {
+export function Greeting({
+  user,
+  taskCount,
+  toastConnected,
+  onSync,
+}: {
   user?: AuthUser
   taskCount: number
   toastConnected: boolean | null | undefined
@@ -25,10 +30,14 @@ export function Greeting({ user, taskCount, toastConnected, onSync }: {
         <h1>{firstName ? `${greeting()}, ${firstName}` : greeting()}</h1>
         {toastConnected === false ? (
           <p className="subtitle">Finish setting up and Home fills in with your own numbers.</p>
-        ) : toastConnected !== undefined && taskCount > 0 && (
-          <p className="subtitle">
-            {taskCount} {taskCount === 1 ? 'thing needs' : 'things need'} your attention before the weekend rush.
-          </p>
+        ) : (
+          toastConnected !== undefined &&
+          taskCount > 0 && (
+            <p className="subtitle">
+              {taskCount} {taskCount === 1 ? 'thing needs' : 'things need'} your attention before
+              the weekend rush.
+            </p>
+          )
         )}
       </div>
       {toastConnected !== false && <SyncPill onSync={onSync} />}

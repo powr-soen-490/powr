@@ -19,12 +19,19 @@ type FieldShellProps = {
 function FieldShell({ id, label, hideLabel, help, error, className, children }: FieldShellProps) {
   return (
     <div className={['field', className].filter(Boolean).join(' ')}>
-      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : 'field-label'}>{label}</label>
+      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : 'field-label'}>
+        {label}
+      </label>
       {children}
       {error ? (
-        <div id={`${id}-msg`} className="field-error"><Icon name="alert-circle" size={14} />{error}</div>
+        <div id={`${id}-msg`} className="field-error">
+          <Icon name="alert-circle" size={14} />
+          {error}
+        </div>
       ) : help ? (
-        <div id={`${id}-msg`} className="field-help">{help}</div>
+        <div id={`${id}-msg`} className="field-help">
+          {help}
+        </div>
       ) : null}
     </div>
   )
@@ -51,7 +58,9 @@ function controlProps(id: string, { help, error, disabled }: BaseProps) {
   }
 }
 
-export function TextField(props: BaseProps & { placeholder?: string; type?: 'text' | 'email' | 'tel' }) {
+export function TextField(
+  props: BaseProps & { placeholder?: string; type?: 'text' | 'email' | 'tel' },
+) {
   const id = useId()
   const { value, onChange, placeholder, type = 'text', compact } = props
   return (
@@ -92,7 +101,9 @@ export function NumberField(props: BaseProps & { unit?: string; placeholder?: st
   const { value, onChange, unit, placeholder, compact, error } = props
   return (
     <FieldShell id={id} {...props}>
-      <div className={`input input-affix${compact ? ' input-compact' : ''}${error ? ' invalid' : ''}`}>
+      <div
+        className={`input input-affix${compact ? ' input-compact' : ''}${error ? ' invalid' : ''}`}
+      >
         <input
           {...controlProps(id, props)}
           inputMode="decimal"
@@ -121,7 +132,11 @@ export function Select(props: BaseProps & { options: SelectOption[] }) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
         >
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
         <Icon name="chevron-down" />
       </div>
@@ -129,14 +144,29 @@ export function Select(props: BaseProps & { options: SelectOption[] }) {
   )
 }
 
-export function SearchField({ label, value, onChange, placeholder, hideLabel, className }: Omit<BaseProps, 'help' | 'error' | 'compact'> & { placeholder?: string }) {
+export function SearchField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  hideLabel,
+  className,
+}: Omit<BaseProps, 'help' | 'error' | 'compact'> & { placeholder?: string }) {
   const id = useId()
   return (
     <FieldShell id={id} label={label} hideLabel={hideLabel} className={className}>
       <div className="input input-affix search">
         <Icon name="search" size={20} />
-        <input id={id} type="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-        {value && <IconButton icon="x" label="Clear search" size="sm" onClick={() => onChange('')} />}
+        <input
+          id={id}
+          type="search"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {value && (
+          <IconButton icon="x" label="Clear search" size="sm" onClick={() => onChange('')} />
+        )}
       </div>
     </FieldShell>
   )

@@ -8,7 +8,9 @@ import { changeTone, formatAmount, type Summary } from './usageData'
 // Small pieces shared by the Forecast page's cards and table.
 
 export function FoodTile({ name, small }: { name: string; small?: boolean }) {
-  return <FoodPicture name={name} className={`fc-food ${foodFor(name).kind}${small ? ' small' : ''}`} />
+  return (
+    <FoodPicture name={name} className={`fc-food ${foodFor(name).kind}${small ? ' small' : ''}`} />
+  )
 }
 
 export function Change({ summary, against }: { summary: Summary; against: string }) {

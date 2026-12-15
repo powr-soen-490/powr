@@ -161,7 +161,10 @@ export interface PriceChange {
 // The restaurant's active ingredients named like one of the vendor's products (any capitals),
 // in one request, so the Add dialog can choose each product's ingredient for Marco.
 export function listMatchingIngredients(marketplaceVendorId: string): Promise<Ingredient[]> {
-  return request<Ingredient[]>('GET', `/api/marketplace/vendors/${encodeURIComponent(marketplaceVendorId)}/my-ingredients`)
+  return request<Ingredient[]>(
+    'GET',
+    `/api/marketplace/vendors/${encodeURIComponent(marketplaceVendorId)}/my-ingredients`,
+  )
 }
 
 export function listPriceChanges(): Promise<PriceChange[]> {
@@ -170,10 +173,14 @@ export function listPriceChanges(): Promise<PriceChange[]> {
 
 // Update: the items take the marketplace pack and price.
 export function updatePrices(vendorItemIds: string[]): Promise<{ updated_count: number }> {
-  return request('POST', '/api/marketplace/price-changes/update', { vendor_item_ids: vendorItemIds })
+  return request('POST', '/api/marketplace/price-changes/update', {
+    vendor_item_ids: vendorItemIds,
+  })
 }
 
 // Dismiss: the items keep their own price, and these changes stop showing.
 export function dismissPriceChanges(vendorItemIds: string[]): Promise<{ updated_count: number }> {
-  return request('POST', '/api/marketplace/price-changes/dismiss', { vendor_item_ids: vendorItemIds })
+  return request('POST', '/api/marketplace/price-changes/dismiss', {
+    vendor_item_ids: vendorItemIds,
+  })
 }

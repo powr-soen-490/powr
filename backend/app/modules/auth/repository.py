@@ -26,6 +26,7 @@ class LoginRow:
     restaurant_id: UUID | None
     role: str | None
     first_name: str | None
+    is_platform_admin: bool = False
     session_version: int = 0
 
 
@@ -93,6 +94,7 @@ def find_login(db: Session, email: str) -> LoginRow | None:
     row = db.execute(
         text("""
             SELECT u.id AS user_id, u.email, u.password_hash, u.session_version, u.first_name,
+                   u.is_platform_admin,
                    rm.restaurant_id, rm.role
             FROM users u
             LEFT JOIN (
@@ -114,6 +116,7 @@ def find_login(db: Session, email: str) -> LoginRow | None:
         restaurant_id=row.restaurant_id,
         role=row.role,
         first_name=row.first_name,
+        is_platform_admin=row.is_platform_admin,
         session_version=row.session_version,
     )
 

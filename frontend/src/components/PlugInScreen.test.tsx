@@ -21,7 +21,9 @@ describe('PlugInScreen', () => {
 
     expect(screen.getByRole('heading', { name: 'Plugging in to Toast…' })).toBeTruthy()
     await waitFor(() => expect(onCovered).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Toast connection' })).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Toast connection' })).toBeTruthy(),
+    )
     expect(document.querySelector('.plugin-plug.linked')).toBeTruthy()
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1), { timeout: 3000 })
     expect(onCovered).toHaveBeenCalledTimes(1)

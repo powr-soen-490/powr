@@ -41,7 +41,8 @@ export const STEP_TEXT: Record<FlowStep, StepText> = {
     panel: { title: 'Connect Toast', detail: 'We import your past sales' },
     question: {
       title: 'Connect Toast',
-      subtitle: 'Paste your Toast API keys. POWR finds your restaurant and imports your sales, so the forecast uses your own numbers.',
+      subtitle:
+        'Paste your Toast API keys. POWR finds your restaurant and imports your sales, so the forecast uses your own numbers.',
     },
     summary: { done: 'Toast is connected', later: 'Connect Toast' },
     reminder: 'Connect Toast',
@@ -50,7 +51,8 @@ export const STEP_TEXT: Record<FlowStep, StepText> = {
     panel: { title: 'Add your address', detail: 'Find vendors that deliver to you' },
     question: {
       title: 'Where do deliveries go?',
-      subtitle: "Your restaurant's address. The vendor marketplace shows the vendors that deliver there.",
+      subtitle:
+        "Your restaurant's address. The vendor marketplace shows the vendors that deliver there.",
     },
     summary: { done: 'Your delivery address is saved', later: 'Your delivery address' },
     reminder: 'Add your delivery address',
@@ -59,7 +61,8 @@ export const STEP_TEXT: Record<FlowStep, StepText> = {
     panel: { title: 'Add a vendor', detail: 'Who you buy from' },
     question: {
       title: 'Add a vendor',
-      subtitle: 'Someone you buy ingredients from. You can add their items and prices later on the Vendors page.',
+      subtitle:
+        'Someone you buy ingredients from. You can add their items and prices later on the Vendors page.',
     },
     summary: { done: 'Your first vendor is added', later: 'Your first vendor' },
     reminder: 'Add your vendors',

@@ -15,13 +15,21 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
       <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
         <circle cx="24" cy="24" r="20" className="setup-ring-track" />
         {/* Left out at 0, where its round end would still show as a dot. */}
-        {done > 0 && <motion.circle
-          cx="24" cy="24" r="20" className="setup-ring-fill"
-          initial={{ pathLength: 0 }} animate={{ pathLength: share }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-        />}
+        {done > 0 && (
+          <motion.circle
+            cx="24"
+            cy="24"
+            r="20"
+            className="setup-ring-fill"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: share }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          />
+        )}
       </svg>
-      <span aria-hidden="true">{done}/{total}</span>
+      <span aria-hidden="true">
+        {done}/{total}
+      </span>
     </div>
   )
 }
@@ -29,7 +37,11 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
 // The reminder on Home of what is left to set up (the setup flow covers the quick steps; mapping
 // the menu happens on Menu Mapping). Each step left is a button that goes and does it, and
 // "Continue setup" reopens the flow. The card leaves Home once everything is done.
-export function SetupChecklist({ steps, onStep, onContinue }: {
+export function SetupChecklist({
+  steps,
+  onStep,
+  onContinue,
+}: {
   steps: SetupStep[]
   onStep: (id: SetupStepId) => void
   onContinue?: () => void // left out when the flow isn't for this user
@@ -42,9 +54,12 @@ export function SetupChecklist({ steps, onStep, onContinue }: {
     <section className="card setup" aria-labelledby="setup-title">
       <ProgressRing done={done} total={steps.length} />
       <div className="setup-text">
-        <h2 id="setup-title" className="setup-title">Finish setting up POWR</h2>
+        <h2 id="setup-title" className="setup-title">
+          Finish setting up POWR
+        </h2>
         <p className="label">
-          {left.length} {left.length === 1 ? 'step' : 'steps'} left, so the forecast and orders use your restaurant's own data.
+          {left.length} {left.length === 1 ? 'step' : 'steps'} left, so the forecast and orders use
+          your restaurant's own data.
         </p>
         <ul className="setup-left" aria-label="Steps left">
           {left.map((step) => (
@@ -63,13 +78,26 @@ export function SetupChecklist({ steps, onStep, onContinue }: {
   )
 }
 
-function StepButton({ step, onStep, inFlow }: { step: SetupStep; onStep: (id: SetupStepId) => void; inFlow: boolean }) {
+function StepButton({
+  step,
+  onStep,
+  inFlow,
+}: {
+  step: SetupStep
+  onStep: (id: SetupStepId) => void
+  inFlow: boolean
+}) {
   // Without the flow, connecting Toast plays the plug-in screen, like every other "Connect Toast".
   if (step.id === 'toast' && !inFlow) {
     return <ToastConnectLink className="setup-chip">{step.title}</ToastConnectLink>
   }
   return (
-    <button type="button" className="setup-chip" title={step.detail} onClick={() => onStep(step.id)}>
+    <button
+      type="button"
+      className="setup-chip"
+      title={step.detail}
+      onClick={() => onStep(step.id)}
+    >
       {step.title}
     </button>
   )

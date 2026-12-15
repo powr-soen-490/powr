@@ -41,16 +41,21 @@ const CONNECT_ERRORS: Record<number, string> = {
 
 // `errors` maps status codes to messages; key 0 replaces the message for any other failure.
 async function request(
-  method: string, path: string, body?: unknown, errors: Record<number, string> = {},
+  method: string,
+  path: string,
+  body?: unknown,
+  errors: Record<number, string> = {},
 ): Promise<Response> {
   const response = await send(method, path, body, (message) => new PosError(message))
   if (!response.ok && !(method === 'GET' && response.status === 404)) {
     // A message in `errors` wins, so each caller can word its own failures.
-    const message = errors[response.status] ?? (response.status === 401
-      ? 'Your session has expired. Log in again.'
-      : response.status === 403
-        ? 'Only restaurant owners can manage POS credentials.'
-        : errors[0] ?? 'Could not save or load Toast credentials. Try again.')
+    const message =
+      errors[response.status] ??
+      (response.status === 401
+        ? 'Your session has expired. Log in again.'
+        : response.status === 403
+          ? 'Only restaurant owners can manage POS credentials.'
+          : (errors[0] ?? 'Could not save or load Toast credentials. Try again.'))
     // Do not display arbitrary response text that could contain a submitted secret.
     throw new PosError(message, response.headers.get('X-Request-ID'))
   }
@@ -60,10 +65,12 @@ async function request(
 export async function getToastCredentials(): Promise<PosCredentials | null> {
   const response = await request('GET', `${CREDENTIALS_URL}?pos_name=TOAST`)
   if (response.status === 404) return null
-  const body = await response.json() as PosCredentials
+  const body = (await response.json()) as PosCredentials
   // Only keep the public metadata, even if the server adds other fields later.
   return {
-    id: body.id, pos_name: body.pos_name, client_id: body.client_id,
+    id: body.id,
+    pos_name: body.pos_name,
+    client_id: body.client_id,
     needs_reconnect: body.needs_reconnect === true,
   }
 }
@@ -71,17 +78,23 @@ export async function getToastCredentials(): Promise<PosCredentials | null> {
 export async function getToastConnection(): Promise<ToastConnection | null> {
   const response = await request('GET', CONNECTION_URL)
   if (response.status === 404) return null
-  const body = await response.json() as ToastConnection
+  const body = (await response.json()) as ToastConnection
   return { location_id: body.location_id, location_name: body.location_name }
 }
 
 // Toast checks the credentials and the restaurant GUID is found from them; nothing is saved
 // unless that works.
-export async function connectToast(clientId: string, clientSecret: string): Promise<ToastConnection> {
+export async function connectToast(
+  clientId: string,
+  clientSecret: string,
+): Promise<ToastConnection> {
   const response = await request(
-    'PUT', CONNECTION_URL, { client_id: clientId, client_secret: clientSecret }, CONNECT_ERRORS,
+    'PUT',
+    CONNECTION_URL,
+    { client_id: clientId, client_secret: clientSecret },
+    CONNECT_ERRORS,
   )
-  const body = await response.json() as ToastConnection
+  const body = (await response.json()) as ToastConnection
   return { location_id: body.location_id, location_name: body.location_name }
 }
 
@@ -147,22 +160,28 @@ function salesImportJob(body: SalesImportJob): SalesImportJob {
 // The restaurant's latest sales import, or null when it has never imported.
 export async function getLatestSalesImport(): Promise<SalesImportJob | null> {
   const response = await request('GET', `${IMPORTS_URL}/latest`, undefined, IMPORT_ERRORS)
-  const body = await response.json() as SalesImportJob | null
+  const body = (await response.json()) as SalesImportJob | null
   return body === null ? null : salesImportJob(body)
 }
 
 // Starts importing the business days from start to end in the background.
 export async function startSalesImport(start: string, end: string): Promise<SalesImportJob> {
   const response = await request(
-    'POST', IMPORTS_URL, { start_date: start, end_date: end }, START_IMPORT_ERRORS,
+    'POST',
+    IMPORTS_URL,
+    { start_date: start, end_date: end },
+    START_IMPORT_ERRORS,
   )
-  return salesImportJob(await response.json() as SalesImportJob)
+  return salesImportJob((await response.json()) as SalesImportJob)
 }
 
 // Continues a failed import from the day after the last one it saved.
 export async function retrySalesImport(id: string): Promise<SalesImportJob> {
   const response = await request(
-    'POST', `${IMPORTS_URL}/${encodeURIComponent(id)}/retry`, undefined, RETRY_IMPORT_ERRORS,
+    'POST',
+    `${IMPORTS_URL}/${encodeURIComponent(id)}/retry`,
+    undefined,
+    RETRY_IMPORT_ERRORS,
   )
-  return salesImportJob(await response.json() as SalesImportJob)
+  return salesImportJob((await response.json()) as SalesImportJob)
 }

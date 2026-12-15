@@ -53,7 +53,8 @@ export function UsageChart({ summary }: { summary: Summary }) {
       <div className="fc-chart-head label">
         <span>{what}</span>
         <span className="fc-chart-key">
-          <i className="past" /> Used <i className="line" /> Forecast <i className="band" /> Likely range
+          <i className="past" /> Used <i className="line" /> Forecast <i className="band" /> Likely
+          range
         </span>
       </div>
       <svg
@@ -64,33 +65,71 @@ export function UsageChart({ summary }: { summary: Summary }) {
         <line x1="0" x2={WIDTH} y1={BOTTOM} y2={BOTTOM} stroke="var(--color-border-strong)" />
         {past > 0 && (
           <>
-            <text x="2" y="14" className="fc-day">Last {past} days</text>
-            <line className="fc-boundary" x1={past * slot} x2={past * slot} y1={TOP - 14} y2={BOTTOM} />
+            <text x="2" y="14" className="fc-day">
+              Last {past} days
+            </text>
+            <line
+              className="fc-boundary"
+              x1={past * slot}
+              x2={past * slot}
+              y1={TOP - 14}
+              y2={BOTTOM}
+            />
           </>
         )}
-        <text x={past * slot + 6} y="14" className="fc-day">Next {days.length} days</text>
+        <text x={past * slot + 6} y="14" className="fc-day">
+          Next {days.length} days
+        </text>
         {history.map((day, i) => (
-          <rect key={day.date} x={x(i) - bar / 2} y={y(day.value)} width={bar} height={BOTTOM - y(day.value)} rx={Math.min(3, bar / 4)} className="fc-bar past">
+          <rect
+            key={day.date}
+            x={x(i) - bar / 2}
+            y={y(day.value)}
+            width={bar}
+            height={BOTTOM - y(day.value)}
+            rx={Math.min(3, bar / 4)}
+            className="fc-bar past"
+          >
             <title>{`${shortDate(day.date)}: ${formatAmount(day.value, unit)} used`}</title>
           </rect>
         ))}
         <polygon className="fc-range" points={band} data-testid="forecast-band" />
         <polyline className="fc-median" points={line} />
         {days.map((day, i) => (
-          <circle key={day.date} cx={forecastX(i)} cy={y(day.value)} r={day.busy ? 6 : 3} className={day.busy ? 'fc-point busy' : 'fc-point'}>
+          <circle
+            key={day.date}
+            cx={forecastX(i)}
+            cy={y(day.value)}
+            r={day.busy ? 6 : 3}
+            className={day.busy ? 'fc-point busy' : 'fc-point'}
+          >
             <title>{`${shortDate(day.date)}: ${formatAmount(day.value, unit)} expected (${formatAmount(day.low, unit)} to ${formatAmount(day.high, unit)})`}</title>
           </circle>
         ))}
         {peak >= 0 && (
-          <text x={forecastX(peak)} y={y(days[peak].high) - 8} textAnchor="middle" className="fc-value busy">
+          <text
+            x={forecastX(peak)}
+            y={y(days[peak].high) - 8}
+            textAnchor="middle"
+            className="fc-value busy"
+          >
             {formatAmount(days[peak].value, unit)}
           </text>
         )}
-        {dates.map((date, i) => labelled(i, past, total) && (
-          <text key={date} x={anchor(i, total) === 'middle' ? x(i) : x(i) + (i === 0 ? -slot / 2 : slot / 2)} y={HEIGHT - 6} textAnchor={anchor(i, total)} className={i === past + peak ? 'fc-day busy' : 'fc-day'}>
-            {shortDate(date)}
-          </text>
-        ))}
+        {dates.map(
+          (date, i) =>
+            labelled(i, past, total) && (
+              <text
+                key={date}
+                x={anchor(i, total) === 'middle' ? x(i) : x(i) + (i === 0 ? -slot / 2 : slot / 2)}
+                y={HEIGHT - 6}
+                textAnchor={anchor(i, total)}
+                className={i === past + peak ? 'fc-day busy' : 'fc-day'}
+              >
+                {shortDate(date)}
+              </text>
+            ),
+        )}
       </svg>
     </figure>
   )

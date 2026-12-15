@@ -10,18 +10,25 @@ import { LOW_COVERAGE, OVERVIEW } from './forecast/usageFixture'
 const detail = () => screen.getByRole('region', { name: /this week|over the next/ })
 const table = () => screen.getByRole('table')
 const tableNames = () =>
-  within(table()).getAllByRole('row').slice(1).map((row) => row.querySelector('strong')?.textContent)
+  within(table())
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.querySelector('strong')?.textContent)
 const stat = (label: string) => within(detail()).getByText(label).nextElementSibling?.textContent
 const row = (name: string) =>
-  within(table()).getAllByRole('row').find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
+  within(table())
+    .getAllByRole('row')
+    .find((r) => r.querySelector('strong')?.textContent === name) as HTMLElement
 
 // The backend: GET /api/usage answers with `overview`; the dish forecast has none yet.
 function serve(overview: UsageOverview | 'error' = OVERVIEW) {
   const fetch = vi.fn((url: string) => {
     if (url === '/api/usage') {
-      return Promise.resolve(overview === 'error'
-        ? Response.json({ detail: 'boom' }, { status: 500 })
-        : Response.json(overview))
+      return Promise.resolve(
+        overview === 'error'
+          ? Response.json({ detail: 'boom' }, { status: 500 })
+          : Response.json(overview),
+      )
     }
     return Promise.resolve(Response.json(null))
   })
@@ -80,7 +87,9 @@ describe('Forecast page', () => {
     expect(screen.queryByRole('button', { name: '30 days' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '14 days' }))
     expect(screen.getByText('Thursday, Dec 10 – Wednesday, Dec 23')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' })).toBeTruthy()
+    expect(
+      within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' }),
+    ).toBeTruthy()
     expect(stat('Forecast')).toBe('15 kg')
     expect(stat('vs last 14 days')).toBe('+7%')
     expect(screen.getByRole('img', { name: /for 14 days/ })).toBeTruthy()
@@ -106,15 +115,21 @@ describe('Forecast page', () => {
 
   it('charts the last 30 days as bars, then the forecast as a line inside its likely range', async () => {
     await open()
-    const chart = screen.getByRole('img', { name: /used per day over the last 30 days, then the forecast for 7 days, busiest on Sunday/ })
+    const chart = screen.getByRole('img', {
+      name: /used per day over the last 30 days, then the forecast for 7 days, busiest on Sunday/,
+    })
     expect(chart.querySelectorAll('rect.past')).toHaveLength(30)
     expect(chart.querySelector('rect.past title')?.textContent).toBe('Nov 10: 1 kg used')
     expect(chart.querySelectorAll('circle.fc-point')).toHaveLength(7)
-    expect(chart.querySelector('circle.busy title')?.textContent).toBe('Dec 13: 2 kg expected (1.2 kg to 2.8 kg)')
+    expect(chart.querySelector('circle.busy title')?.textContent).toBe(
+      'Dec 13: 2 kg expected (1.2 kg to 2.8 kg)',
+    )
     expect(screen.getByTestId('forecast-band').getAttribute('points')?.split(' ')).toHaveLength(14)
     expect(within(chart).getByText('Next 7 days')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '14 days' }))
-    expect(screen.getByRole('img', { name: /forecast for 14 days/ }).querySelectorAll('circle.fc-point')).toHaveLength(14)
+    expect(
+      screen.getByRole('img', { name: /forecast for 14 days/ }).querySelectorAll('circle.fc-point'),
+    ).toHaveLength(14)
   })
 
   it('shows an ingredient from the table in the detail card', async () => {
@@ -144,7 +159,9 @@ describe('Forecast page', () => {
     expect(await screen.findByText(/No forecasts are available/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back to ingredients' }))
     expect(await screen.findByText('Thursday, Dec 10 – Wednesday, Dec 23')).toBeTruthy()
-    expect(within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' })).toBeTruthy()
+    expect(
+      within(detail()).getByRole('heading', { name: 'Feta over the next 14 days' }),
+    ).toBeTruthy()
     expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/forecast/latest')
   })
 
@@ -161,7 +178,10 @@ describe('Forecast page', () => {
   })
 
   it('only notes dishes without a recipe when recipes cover most sales', async () => {
-    serve({ ...OVERVIEW, coverage: { ...LOW_COVERAGE, mapped_share: '0.9995', low_coverage: false } })
+    serve({
+      ...OVERVIEW,
+      coverage: { ...LOW_COVERAGE, mapped_share: '0.9995', low_coverage: false },
+    })
     await open()
     const note = within(screen.getByRole('region', { name: 'Recipe coverage' }))
     expect(note.getByText('Some dishes have no recipe yet')).toBeTruthy()
@@ -170,7 +190,16 @@ describe('Forecast page', () => {
   })
 
   it('says nothing about coverage when every dish sold has a recipe', async () => {
-    serve({ ...OVERVIEW, coverage: { ...LOW_COVERAGE, unmapped_plates: '0', mapped_share: '1.0000', low_coverage: false, top_unmapped: [] } })
+    serve({
+      ...OVERVIEW,
+      coverage: {
+        ...LOW_COVERAGE,
+        unmapped_plates: '0',
+        mapped_share: '1.0000',
+        low_coverage: false,
+        top_unmapped: [],
+      },
+    })
     await open()
     expect(screen.queryByRole('region', { name: 'Recipe coverage' })).toBeNull()
   })
@@ -194,6 +223,8 @@ describe('Forecast page', () => {
   it('says when the forecast could not be loaded', async () => {
     serve('error')
     render(<Forecast />)
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Couldn't load the ingredient forecast/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /Couldn't load the ingredient forecast/,
+    )
   })
 })

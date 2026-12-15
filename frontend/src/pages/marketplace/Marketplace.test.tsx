@@ -24,13 +24,51 @@ const aegean: MarketplaceVendor = {
   order_minimum_amount: '250.00',
   my_vendor_id: 'v-1',
   products: [
-    { id: 'p-feta', ingredient_name: 'Feta', product_name: 'Greek PDO feta', kind: 'mass', unit: 'kg', pack_description: '2 kg tub', pack_size_base_unit: '2000', price_per_pack: '27.80', price_per_unit: '13.90', price_source: 'Sample data', price_updated_at: '2026-11-28T12:00:00Z', is_stale: false },
-    { id: 'p-oil', ingredient_name: 'Olive oil', product_name: 'Greek EVOO', kind: 'volume', unit: 'L', pack_description: '3 L tin', pack_size_base_unit: '3000', price_per_pack: '36.00', price_per_unit: '12.00', price_source: 'Sample data', price_updated_at: '2026-11-28T12:00:00Z', is_stale: false },
+    {
+      id: 'p-feta',
+      ingredient_name: 'Feta',
+      product_name: 'Greek PDO feta',
+      kind: 'mass',
+      unit: 'kg',
+      pack_description: '2 kg tub',
+      pack_size_base_unit: '2000',
+      price_per_pack: '27.80',
+      price_per_unit: '13.90',
+      price_source: 'Sample data',
+      price_updated_at: '2026-11-28T12:00:00Z',
+      is_stale: false,
+    },
+    {
+      id: 'p-oil',
+      ingredient_name: 'Olive oil',
+      product_name: 'Greek EVOO',
+      kind: 'volume',
+      unit: 'L',
+      pack_description: '3 L tin',
+      pack_size_base_unit: '3000',
+      price_per_pack: '36.00',
+      price_per_unit: '12.00',
+      price_source: 'Sample data',
+      price_updated_at: '2026-11-28T12:00:00Z',
+      is_stale: false,
+    },
   ],
 }
-const biscayne: MarketplaceVendor = { ...aegean, id: 'm-biscayne', name: 'Biscayne Kitchen Supply', city: 'Miami', my_vendor_id: null, products: [] }
+const biscayne: MarketplaceVendor = {
+  ...aegean,
+  id: 'm-biscayne',
+  name: 'Biscayne Kitchen Supply',
+  city: 'Miami',
+  my_vendor_id: null,
+  products: [],
+}
 
-function quote(id: string, vendor: MarketplaceVendor, perUnit: string, changes: Partial<PriceComparison> = {}): PriceComparison {
+function quote(
+  id: string,
+  vendor: MarketplaceVendor,
+  perUnit: string,
+  changes: Partial<PriceComparison> = {},
+): PriceComparison {
   return {
     type: 'quote',
     id,
@@ -61,7 +99,10 @@ function quote(id: string, vendor: MarketplaceVendor, perUnit: string, changes: 
 }
 
 const fetaRows: PriceComparison[] = [
-  quote('q-biscayne', biscayne, '11.50', { is_stale: true, price_updated_at: '2026-10-17T12:00:00Z' }),
+  quote('q-biscayne', biscayne, '11.50', {
+    is_stale: true,
+    price_updated_at: '2026-10-17T12:00:00Z',
+  }),
   quote('q-aegean', aegean, '13.90'),
   {
     ...quote('r-usda', aegean, '10.00'),
@@ -75,7 +116,10 @@ const fetaRows: PriceComparison[] = [
 ]
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function serve(routes: Record<string, Response>) {
@@ -110,7 +154,11 @@ describe('Marketplace', () => {
 
   it('lists the vendors that deliver to the restaurant', async () => {
     serve({ [VENDORS]: json([aegean, biscayne]) })
-    render(<ToastProvider><Marketplace /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Marketplace />
+      </ToastProvider>,
+    )
 
     const card = await screen.findByRole('article', { name: 'Aegean Imports Wholesale' })
     expect(within(card).getByText('In my vendors')).not.toBeNull()
@@ -122,9 +170,18 @@ describe('Marketplace', () => {
   })
 
   it('asks for the address when the restaurant has none', async () => {
-    serve({ [VENDORS]: json({ detail: "Add your restaurant's address in Settings to see vendors near you." }, 409) })
+    serve({
+      [VENDORS]: json(
+        { detail: "Add your restaurant's address in Settings to see vendors near you." },
+        409,
+      ),
+    })
     const open = vi.fn()
-    render(<ToastProvider><Marketplace onOpenRestaurantDetails={open} /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Marketplace onOpenRestaurantDetails={open} />
+      </ToastProvider>,
+    )
 
     fireEvent.click(await screen.findByRole('button', { name: 'Open Restaurant details' }))
     expect(open).toHaveBeenCalledOnce()
@@ -132,8 +189,15 @@ describe('Marketplace', () => {
   })
 
   it('compares prices per unit, cheapest first, with sources and labels', async () => {
-    serve({ [VENDORS]: json([aegean, biscayne]), 'GET /api/marketplace/products?q=feta': json(fetaRows) })
-    render(<ToastProvider><Marketplace /></ToastProvider>)
+    serve({
+      [VENDORS]: json([aegean, biscayne]),
+      'GET /api/marketplace/products?q=feta': json(fetaRows),
+    })
+    render(
+      <ToastProvider>
+        <Marketplace />
+      </ToastProvider>,
+    )
     await screen.findByRole('article', { name: 'Aegean Imports Wholesale' })
 
     searchFor(' feta ')
@@ -155,32 +219,61 @@ describe('Marketplace', () => {
 
   it('lets Marco change the sort order', async () => {
     serve({ [VENDORS]: json([aegean]), 'GET /api/marketplace/products?q=feta': json(fetaRows) })
-    render(<ToastProvider><Marketplace /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Marketplace />
+      </ToastProvider>,
+    )
     searchFor('feta')
     await screen.findByRole('table')
 
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'price-desc' } })
-    expect(vendorColumn()).toEqual(['Aegean Imports Wholesale', 'Biscayne Kitchen Supply', 'Miami Terminal Market'])
+    expect(vendorColumn()).toEqual([
+      'Aegean Imports Wholesale',
+      'Biscayne Kitchen Supply',
+      'Miami Terminal Market',
+    ])
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'updated' } })
     // Biscayne's stale price is the oldest
-    expect(vendorColumn()).toEqual(['Aegean Imports Wholesale', 'Miami Terminal Market', 'Biscayne Kitchen Supply'])
+    expect(vendorColumn()).toEqual([
+      'Aegean Imports Wholesale',
+      'Miami Terminal Market',
+      'Biscayne Kitchen Supply',
+    ])
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'vendor' } })
-    expect(vendorColumn()).toEqual(['Aegean Imports Wholesale', 'Biscayne Kitchen Supply', 'Miami Terminal Market'])
+    expect(vendorColumn()).toEqual([
+      'Aegean Imports Wholesale',
+      'Biscayne Kitchen Supply',
+      'Miami Terminal Market',
+    ])
   })
 
   it('says when no vendor sells the ingredient', async () => {
     serve({ [VENDORS]: json([aegean]), 'GET /api/marketplace/products?q=saffron': json([]) })
-    render(<ToastProvider><Marketplace /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Marketplace />
+      </ToastProvider>,
+    )
     searchFor('saffron')
-    expect(await screen.findByText('No vendor near you sells “saffron”. Try another ingredient.')).not.toBeNull()
+    expect(
+      await screen.findByText('No vendor near you sells “saffron”. Try another ingredient.'),
+    ).not.toBeNull()
   })
 
   it('shows a failed search in place of the table, not as a page error', async () => {
     serve({
       [VENDORS]: json([aegean]),
-      'GET /api/marketplace/products?q=feta': json({ detail: 'Could not load the marketplace. Try again.' }, 500),
+      'GET /api/marketplace/products?q=feta': json(
+        { detail: 'Could not load the marketplace. Try again.' },
+        500,
+      ),
     })
-    render(<ToastProvider><Marketplace /></ToastProvider>)
+    render(
+      <ToastProvider>
+        <Marketplace />
+      </ToastProvider>,
+    )
     searchFor('feta')
     expect(await screen.findByText(/Couldn't compare prices for “feta”/)).not.toBeNull()
     expect(screen.queryByText('Comparing prices…')).toBeNull()
@@ -189,7 +282,13 @@ describe('Marketplace', () => {
 
   it('opens from the Marketplace tab of the Vendors page', async () => {
     serve({ 'GET /api/vendors': json([]), [VENDORS]: json([aegean]) })
-    render(<MockDataProvider><ToastProvider><Inventory /></ToastProvider></MockDataProvider>)
+    render(
+      <MockDataProvider>
+        <ToastProvider>
+          <Inventory />
+        </ToastProvider>
+      </MockDataProvider>,
+    )
     expect(screen.getByRole('region', { name: 'Vendor items' })).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Marketplace' }))

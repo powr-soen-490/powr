@@ -5,7 +5,12 @@ import { useId } from 'react'
 import { motion } from 'motion/react'
 
 // The highlight slides from the old option to the new one (a shared layout animation).
-export function Segmented({ options, value, onChange, label }: {
+export function Segmented({
+  options,
+  value,
+  onChange,
+  label,
+}: {
   options: string[]
   value: string
   onChange?: (option: string) => void

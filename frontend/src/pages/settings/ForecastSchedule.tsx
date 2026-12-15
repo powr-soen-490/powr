@@ -2,7 +2,11 @@
 // AI contribution: 50% or more AI-generated
 
 import { useEffect, useState } from 'react'
-import { getForecastSchedule, saveForecastSchedule, type ForecastSchedule as Schedule } from '../../api/forecast'
+import {
+  getForecastSchedule,
+  saveForecastSchedule,
+  type ForecastSchedule as Schedule,
+} from '../../api/forecast'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -15,9 +19,15 @@ export function ForecastSchedule({ canEdit }: { canEdit: boolean }) {
   useEffect(() => {
     let active = true
     getForecastSchedule()
-      .then((result) => { if (active) setSchedule(result) })
-      .catch(() => { if (active) setError("Couldn't load the forecast schedule. Refresh to try again.") })
-    return () => { active = false }
+      .then((result) => {
+        if (active) setSchedule(result)
+      })
+      .catch(() => {
+        if (active) setError("Couldn't load the forecast schedule. Refresh to try again.")
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   async function save() {
@@ -67,10 +77,18 @@ export function ForecastSchedule({ canEdit }: { canEdit: boolean }) {
                 setSaved(false)
               }}
             >
-              {DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
+              {DAYS.map((day, index) => (
+                <option key={day} value={index}>
+                  {day}
+                </option>
+              ))}
             </select>
           </label>
-          {canEdit && <button className="btn btn-secondary" type="button" disabled={saving} onClick={save}>Save schedule</button>}
+          {canEdit && (
+            <button className="btn btn-secondary" type="button" disabled={saving} onClick={save}>
+              Save schedule
+            </button>
+          )}
         </>
       )}
       {!schedule && !error && <p>Loading schedule...</p>}

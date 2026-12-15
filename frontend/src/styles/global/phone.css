@@ -1,0 +1,194 @@
+/* Source-File AI Declaration */
+/* AI contribution: 50% or more AI-generated */
+
+/* The phone layout (PHONE_QUERY in lib/useMediaQuery.ts): a top bar, the page, and tabs at the
+   bottom. The page leaves room for the tabs and the phone's home indicator. */
+.app-phone {
+  flex-direction: column;
+  align-items: stretch;
+}
+.app-phone > .content {
+  padding: var(--space-16) var(--space-16) calc(96px + env(safe-area-inset-bottom));
+  gap: var(--space-16);
+}
+.app-phone h1 {
+  font-size: 28px;
+  line-height: 34px;
+}
+/* Anything scrolled into view (the address form, the recipe editor) clears the sticky top bar. */
+.app-phone .card,
+.app-phone .editor {
+  scroll-margin-top: 76px;
+}
+.mobile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16);
+  padding-top: calc(var(--space-8) + env(safe-area-inset-top));
+  background: color-mix(in srgb, var(--color-sidebar) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-sidebar-border);
+}
+.mobile-logo {
+  height: 36px;
+  width: auto;
+}
+.mobile-account {
+  display: inline-flex;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+.mobile-account.active {
+  border-color: var(--color-primary);
+}
+.mobile-account:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: var(--space-8) var(--space-8) calc(var(--space-8) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--color-sidebar) 94%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--color-sidebar-border);
+}
+.tab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: var(--radius-12);
+  background: none;
+  color: var(--color-sidebar-muted);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab > svg,
+.tab > span:not(.tab-active-bg) {
+  position: relative;
+}
+.tab.active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.tab-active-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-12);
+  background: var(--color-sidebar-active);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--color-text) 40%, transparent);
+}
+.sheet {
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16) calc(var(--space-24) + env(safe-area-inset-bottom));
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-text);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 24px color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+.sheet-handle {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-sidebar-border);
+}
+.sheet .sidebar-restaurant {
+  margin-bottom: 0;
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--color-sidebar-border);
+  border-radius: var(--radius-12);
+  background: var(--color-bg);
+  color: var(--color-sidebar-strong);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-row span {
+  flex: 1;
+}
+.sheet-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.sheet .sidebar-session {
+  padding-top: var(--space-12);
+}
+/* Phones: toasts span the screen above the tabs. */
+.app-phone ~ .toast-stack {
+  left: var(--space-16);
+  right: var(--space-16);
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+.app-phone ~ .toast-stack .toast {
+  width: auto;
+}
+/* Table columns a phone leaves out, so the rest fit without scrolling sideways. Same width as
+   PHONE_QUERY. */
+@media (max-width: 760px) {
+  .phone-hide {
+    display: none;
+  }
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-16);
+  flex-wrap: wrap;
+}
+.subtitle {
+  color: var(--color-text-muted);
+  margin-top: var(--space-4);
+}
+.actions {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  flex-wrap: wrap;
+}

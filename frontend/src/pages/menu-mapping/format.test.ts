@@ -7,7 +7,9 @@ import { errorMessage, percent, todayIso } from './format'
 
 describe('menu mapping text helpers', () => {
   it('shows the API message, or a generic one for anything else', () => {
-    expect(errorMessage(new RecipeApiError('That ingredient is gone.', 404))).toBe('That ingredient is gone.')
+    expect(errorMessage(new RecipeApiError('That ingredient is gone.', 404))).toBe(
+      'That ingredient is gone.',
+    )
     expect(errorMessage(new Error('boom'))).toBe('Something went wrong. Try again.')
   })
 

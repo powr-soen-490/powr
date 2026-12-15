@@ -29,7 +29,11 @@ export function PowrMark({ tone = 'green', size = 120, progress }: PowrMarkProps
   const filled = progress ?? 1
 
   return (
-    <span className="powr-mark" style={{ width: size * MARK_RATIO, height: size }} aria-hidden="true">
+    <span
+      className="powr-mark"
+      style={{ width: size * MARK_RATIO, height: size }}
+      aria-hidden="true"
+    >
       <img className="powr-mark-base" src={src} alt="" />
       {reduceMotion ? (
         <img className="powr-mark-fill" src={src} alt="" />
@@ -40,7 +44,12 @@ export function PowrMark({ tone = 'green', size = 120, progress }: PowrMarkProps
           alt=""
           initial={{ clipPath: 'inset(100% 0 0 0)' }}
           animate={FILL_LOOP}
-          transition={{ duration: 2.2, times: [0, 0.55, 0.8, 1], ease: 'easeInOut', repeat: Infinity }}
+          transition={{
+            duration: 2.2,
+            times: [0, 0.55, 0.8, 1],
+            ease: 'easeInOut',
+            repeat: Infinity,
+          }}
         />
       ) : (
         <motion.img

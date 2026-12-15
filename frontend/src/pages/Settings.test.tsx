@@ -14,23 +14,37 @@ const OWNER = {
 }
 
 const DONE = {
-  id: 'job-1', status: 'done', start_date: '2026-11-09', end_date: '2026-11-15',
-  last_completed_date: '2026-11-15', days_completed: 7, total_days: 7, percent: 100,
-  orders_imported: 120, items_imported: 300, error: null, created_at: '2026-11-30T10:00:00Z',
+  id: 'job-1',
+  status: 'done',
+  start_date: '2026-11-09',
+  end_date: '2026-11-15',
+  last_completed_date: '2026-11-15',
+  days_completed: 7,
+  total_days: 7,
+  percent: 100,
+  orders_imported: 120,
+  items_imported: 300,
+  error: null,
+  created_at: '2026-11-30T10:00:00Z',
   finished_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
 }
 
 function backend(connected: boolean) {
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-    const url = String(input)
-    if (url.endsWith('/api/pos/toast/connection')) {
-      return Promise.resolve(connected
-        ? Response.json({ location_id: 'loc-1', location_name: 'Mykonos Grill - Boca' })
-        : new Response(null, { status: 404 }))
-    }
-    if (url.endsWith('/api/pos/toast/imports/latest')) return Promise.resolve(Response.json(DONE))
-    return Promise.resolve(new Response(null, { status: 404 }))
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/pos/toast/connection')) {
+        return Promise.resolve(
+          connected
+            ? Response.json({ location_id: 'loc-1', location_name: 'Mykonos Grill - Boca' })
+            : new Response(null, { status: 404 }),
+        )
+      }
+      if (url.endsWith('/api/pos/toast/imports/latest')) return Promise.resolve(Response.json(DONE))
+      return Promise.resolve(new Response(null, { status: 404 }))
+    }),
+  )
 }
 
 afterEach(() => {
@@ -45,8 +59,12 @@ describe('Settings page', () => {
 
     const toast = await screen.findByRole('region', { name: 'Toast POS' })
     expect(within(toast).getByText('Connected')).toBeTruthy()
-    expect(within(toast).getByText('Linked to “Mykonos Grill - Boca” · synced 2 h ago')).toBeTruthy()
-    expect(within(toast).getByRole('link', { name: 'Manage connection' }).getAttribute('href')).toBe('/app/settings/pos')
+    expect(
+      within(toast).getByText('Linked to “Mykonos Grill - Boca” · synced 2 h ago'),
+    ).toBeTruthy()
+    expect(
+      within(toast).getByRole('link', { name: 'Manage connection' }).getAttribute('href'),
+    ).toBe('/app/settings/pos')
 
     fireEvent.click(within(toast).getByRole('button', { name: 'Import sales' }))
     expect(await screen.findByRole('heading', { name: /Import sales history/i })).toBeTruthy()
@@ -73,7 +91,11 @@ describe('Settings page', () => {
 
   it('shows the account of a user who has no restaurant yet, without a role or photo', () => {
     backend(false)
-    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    render(
+      <Settings
+        user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }}
+      />,
+    )
     const account = screen.getByRole('region', { name: 'Restaurant & account' })
 
     expect(within(account).getByText('new@example.com')).toBeTruthy()
@@ -89,7 +111,11 @@ describe('Settings page', () => {
     expect(screen.getByRole('region', { name: 'Delivery address' })).toBeTruthy()
     unmount()
 
-    render(<Settings user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }} />)
+    render(
+      <Settings
+        user={{ user_id: 'user-2', restaurant_id: null, email: 'new@example.com', role: null }}
+      />,
+    )
     expect(screen.queryByRole('region', { name: 'Delivery address' })).toBeNull()
   })
 
@@ -103,7 +129,9 @@ describe('Settings page', () => {
     fireEvent.click(dark)
 
     expect(us.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Metric (kg)' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Metric (kg)' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    )
     expect(dark.getAttribute('aria-pressed')).toBe('true')
     expect(localStorage.getItem('powr.theme')).toBe('dark')
     localStorage.clear()
@@ -140,12 +168,16 @@ describe('Settings page', () => {
     expect(within(account).getByText('Not added')).toBeTruthy()
 
     fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
-    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), { target: { value: 'Nobody' } })
+    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Nobody' },
+    })
     fireEvent.click(within(account).getByRole('button', { name: 'Cancel' }))
     expect(localStorage.getItem('powr.firstName.user-1')).toBeNull()
 
     fireEvent.click(within(account).getByRole('button', { name: 'Edit' }))
-    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), { target: { value: ' Marco ' } })
+    fireEvent.change(within(account).getByRole('textbox', { name: 'Name' }), {
+      target: { value: ' Marco ' },
+    })
     fireEvent.click(within(account).getByRole('button', { name: 'Save' }))
 
     expect(localStorage.getItem('powr.firstName.user-1')).toBe('Marco')

@@ -59,7 +59,8 @@ export class PictureError extends Error {}
 
 // Crops the middle square of an image file and shrinks it to size x size pixels.
 export async function squarePicture(file: File, size: number): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new PictureError('Choose a picture file, such as a JPG or PNG.')
+  if (!file.type.startsWith('image/'))
+    throw new PictureError('Choose a picture file, such as a JPG or PNG.')
   let image: ImageBitmap
   try {
     image = await createImageBitmap(file)
@@ -74,7 +75,17 @@ export async function squarePicture(file: File, size: number): Promise<string> {
   if (!context) throw new PictureError('This browser cannot resize pictures.')
   context.fillStyle = '#FFFFFF' // JPEG has no transparency: see-through parts turn white, not black.
   context.fillRect(0, 0, size, size)
-  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
+  context.drawImage(
+    image,
+    (image.width - side) / 2,
+    (image.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    size,
+    size,
+  )
   image.close()
   return canvas.toDataURL('image/jpeg', 0.85)
 }

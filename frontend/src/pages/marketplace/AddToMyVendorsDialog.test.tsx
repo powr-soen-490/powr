@@ -9,7 +9,12 @@ import { AddToMyVendorsDialog, NEW_INGREDIENT } from './AddToMyVendorsDialog'
 
 const fetchMock = vi.fn<typeof fetch>()
 
-function product(id: string, name: string, kind: MarketplaceProduct['kind'], unit: string): MarketplaceProduct {
+function product(
+  id: string,
+  name: string,
+  kind: MarketplaceProduct['kind'],
+  unit: string,
+): MarketplaceProduct {
   return {
     id,
     ingredient_name: name,
@@ -45,14 +50,32 @@ const aegean: MarketplaceVendor = {
 }
 
 function ingredient(id: string, name: string, kind: Ingredient['kind']): Ingredient {
-  return { id, name, kind, base_unit: { mass: 'g', volume: 'ml', count: 'each' }[kind], vendor_id: null, vendor_name: null, pack_size: null, pack_price: null, unit_cost: null, is_active: true }
+  return {
+    id,
+    name,
+    kind,
+    base_unit: { mass: 'g', volume: 'ml', count: 'each' }[kind],
+    vendor_id: null,
+    vendor_name: null,
+    pack_size: null,
+    pack_price: null,
+    unit_cost: null,
+    is_active: true,
+  }
 }
 
 // "Olive oil" is weighed here, so it does not match the vendor's oil, which is sold by volume
-const mine = [ingredient('i-feta', 'feta', 'mass'), ingredient('i-oil', 'Olive oil', 'mass'), ingredient('i-pita', 'Pita', 'count')]
+const mine = [
+  ingredient('i-feta', 'feta', 'mass'),
+  ingredient('i-oil', 'Olive oil', 'mass'),
+  ingredient('i-pita', 'Pita', 'count'),
+]
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function serve(routes: Record<string, Response>) {
@@ -66,7 +89,9 @@ function serve(routes: Record<string, Response>) {
 }
 
 function sent(key: string): unknown {
-  const call = fetchMock.mock.calls.find(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key)
+  const call = fetchMock.mock.calls.find(
+    ([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key,
+  )
   return JSON.parse(String(call?.[1]?.body))
 }
 
@@ -76,7 +101,12 @@ function rowOf(productName: string) {
 
 const ADD = 'POST /api/marketplace/vendors/m-aegean/add'
 const MATCHES = 'GET /api/marketplace/vendors/m-aegean/my-ingredients'
-const RESULT = { vendor: { id: 'v-1', name: 'Aegean Imports Wholesale' }, created_vendor: true, added_items: [], already_added_product_ids: [] }
+const RESULT = {
+  vendor: { id: 'v-1', name: 'Aegean Imports Wholesale' },
+  created_vendor: true,
+  added_items: [],
+  already_added_product_ids: [],
+}
 
 async function open(props: Partial<Parameters<typeof AddToMyVendorsDialog>[0]> = {}) {
   const onAdded = vi.fn()
@@ -102,14 +132,23 @@ describe('AddToMyVendorsDialog', () => {
 
     expect(screen.getByText('1 of 3 selected')).not.toBeNull()
     // Two requests load the ingredients, however many products the vendor sells
-    const gets = fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'GET').map(([input]) => String(input))
-    expect(gets).toEqual(['/api/ingredients?q=', '/api/marketplace/vendors/m-aegean/my-ingredients'])
+    const gets = fetchMock.mock.calls
+      .filter(([, init]) => (init?.method ?? 'GET') === 'GET')
+      .map(([input]) => String(input))
+    expect(gets).toEqual([
+      '/api/ingredients?q=',
+      '/api/marketplace/vendors/m-aegean/my-ingredients',
+    ])
     // Same name in other capitals, and both measured by weight
-    expect(screen.getByLabelText<HTMLSelectElement>('My ingredient for Aegean feta').value).toBe('i-feta')
+    expect(screen.getByLabelText<HTMLSelectElement>('My ingredient for Aegean feta').value).toBe(
+      'i-feta',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 product' }))
 
     await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(RESULT))
-    expect(sent(ADD)).toEqual({ products: [{ marketplace_product_id: 'p-feta', ingredient_id: 'i-feta' }] })
+    expect(sent(ADD)).toEqual({
+      products: [{ marketplace_product_id: 'p-feta', ingredient_id: 'i-feta' }],
+    })
   })
 
   it('selects all, asks for a missing ingredient and leaves a new one to the add', async () => {
@@ -122,8 +161,12 @@ describe('AddToMyVendorsDialog', () => {
     const oil = screen.getByLabelText<HTMLSelectElement>('My ingredient for Aegean olive oil')
     expect(oil.value).toBe('')
     expect(within(oil).queryByRole('option', { name: 'Olive oil' })).toBeNull()
-    expect(within(rowOf('Aegean olive oil')).getByText('Choose an ingredient measured by volume')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Add 3 products' }).hasAttribute('disabled')).toBe(true)
+    expect(
+      within(rowOf('Aegean olive oil')).getByText('Choose an ingredient measured by volume'),
+    ).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Add 3 products' }).hasAttribute('disabled')).toBe(
+      true,
+    )
 
     fireEvent.change(oil, { target: { value: NEW_INGREDIENT } })
     fireEvent.click(screen.getByRole('button', { name: 'Add 3 products' }))
@@ -131,7 +174,9 @@ describe('AddToMyVendorsDialog', () => {
     await vi.waitFor(() => expect(onAdded).toHaveBeenCalled())
     // The backend adds the new ingredient in the same transaction as the vendor (#186 review),
     // so nothing is created before the add
-    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([input]) => String(input))
+    const posts = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([input]) => String(input))
     expect(posts).toEqual(['/api/marketplace/vendors/m-aegean/add'])
     expect(sent(ADD)).toEqual({
       products: [
@@ -147,11 +192,15 @@ describe('AddToMyVendorsDialog', () => {
     await open({ preselectProductId: 'p-feta' })
     fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }))
     expect(screen.getByText('0 of 3 selected')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Add 0 products' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Add 0 products' }).hasAttribute('disabled')).toBe(
+      true,
+    )
   })
 
   it('marks products that are already in my copy of the vendor', async () => {
-    serve({ 'GET /api/vendors/v-1/items': json([{ id: 'item-1', marketplace_product_id: 'p-feta' }]) })
+    serve({
+      'GET /api/vendors/v-1/items': json([{ id: 'item-1', marketplace_product_id: 'p-feta' }]),
+    })
     await open({ vendor: { ...aegean, my_vendor_id: 'v-1' } })
 
     const feta = rowOf('Aegean feta')
@@ -162,7 +211,9 @@ describe('AddToMyVendorsDialog', () => {
   })
 
   it('shows why the server refused', async () => {
-    serve({ [ADD]: json({ detail: 'Aegean Imports Wholesale already has a product for Feta.' }, 409) })
+    serve({
+      [ADD]: json({ detail: 'Aegean Imports Wholesale already has a product for Feta.' }, 409),
+    })
     await open({ preselectProductId: 'p-feta' })
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 product' }))
     expect(await screen.findByRole('alert')).toHaveProperty(

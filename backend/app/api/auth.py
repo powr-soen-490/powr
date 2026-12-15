@@ -231,6 +231,7 @@ def login(
         email=account.email,
         role=account.role,
         first_name=account.first_name,
+        is_platform_admin=account.is_platform_admin,
     )
 
 
@@ -243,6 +244,7 @@ def _me_response(db: Session, user: SignedInUser) -> MeResponse:
         restaurant_id=user.restaurant_id,
         restaurant_name=user.restaurant_name,
         role=user.role,
+        is_platform_admin=user.is_platform_admin,
         first_name=profile.first_name,
         last_name=profile.last_name,
         phone_number=profile.phone_number,
@@ -315,6 +317,7 @@ def set_current_restaurant(
         restaurant_id=membership.restaurant_id,
         restaurant_name=membership.restaurant_name,
         role=membership.role,
+        is_platform_admin=user.is_platform_admin,
         session_version=user.session_version,
     )
     return _me_response(db, current)

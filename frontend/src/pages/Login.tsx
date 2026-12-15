@@ -12,11 +12,20 @@ import { validateEmail, validatePassword } from '../lib/validation'
 // The left panel: what POWR does, in one line and three points.
 const ASIDE = (
   <>
-    <p className="auth-tagline">Order what your kitchen will use. <em>Waste less.</em></p>
+    <p className="auth-tagline">
+      Order what your kitchen will use. <em>Waste less.</em>
+    </p>
     <ul className="auth-points">
-      <li><ChartLineUp size={22} aria-hidden="true" /> Know what your kitchen will use before the weekend rush</li>
-      <li><ClipboardText size={22} aria-hidden="true" /> Supplier orders ready for you to approve</li>
-      <li><Plug size={22} aria-hidden="true" /> Works with your Toast POS</li>
+      <li>
+        <ChartLineUp size={22} aria-hidden="true" /> Know what your kitchen will use before the
+        weekend rush
+      </li>
+      <li>
+        <ClipboardText size={22} aria-hidden="true" /> Supplier orders ready for you to approve
+      </li>
+      <li>
+        <Plug size={22} aria-hidden="true" /> Works with your Toast POS
+      </li>
     </ul>
   </>
 )
@@ -69,7 +78,10 @@ export function Login({ onLoggedIn }: LoginProps) {
       error={formError ? { title: 'Could not sign in', message: formError } : null}
       footer={
         <>
-          New to POWR? <TransitionLink to="/signup" className="auth-link">Create an account</TransitionLink>
+          New to POWR?{' '}
+          <TransitionLink to="/signup" className="auth-link">
+            Create an account
+          </TransitionLink>
         </>
       }
     >
@@ -108,7 +120,9 @@ export function Login({ onLoggedIn }: LoginProps) {
           }}
         />
 
-        <Link to="/forgot-password" className="auth-link forgot-link">Forgot password?</Link>
+        <Link to="/forgot-password" className="auth-link forgot-link">
+          Forgot password?
+        </Link>
 
         <SubmitButton pending={submitting} label="Log in" pendingLabel="Logging in…" />
       </form>

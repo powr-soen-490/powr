@@ -85,11 +85,77 @@ BEGIN
     END IF;
 END $$
 """
-# Undo db/16_forecasting.sql and db/18_forecast_schedules.sql.
+# Undo db/16_forecasting.sql and db/19_forecast_schedules.sql.
 DROP_FORECAST_TABLES = "DROP TABLE IF EXISTS forecast_schedules, dish_forecasts, forecast_runs"
-# Undo db/19_ingredient_usage.sql. Runs first: its tables point at forecast_runs and recipes'
+# Undo db/23_ingredient_usage.sql. Runs first: its tables point at forecast_runs and recipes'
 # ingredients.
 DROP_INGREDIENT_USAGE_TABLES = "DROP TABLE IF EXISTS ingredient_forecasts, ingredient_usage"
+# Undo db/17_access_requests.sql, db/21_access_request_details.sql (whose columns go with the
+# table) and db/22_access_request_limits.sql. Owner invites have no restaurant, so they are
+# deleted before restaurant_id is required again. IF EXISTS keeps a second down from failing.
+UNDO_ACCESS_REQUESTS = (
+    "DROP TABLE IF EXISTS access_request_limits",
+    "DROP TABLE IF EXISTS access_requests",
+    "DROP INDEX IF EXISTS idx_invites_owner_email",
+    """
+DO $$
+BEGIN
+    IF to_regclass('invites') IS NOT NULL THEN
+        DELETE FROM invites WHERE restaurant_id IS NULL;
+        ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_restaurant_unless_owner;
+        ALTER TABLE invites ALTER COLUMN restaurant_id SET NOT NULL;
+    END IF;
+END $$
+""",
+    "ALTER TABLE IF EXISTS users DROP COLUMN IF EXISTS is_platform_admin",
+)
+# Undo db/20_restaurant_onboarding_progress.sql.
+UNDO_ONBOARDING_PROGRESS = (
+    """
+DO $$
+BEGIN
+    IF to_regclass('users') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_owner_name ON users;
+    END IF;
+    IF to_regclass('restaurant_memberships') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_membership ON restaurant_memberships;
+    END IF;
+    IF to_regclass('vendors') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_vendor ON vendors;
+    END IF;
+    IF to_regclass('sales_orders') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_orders_insert ON sales_orders;
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_orders_update ON sales_orders;
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_orders_delete ON sales_orders;
+    END IF;
+    IF to_regclass('sales_order_lines') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_lines_insert ON sales_order_lines;
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_lines_update ON sales_order_lines;
+        DROP TRIGGER IF EXISTS onboarding_progress_sales_lines_delete ON sales_order_lines;
+    END IF;
+    IF to_regclass('recipe_versions') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_recipe_version ON recipe_versions;
+    END IF;
+    IF to_regclass('menu_items') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_menu_item ON menu_items;
+    END IF;
+    IF to_regclass('pos_connections') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_pos_connection ON pos_connections;
+    END IF;
+    IF to_regclass('restaurants') IS NOT NULL THEN
+        DROP TRIGGER IF EXISTS onboarding_progress_restaurant ON restaurants;
+    END IF;
+END
+$$
+""",
+    "DROP FUNCTION IF EXISTS refresh_onboarding_progress_from_owner()",
+    "DROP FUNCTION IF EXISTS refresh_onboarding_progress_from_membership()",
+    "DROP FUNCTION IF EXISTS refresh_onboarding_progress_from_restaurant()",
+    "DROP FUNCTION IF EXISTS refresh_onboarding_progress_from_statement()",
+    "DROP FUNCTION IF EXISTS refresh_onboarding_progress_from_row()",
+    "DROP FUNCTION IF EXISTS refresh_restaurant_onboarding_progress(UUID, BOOLEAN)",
+    "DROP TABLE IF EXISTS restaurant_onboarding_progress",
+)
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
@@ -142,11 +208,17 @@ def migrate_up(engine: Engine) -> None:
 def migrate_down(engine: Engine) -> None:
     """Undoes db/02_auth_tables.sql, db/06_pos_sales_import.sql, db/07_recipes.sql,
     db/13_auth_security_state.sql, db/13_user_profile.sql, db/14_restaurant_profile.sql,
-    db/15_pos_connection_credentials.sql, db/16_forecasting.sql and db/19_ingredient_usage.sql:
-    drops their tables and columns and everything in them, except the POS logins, which go back
-    to pos_credentials."""
+    db/15_pos_connection_credentials.sql, db/16_forecasting.sql, db/17_access_requests.sql,
+    db/19_forecast_schedules.sql, db/20_restaurant_onboarding_progress.sql,
+    db/21_access_request_details.sql, db/22_access_request_limits.sql and
+    db/23_ingredient_usage.sql: drops their tables and columns and everything in them, except
+    the POS logins, which go back to pos_credentials."""
     with engine.begin() as connection:
         connection.execute(text(DROP_INGREDIENT_USAGE_TABLES))
+        for statement in UNDO_ONBOARDING_PROGRESS:
+            connection.execute(text(statement))
+        for statement in UNDO_ACCESS_REQUESTS:
+            connection.execute(text(statement))
         connection.execute(text(DROP_FORECAST_TABLES))
         connection.execute(text(UNDO_POS_CONNECTION_CREDENTIALS))
         connection.execute(text(UNDO_RESTAURANT_PROFILE))

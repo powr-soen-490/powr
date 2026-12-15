@@ -8,7 +8,11 @@ import { FoodIcon } from './FoodIcon'
 // An ingredient's tile: the picture uploaded on the Vendors page, or its icon from lib/food.ts
 // (the first letter when the catalog has none) until there is one. Each page keeps its own
 // tile class.
-export function FoodPicture({ name, className, picture }: {
+export function FoodPicture({
+  name,
+  className,
+  picture,
+}: {
   name: string
   className: string
   // Shows this picture instead of the saved one, e.g. an unsaved choice in the item dialog.

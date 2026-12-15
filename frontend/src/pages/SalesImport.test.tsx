@@ -48,7 +48,10 @@ const done: SalesImportJob = {
 }
 
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 // Answers each "METHOD url" with its queued replies; the last reply repeats.
@@ -62,7 +65,9 @@ function serve(routes: Record<string, Response[]>) {
 }
 
 function calls(key: string) {
-  return fetchMock.mock.calls.filter(([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key)
+  return fetchMock.mock.calls.filter(
+    ([input, init]) => `${init?.method ?? 'GET'} ${String(input)}` === key,
+  )
 }
 
 // Lets timers fire and fetch replies arrive, then re-renders.
@@ -92,7 +97,14 @@ describe('SalesImport', () => {
   })
 
   it('starts an import, shows its progress and the summary when it is done', async () => {
-    serve({ [LATEST]: [json(null), json({ ...running, days_completed: 1, percent: 50, orders_imported: 56 }), json(done)], [START]: [json(running, 202)] })
+    serve({
+      [LATEST]: [
+        json(null),
+        json({ ...running, days_completed: 1, percent: 50, orders_imported: 56 }),
+        json(done),
+      ],
+      [START]: [json(running, 202)],
+    })
     await show()
     expect((screen.getByLabelText('From') as HTMLInputElement).value).toBe('2024-01-01')
     expect((screen.getByLabelText('To') as HTMLInputElement).value).toBe('2026-11-16')
@@ -102,7 +114,10 @@ describe('SalesImport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start import' }))
     await wait()
 
-    expect(JSON.parse(String(calls(START)[0][1]?.body))).toEqual({ start_date: '2026-11-09', end_date: '2026-11-10' })
+    expect(JSON.parse(String(calls(START)[0][1]?.body))).toEqual({
+      start_date: '2026-11-09',
+      end_date: '2026-11-10',
+    })
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
     expect(screen.getByText(/Keep this page open/)).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Start import' }).hasAttribute('disabled')).toBe(true)
@@ -118,14 +133,21 @@ describe('SalesImport', () => {
     expect(screen.getByRole('button', { name: 'Import again' })).not.toBeNull()
 
     await wait(10_000)
-    expect(calls(LATEST)).toHaveLength(3)  // no more polling once it is done
+    expect(calls(LATEST)).toHaveLength(3) // no more polling once it is done
   })
 
   it('shows why a stopped import failed and retries it from where it stopped', async () => {
-    serve({ [LATEST]: [json(failed), json(done)], 'POST /api/pos/toast/imports/job-1/retry': [json({ ...failed, status: 'running', error: null }, 202)] })
+    serve({
+      [LATEST]: [json(failed), json(done)],
+      'POST /api/pos/toast/imports/job-1/retry': [
+        json({ ...failed, status: 'running', error: null }, 202),
+      ],
+    })
     await show()
     expect(screen.getByText('The import stopped.')).not.toBeNull()
-    expect(screen.getByText(/Toast could not be reached\. .*56 orders are already saved/)).not.toBeNull()
+    expect(
+      screen.getByText(/Toast could not be reached\. .*56 orders are already saved/),
+    ).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry import' }))
     await wait()
@@ -146,7 +168,10 @@ describe('SalesImport', () => {
   })
 
   it('explains why an import could not start', async () => {
-    serve({ [LATEST]: [json(null)], [START]: [json({ detail: 'An import is already running.' }, 409)] })
+    serve({
+      [LATEST]: [json(null)],
+      [START]: [json({ detail: 'An import is already running.' }, 409)],
+    })
     await show()
 
     fireEvent.click(screen.getByRole('button', { name: 'Start import' }))
@@ -161,11 +186,15 @@ describe('SalesImport', () => {
     const from = () => (screen.getByLabelText('From') as HTMLInputElement).value
     const to = () => (screen.getByLabelText('To') as HTMLInputElement).value
 
-    expect(screen.getByRole('button', { name: 'All history' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'All history' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
     expect([from(), to()]).toEqual(['2026-11-10', '2026-11-16'])
-    expect(screen.getByRole('button', { name: 'Last 7 days' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Last 7 days' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }))
     expect(from()).toBe('2026-10-18')
@@ -185,7 +214,9 @@ describe('SalesImport', () => {
   it('opens from POS Settings and goes back', async () => {
     serve({
       [LATEST]: [json(null)],
-      'GET /api/pos/toast/connection': [json({ location_id: 'loc-1', location_name: 'Mykonos Grill' })],
+      'GET /api/pos/toast/connection': [
+        json({ location_id: 'loc-1', location_name: 'Mykonos Grill' }),
+      ],
     })
     render(<Settings />)
     await wait()
@@ -202,6 +233,8 @@ describe('SalesImport', () => {
     serve({ [LATEST]: [json(null)] })
     await show()
 
-    expect(screen.getByRole('link', { name: 'Manage Toast connection' }).getAttribute('href')).toBe('/app/settings/pos')
+    expect(screen.getByRole('link', { name: 'Manage Toast connection' }).getAttribute('href')).toBe(
+      '/app/settings/pos',
+    )
   })
 })

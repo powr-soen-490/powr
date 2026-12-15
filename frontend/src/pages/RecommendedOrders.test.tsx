@@ -70,7 +70,10 @@ describe('Recommended orders', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve order' }))
 
     // The checklist card ticks off this one order.
-    await waitFor(() => expect(screen.getByRole('dialog', { name: '1 order approved' })).toBeTruthy(), { timeout: 3000 })
+    await waitFor(
+      () => expect(screen.getByRole('dialog', { name: '1 order approved' })).toBeTruthy(),
+      { timeout: 3000 },
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(orderCard()).getByText('Approved · locked')).toBeTruthy()
@@ -83,11 +86,16 @@ describe('Recommended orders', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve all orders' }))
 
-    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
+    await waitFor(
+      () => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(),
+      { timeout: 4000 },
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByText('3 orders · 0 waiting approval')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'All orders approved' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: 'All orders approved' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 
   it('lists every ingredient and approves all orders at once', async () => {
@@ -104,10 +112,15 @@ describe('Recommended orders', () => {
     expect(card.getByText('Costco')).toBeTruthy()
     expect(card.getByText('IGA')).toBeTruthy()
     expect(card.queryByText('Maxi')).toBeNull()
-    await waitFor(() => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(), { timeout: 4000 })
+    await waitFor(
+      () => expect(screen.getByRole('dialog', { name: '2 orders approved' })).toBeTruthy(),
+      { timeout: 4000 },
+    )
     expect(screen.queryByRole('spinbutton')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect((screen.getByRole('button', { name: 'Approve all orders' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: 'Approve all orders' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 })

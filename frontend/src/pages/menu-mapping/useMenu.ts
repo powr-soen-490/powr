@@ -3,8 +3,16 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
-  getMenuOverview, getRecipe, getUnits, listItemModifiers, listRecipeVersions,
-  type MenuModifier, type MenuOverview, type Recipe, type RecipeVersion, type UnitGroup,
+  getMenuOverview,
+  getRecipe,
+  getUnits,
+  listItemModifiers,
+  listRecipeVersions,
+  type MenuModifier,
+  type MenuOverview,
+  type Recipe,
+  type RecipeVersion,
+  type UnitGroup,
 } from '../../api/recipes'
 import { errorMessage } from './format'
 
@@ -17,8 +25,11 @@ export interface ItemDetail {
 }
 
 export function loadDetail(itemId: string): Promise<ItemDetail> {
-  return Promise.all([getRecipe(itemId), listRecipeVersions(itemId), listItemModifiers(itemId)])
-    .then(([recipe, versions, modifiers]) => ({ itemId, recipe, versions, modifiers }))
+  return Promise.all([
+    getRecipe(itemId),
+    listRecipeVersions(itemId),
+    listItemModifiers(itemId),
+  ]).then(([recipe, versions, modifiers]) => ({ itemId, recipe, versions, modifiers }))
 }
 
 // Loads the menu and units once, then the selected item's detail whenever the selection changes.
@@ -31,29 +42,49 @@ export function useMenu() {
   const [detail, setDetail] = useState<ItemDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
 
-  const refreshOverview = useCallback(() => getMenuOverview().then((next) => {
-    setOverview(next)
-    setSelectedId((current) => current ?? next.items[0]?.id ?? null)
-  }), [])
+  const refreshOverview = useCallback(
+    () =>
+      getMenuOverview().then((next) => {
+        setOverview(next)
+        setSelectedId((current) => current ?? next.items[0]?.id ?? null)
+      }),
+    [],
+  )
 
   useEffect(() => {
-    Promise.all([refreshOverview(), getUnits().then(setGroups)])
-      .catch((e: unknown) => setLoadError(errorMessage(e)))
+    Promise.all([refreshOverview(), getUnits().then(setGroups)]).catch((e: unknown) =>
+      setLoadError(errorMessage(e)),
+    )
   }, [refreshOverview])
 
   useEffect(() => {
     if (selectedId === null) return
     let cancelled = false
     loadDetail(selectedId)
-      .then((next) => { if (!cancelled) setDetail(next) })
-      .catch((e: unknown) => { if (!cancelled) setDetailError(errorMessage(e)) })
-    return () => { cancelled = true }
+      .then((next) => {
+        if (!cancelled) setDetail(next)
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setDetailError(errorMessage(e))
+      })
+    return () => {
+      cancelled = true
+    }
   }, [selectedId])
 
   // Only the selected item's detail counts; an older one may still be in state while the next loads.
   const loaded = detail !== null && detail.itemId === selectedId ? detail : null
 
   return {
-    overview, groups, loadError, selectedId, setSelectedId, loaded, setDetail, detailError, setDetailError, refreshOverview,
+    overview,
+    groups,
+    loadError,
+    selectedId,
+    setSelectedId,
+    loaded,
+    setDetail,
+    detailError,
+    setDetailError,
+    refreshOverview,
   }
 }

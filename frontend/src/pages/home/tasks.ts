@@ -1,11 +1,7 @@
 // Source-File AI Declaration
 // AI contribution: 50% or more AI-generated
 
-import {
-  ClipboardText,
-  Egg,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react'
+import { ClipboardText, Egg, type Icon as PhosphorIcon } from '@phosphor-icons/react'
 import type { PageId } from '../../layout/navigation'
 
 // The Needs attention tasks; still mock data.

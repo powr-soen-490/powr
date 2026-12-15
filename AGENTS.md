@@ -37,6 +37,8 @@ backend/
                        restaurant (none, or one of the user's memberships)
       invites/         kitchen-manager invites for new and existing accounts (router,
                        service, repository)
+      access_requests/ the powr team approves everyone who joins: owner invites, approve,
+                       decline, resend (router, service, repository)
       pos/             each restaurant's POS connections (one per provider, with their
                        encrypted login), Toast token reuse, sales import: credential_service
                        (stored logins), connection_service (connect Toast), sales_service,
@@ -77,6 +79,8 @@ docker-compose.yml     local PostgreSQL, pgAdmin, backend and frontend
 - Endpoints on restaurant data take `CurrentUserDep`/`OwnerDep` (`app/core/auth.py`), which
   refuse a session with no current restaurant (403); endpoints on the account itself take
   `SignedInUserDep`. Memberships and roles are read from the database on every request.
+- powr team pages take `PlatformAdminDep`, which answers 404 to everyone else.
+  `backend/scripts/set_platform_admin.py` grants the flag; the app never does.
 - Archiving a restaurant sets `archived_at` and never deletes. An archived restaurant is never
   a current restaurant, and queries that pick, list or join restaurants leave it out.
 - Phone numbers and addresses never appear in logs or error messages. Log database errors
@@ -100,13 +104,15 @@ mypy
 pytest
 ```
 
-From `frontend/`: `npm ci`, `npm run lint`, `npx tsc -b`, `npm test`. From `e2e/`: `npm test`.
-From the root: `python .github/scripts/check_headers.py`.
+From `frontend/`: `npm ci`, `npm run lint`, `npm run format:check` (`npm run format` fixes it),
+`npx tsc -b`, `npm test`. From `e2e/`: `npm ci`, `npm run lint`, `npm run format:check`,
+`npm test`. From the root: `python .github/scripts/check_headers.py`.
 
 ## Conventions
 
-- Code-quality limits (enforced by Ruff): cyclomatic complexity <= 15, <= 50 statements per
-  function. Keep files under 500 lines.
+- Code-quality limits: cyclomatic complexity <= 15 everywhere; <= 50 statements per function in
+  the backend (Ruff) and <= 150 lines per function outside tests in the frontend (ESLint, which
+  counts JSX markup lines). Keep files under 500 lines. Prettier formats the frontend.
 - Branches: `<type>/<issue-number>-<short-description>`, e.g. `feat/8-project-structure`.
 - Commits: Conventional Commits (`feat(backend): ...`, `fix: ...`); releases depend on it.
 - Default branch is `master`; all changes go through a reviewed pull request.

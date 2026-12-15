@@ -11,54 +11,54 @@
   /* Brand palette (Dashboard v3): the lowercase powr logo, forest green, mint and cream, with
      Inter. The landing page and the sign-in pages use the same tokens. */
   --color-forest: #004736;
-  --color-forest-dark: #00382A;
-  --color-forest-light: #E3EFE9;
-  --color-mint: #9FD8BE;
-  --color-cream: #F7F4EC;
+  --color-forest-dark: #00382a;
+  --color-forest-light: #e3efe9;
+  --color-mint: #9fd8be;
+  --color-cream: #f7f4ec;
 
   --color-primary: var(--color-forest);
   --color-primary-dark: var(--color-forest-dark);
-  --color-primary-light: #DCEBE3;
-  --color-primary-subtle: #EEF5F1;
-  --color-chart-light: #A9C7BB;
+  --color-primary-light: #dcebe3;
+  --color-primary-subtle: #eef5f1;
+  --color-chart-light: #a9c7bb;
 
   /* Green details (progress bars, busiest days, the over-ordered bars). The warm background
      marks things that wait on the user ("Waiting", "Setup"), with --color-warning text. */
-  --color-accent: #2F8A62;
-  --color-accent-bg: #F5EBD6;
+  --color-accent: #2f8a62;
+  --color-accent-bg: #f5ebd6;
 
   /* The light sidebar. */
-  --color-sidebar: #F1EDE3;
-  --color-sidebar-text: #3A4842;
-  --color-sidebar-strong: #17211C;
-  --color-sidebar-muted: #5B6862;
-  --color-sidebar-active: #FFFFFF;
-  --color-sidebar-border: #E0D9CB;
+  --color-sidebar: #f1ede3;
+  --color-sidebar-text: #3a4842;
+  --color-sidebar-strong: #17211c;
+  --color-sidebar-muted: #5b6862;
+  --color-sidebar-active: #ffffff;
+  --color-sidebar-border: #e0d9cb;
 
-  --color-text: #17211C;
-  --color-text-secondary: #2F3B35;
-  --color-text-muted: #56635D;
-  --color-border-strong: #CBC3B3;
-  --color-border: #E5DFD2;
-  --color-divider: #EEE9DE;
+  --color-text: #17211c;
+  --color-text-secondary: #2f3b35;
+  --color-text-muted: #56635d;
+  --color-border-strong: #cbc3b3;
+  --color-border: #e5dfd2;
+  --color-divider: #eee9de;
   --color-bg: var(--color-cream);
-  --color-surface: #FFFFFF;
-  --color-neutral-bg: #F0ECE3;
+  --color-surface: #ffffff;
+  --color-neutral-bg: #f0ece3;
 
-  --color-success: #2F6B3F;
-  --color-success-bg: #E4F0E6;
-  --color-warning: #8A4F0A;
-  --color-warning-bg: #FAEFD9;
-  --color-error: #A63A2B;
-  --color-error-bg: #F8E5E1;
+  --color-success: #2f6b3f;
+  --color-success-bg: #e4f0e6;
+  --color-warning: #8a4f0a;
+  --color-warning-bg: #faefd9;
+  --color-error: #a63a2b;
+  --color-error-bg: #f8e5e1;
   --color-highlight: var(--color-accent);
 
   /* Text on a solid colour fill (primary, danger and success buttons, selected chips). */
-  --color-on-fill: #FFFFFF;
+  --color-on-fill: #ffffff;
   /* Dark green feature panels on a light page (orders summary, Toast card, menu progress). */
   --color-inverse: var(--color-forest);
-  --color-inverse-hover: #0B5C47;
-  --color-on-inverse: #D5E8DF;
+  --color-inverse-hover: #0b5c47;
+  --color-on-inverse: #d5e8df;
 
   --space-4: 4px;
   --space-8: 8px;
@@ -82,41 +82,41 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-primary: #7FD1AA;
-  --color-primary-dark: #A6E2C5;
-  --color-primary-light: #1E3D31;
-  --color-primary-subtle: #16302A;
-  --color-chart-light: #3D6656;
+  --color-primary: #7fd1aa;
+  --color-primary-dark: #a6e2c5;
+  --color-primary-light: #1e3d31;
+  --color-primary-subtle: #16302a;
+  --color-chart-light: #3d6656;
 
-  --color-accent: #6CC59A;
-  --color-accent-bg: #3A2E18;
+  --color-accent: #6cc59a;
+  --color-accent-bg: #3a2e18;
 
-  --color-sidebar: #0A1411;
-  --color-sidebar-text: #C8D6CF;
-  --color-sidebar-strong: #FFFFFF;
-  --color-sidebar-muted: #93A79E;
-  --color-sidebar-active: #1A2C25;
-  --color-sidebar-border: #22352D;
+  --color-sidebar: #0a1411;
+  --color-sidebar-text: #c8d6cf;
+  --color-sidebar-strong: #ffffff;
+  --color-sidebar-muted: #93a79e;
+  --color-sidebar-active: #1a2c25;
+  --color-sidebar-border: #22352d;
 
-  --color-text: #EAF2EE;
-  --color-text-secondary: #C8D6CF;
-  --color-text-muted: #9FB3AA;
-  --color-border-strong: #3E5A4F;
-  --color-border: #2A4038;
-  --color-divider: #22352D;
-  --color-bg: #0E1A16;
-  --color-surface: #15241F;
-  --color-neutral-bg: #1C2E27;
+  --color-text: #eaf2ee;
+  --color-text-secondary: #c8d6cf;
+  --color-text-muted: #9fb3aa;
+  --color-border-strong: #3e5a4f;
+  --color-border: #2a4038;
+  --color-divider: #22352d;
+  --color-bg: #0e1a16;
+  --color-surface: #15241f;
+  --color-neutral-bg: #1c2e27;
 
-  --color-success: #86CF9B;
-  --color-success-bg: #17362A;
-  --color-warning: #E9BC6A;
-  --color-warning-bg: #3A2E18;
-  --color-error: #F3A193;
-  --color-error-bg: #3F2222;
+  --color-success: #86cf9b;
+  --color-success-bg: #17362a;
+  --color-warning: #e9bc6a;
+  --color-warning-bg: #3a2e18;
+  --color-error: #f3a193;
+  --color-error-bg: #3f2222;
 
-  --color-on-fill: #0E1A16;
-  --color-inverse: #1B3A2F;
+  --color-on-fill: #0e1a16;
+  --color-inverse: #1b3a2f;
   --color-inverse-hover: #224737;
-  --color-on-inverse: #D5E8DF;
+  --color-on-inverse: #d5e8df;
 }

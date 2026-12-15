@@ -56,9 +56,18 @@ describe('Skeletons', () => {
 describe('Segmented', () => {
   it('draws the sliding highlight only behind the chosen option', () => {
     const onChange = vi.fn()
-    const { container } = render(<Segmented label="View" options={['By supplier', 'By ingredient']} value="By supplier" onChange={onChange} />)
+    const { container } = render(
+      <Segmented
+        label="View"
+        options={['By supplier', 'By ingredient']}
+        value="By supplier"
+        onChange={onChange}
+      />,
+    )
     expect(container.querySelectorAll('.segmented-pill')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'By supplier' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'By supplier' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'By ingredient' }))
     expect(onChange).toHaveBeenCalledWith('By ingredient')
   })
