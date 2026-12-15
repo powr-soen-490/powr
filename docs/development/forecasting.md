@@ -125,10 +125,39 @@ P90 and `low_confidence`. Both tables carry `restaurant_id`, and a forecast can 
 a run of the same restaurant.
 
 The run is committed as `running` before training starts. If anything fails, it is marked
-`failed` with the reason in `error`, and no forecasts are kept; otherwise the forecasts and the
-`done` run are committed together. The training end must be on or before the last imported day.
+`failed` with the reason in `error`, and no forecasts are kept. Otherwise its backtest goes
+through the promotion gate (next section): a promoted run's forecasts, models and `done` status
+are committed together, and a run the gate turns down is saved as `rejected`, with its metrics
+but no forecasts. The training end must be on or before the last imported day.
 `MODEL_VERSION` in `app.modules.forecasting.model` names the model and the XGBoost version;
 change it when features, targets or the fallback change meaning.
+
+## Promotion gate and rollback
+
+Added by the model lifecycle spike (#164); the reasoning and sources are in
+[model-lifecycle-spike.md](model-lifecycle-spike.md).
+
+- **Live run.** `live_forecast_runs` (`db/24_model_lifecycle.sql`) points each restaurant at
+  the run whose forecasts `GET /api/forecast/latest` and the ingredient forecast show. Without a
+  row, the latest `done` run is shown.
+- **Gate.** `app.modules.forecasting.promotion` never holds back new sales. A run with the live
+  run's settings (every normal scheduled run) or a restaurant's first run always goes live. If
+  its backtest does not beat seasonal naive, the forecast pages show a "Plan with extra margin"
+  notice (`low_confidence` on both forecast APIs). Only a run with **changed settings** can be
+  rejected: when its WAPE is worse than the live settings' on the same backtest origins, or its
+  P90 coverage (share of item-days that sold at most P90; orders size safety stock from it) is
+  more than 5 points lower. The decision and its reason are in `metrics.promotion`.
+- **After a rejection** the scheduler retrains straight away with the live run's settings, so
+  the restaurant's forecast still covers the next 14 days and the latest sales.
+- **Models.** A promoted run's P10/P50/P90 boosters are saved in `forecast_models`, in
+  XGBoost's UBJSON format compressed with zlib (about 270 KB per dish). Only the live run and
+  the one before it keep their models.
+- **Rollback.** `backend/scripts/forecast_rollback.py list --restaurant <id>` shows the runs
+  and the live one; `restore --restaurant <id> --run <run id>` forecasts the 14 days after
+  the latest imported day and makes the result live, as a new `done` run whose
+  `metrics.rollback` names the restored run. It uses the run's saved models when it still has
+  them (seconds, no retraining); otherwise it retrains with the run's saved settings
+  (minutes). No redeploy either way.
 
 ## Scheduled runs
 
@@ -149,7 +178,7 @@ serving requests; if the worker starts first it logs the database error and retr
 Compose starts `ml` with the other services. The Render blueprint adds a background worker,
 which requires a paid worker plan and shares the backend's database configuration.
 
-`GET /api/forecast/latest` returns the current restaurant's latest completed run, its 14-day
+`GET /api/forecast/latest` returns the current restaurant's live run, its 14-day
 dish forecasts, holiday event names and confidence flags; it returns `null` before a successful
 run. The Forecast page keeps the sample ingredient mockup and offers a "View dish forecasts"
 button for the real data. The dish view shows the top dishes, a searchable list, and a 7- or
@@ -172,7 +201,7 @@ python scripts/forecast_demo.py backtest --restaurant <id> --start 2025-12-01 --
 # with holidays marked, and the top dishes
 python scripts/forecast_demo.py compare --restaurant <id> --origin 2025-11-24 --rounds 50
 
-# A complete run, saved in forecast_runs and dish_forecasts
+# A complete run, saved in forecast_runs and dish_forecasts; changed settings face the gate
 python scripts/forecast_demo.py run --restaurant <id> --start 2025-12-01 --end 2026-12-03
 ```
 
