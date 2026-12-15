@@ -57,9 +57,9 @@ describe('recalculateUsage', () => {
   it('shows why a kitchen manager is refused', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        Response.json({ detail: 'Only owners can do this.' }, { status: 403 }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ detail: 'Only owners can do this.' }, { status: 403 })),
     )
 
     await expect(recalculateUsage()).rejects.toThrow('Only owners can do this.')

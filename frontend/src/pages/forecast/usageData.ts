@@ -27,7 +27,9 @@ export const toDisplay = (quantity: string, ingredient: IngredientUsage) =>
 export function formatAmount(amount: number, unit: DisplayUnit): string {
   if (unit === 'each') return `${Math.round(amount).toLocaleString('en-US')} each`
   const digits = amount > 0 && amount < 0.1 ? 2 : 1
-  const shown = Number(amount.toFixed(digits)).toLocaleString('en-US', { maximumFractionDigits: digits })
+  const shown = Number(amount.toFixed(digits)).toLocaleString('en-US', {
+    maximumFractionDigits: digits,
+  })
   return `${shown} ${unit}`
 }
 
@@ -58,13 +60,26 @@ export type DayPoint = { date: string; value: number; low: number; high: number;
 
 // The forecast for each day of the period, in display units. Days with no forecast row (no
 // dish using the ingredient was forecast to sell) count as zero.
-export function dailyForecast(ingredient: IngredientUsage, trainingEnd: string, period: Period): DayPoint[] {
-  const byDate = new Map<string, DayForecast>(ingredient.forecast.map((day) => [day.business_date, day]))
+export function dailyForecast(
+  ingredient: IngredientUsage,
+  trainingEnd: string,
+  period: Period,
+): DayPoint[] {
+  const byDate = new Map<string, DayForecast>(
+    ingredient.forecast.map((day) => [day.business_date, day]),
+  )
   const days = Array.from({ length: period }, (_, i) => {
     const date = addDays(trainingEnd, i + 1)
     const day = byDate.get(date)
-    const amount = (value: string | undefined) => (value === undefined ? 0 : toDisplay(value, ingredient))
-    return { date, value: amount(day?.p50), low: amount(day?.p10), high: amount(day?.p90), busy: false }
+    const amount = (value: string | undefined) =>
+      value === undefined ? 0 : toDisplay(value, ingredient)
+    return {
+      date,
+      value: amount(day?.p50),
+      low: amount(day?.p10),
+      high: amount(day?.p90),
+      busy: false,
+    }
   })
   const busiest = Math.max(...days.map((day) => day.value))
   return days.map((day) => ({ ...day, busy: busiest > 0 && day.value === busiest }))
@@ -73,7 +88,11 @@ export function dailyForecast(ingredient: IngredientUsage, trainingEnd: string, 
 const sum = (values: number[]) => values.reduce((total, n) => total + n, 0)
 
 // What it used over the same number of days up to the last imported day.
-export function lastPeriod(ingredient: IngredientUsage, historyEnd: string, period: Period): number {
+export function lastPeriod(
+  ingredient: IngredientUsage,
+  historyEnd: string,
+  period: Period,
+): number {
   const from = addDays(historyEnd, 1 - period)
   return sum(
     ingredient.history
@@ -97,14 +116,19 @@ export function trend(change: number | null): Trend {
   return 'steady'
 }
 
-export const TREND_LABELS: Record<Trend, string> = { up: 'Going up', down: 'Going down', steady: 'Steady' }
+export const TREND_LABELS: Record<Trend, string> = {
+  up: 'Going up',
+  down: 'Going down',
+  steady: 'Steady',
+}
 
 export function busiestDay(days: DayPoint[]): string {
   const busiest = days.find((day) => day.busy)
   return busiest ? weekday(busiest.date) : '–'
 }
 
-export const periodName = (period: Period) => (period === 7 ? 'this week' : `over the next ${period} days`)
+export const periodName = (period: Period) =>
+  period === 7 ? 'this week' : `over the next ${period} days`
 
 // Green when more is used than before, red when less.
 export function changeTone(change: number | null): string {
@@ -149,5 +173,14 @@ export function summarize(
   const last = historyEnd === null ? 0 : lastPeriod(ingredient, historyEnd, period)
   const change = percentChange(needed, last)
   const history = historyEnd === null ? [] : dailyHistory(ingredient, historyEnd)
-  return { ingredient, unit: displayUnit(ingredient), days, history, needed, last, change, trend: trend(change) }
+  return {
+    ingredient,
+    unit: displayUnit(ingredient),
+    days,
+    history,
+    needed,
+    last,
+    change,
+    trend: trend(change),
+  }
 }

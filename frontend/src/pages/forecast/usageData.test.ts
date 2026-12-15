@@ -43,7 +43,13 @@ describe('summarize', () => {
   it('adds the forecast days after training and compares them with the same days before', () => {
     const week = summarize(feta, ends, 7)
     expect(week.days.map((day) => day.date)).toEqual([
-      '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
     ])
     expect(week.days.filter((day) => day.busy).map((day) => day.date)).toEqual(['2026-12-13'])
     expect([week.unit, week.needed, week.last, week.change]).toEqual(['kg', 8, 7, 14])
