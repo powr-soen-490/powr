@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 RUNNING = "running"
 DONE = "done"
 FAILED = "failed"
+# kept out of the live forecasts by the promotion gate (issue #164)
+REJECTED = "rejected"
 MAX_ERROR_LENGTH = 1000
 
 
@@ -44,6 +46,8 @@ class SavedRun:
     run_id: UUID
     finished_at: datetime
     training_end: date
+    # the run's backtest did not beat seasonal naive (issue #164)
+    low_confidence: bool
     forecasts: list[SavedForecast]
 
 
@@ -226,9 +230,14 @@ def save_forecasts(
 
 
 def finish_run(
-    db: Session, *, restaurant_id: UUID, run_id: UUID, metrics: Mapping[str, object]
+    db: Session,
+    *,
+    restaurant_id: UUID,
+    run_id: UUID,
+    metrics: Mapping[str, object],
+    status: str = DONE,
 ) -> None:
-    """Mark a run done with its metrics. The caller commits."""
+    """Mark a run done (or rejected) with its metrics. The caller commits."""
     db.execute(
         text("""
             UPDATE forecast_runs
@@ -237,7 +246,7 @@ def finish_run(
             WHERE id = :run_id AND restaurant_id = :restaurant_id
         """),
         {
-            "status": DONE,
+            "status": status,
             "metrics": json.dumps(dict(metrics)),
             "run_id": run_id,
             "restaurant_id": restaurant_id,
@@ -318,11 +327,19 @@ def mark_attempt(db: Session, restaurant_id: UUID, now: datetime) -> None:
 
 
 def latest_run(db: Session, restaurant_id: UUID) -> SavedRun | None:
+    """The live run's forecasts (issue #164); without one, the latest done run's."""
     run = db.execute(
         text("""
-            SELECT id, finished_at, training_end FROM forecast_runs
-            WHERE restaurant_id = :restaurant_id AND status = 'done'
-            ORDER BY created_at DESC, id DESC LIMIT 1
+            SELECT run.id, run.finished_at, run.training_end,
+                   NOT coalesce(
+                       CAST(run.metrics -> 'backtest' ->> 'beats_seasonal_naive' AS boolean),
+                       true
+                   )
+            FROM forecast_runs AS run
+            LEFT JOIN live_forecast_runs AS live ON live.restaurant_id = run.restaurant_id
+            WHERE run.restaurant_id = :restaurant_id AND run.status = 'done'
+              AND (live.forecast_run_id IS NULL OR live.forecast_run_id = run.id)
+            ORDER BY run.created_at DESC, run.id DESC LIMIT 1
         """),
         {"restaurant_id": restaurant_id},
     ).first()
@@ -341,5 +358,6 @@ def latest_run(db: Session, restaurant_id: UUID) -> SavedRun | None:
         run_id=run.id,
         finished_at=run.finished_at,
         training_end=run.training_end,
+        low_confidence=run[3],
         forecasts=[SavedForecast(*row) for row in rows],
     )

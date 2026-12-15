@@ -40,6 +40,8 @@ class LatestForecast:
     finished_at: datetime
     training_end: date
     forecasts: list[ForecastPoint]
+    # the run did not beat seasonal naive in its backtest (issue #164)
+    low_confidence: bool
 
 
 def latest_run(db: Session, restaurant_id: UUID) -> LatestForecast | None:
@@ -64,4 +66,4 @@ def latest_run(db: Session, restaurant_id: UUID) -> LatestForecast | None:
         )
         for row in run.forecasts
     ]
-    return LatestForecast(run.run_id, run.finished_at, run.training_end, points)
+    return LatestForecast(run.run_id, run.finished_at, run.training_end, points, run.low_confidence)

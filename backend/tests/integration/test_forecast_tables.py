@@ -99,7 +99,7 @@ def test_a_run_saves_its_settings_and_metrics(migrated: Connection) -> None:
 
 
 def test_a_run_status_must_be_known(migrated: Connection) -> None:
-    with pytest.raises(IntegrityError, match="forecast_runs_status_check"):
+    with pytest.raises(IntegrityError, match="ck_forecast_runs_status"):
         add_run(migrated, add_restaurant(migrated), status="paused")
 
 

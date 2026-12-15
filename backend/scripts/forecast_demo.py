@@ -13,7 +13,9 @@ Toast. From backend/:
 backtest  12-week rolling backtest of the model against seasonal naive (several minutes).
 compare   trains on the year before --origin, forecasts the 14 days from it and prints the
           forecast next to what sold, day by day, with holidays marked (about a minute).
-run       a complete forecast run, saved in forecast_runs and dish_forecasts.
+run       a complete forecast run, saved in forecast_runs and dish_forecasts. Changed
+          settings go through the promotion gate (issue #164): after a --rounds 50 run,
+          --rounds 1 shows a rejection.
 
 --rounds 50 trains about six times faster than the default and was as accurate on Mykonos
 Grill's sales. Only totals and dish names are printed; nothing leaves this machine.
@@ -122,10 +124,16 @@ def save_run(db: Session, args: argparse.Namespace) -> None:
         training_end=args.end,
         num_boost_round=args.rounds,
     )
-    training = result.metrics["training"]
-    print(f"Saved run {result.run_id}: {len(result.forecasts)} dish forecasts, {training}")
     model, naive = result.metrics["model"], result.metrics["seasonal_naive"]
     print(f"Backtest WAPE: model {_wape(model)}, seasonal naive {_wape(naive)}")
+    promotion = result.metrics["promotion"]
+    reason = promotion["reason"] if isinstance(promotion, dict) else ""
+    if result.status != "done":
+        print(f"Run {result.run_id} was rejected; the live run keeps serving. {reason}")
+        return
+    training = result.metrics["training"]
+    print(f"Run {result.run_id} is live: {len(result.forecasts)} dish forecasts, {training}")
+    print(reason)
 
 
 def _print_backtest(result: BacktestResult) -> None:

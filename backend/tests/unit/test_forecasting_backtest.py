@@ -223,3 +223,25 @@ def test_invalid_settings_or_too_little_history_are_rejected(
 def test_empty_history_is_rejected() -> None:
     with pytest.raises(ValueError, match="sales row"):
         run_backtest([])
+
+
+def test_p90_coverage_is_the_share_of_scored_days_that_sold_at_most_the_p90() -> None:
+    """On a steady upward trend a 2-round model stays near the training median, below every
+    forecast day's actual sales: no day is covered. Seasonal naive has no P90."""
+    days = MIN_XGBOOST_HISTORY_DAYS + FORECAST_HORIZON_DAYS + 10
+    history = sales("gyro", days, lambda index: Decimal(index))
+
+    result = run_backtest(history, origins=1, num_boost_round=2)
+
+    assert result.model.p90_coverage == Decimal(0)
+    assert result.seasonal_naive.p90_coverage is None
+    assert result.as_metrics()["model"]["p90_coverage"] == "0"  # type: ignore[index]
+
+
+def test_a_well_covering_p90_counts_every_day() -> None:
+    days = MIN_XGBOOST_HISTORY_DAYS + FORECAST_HORIZON_DAYS + 7
+    history = sales("gyro", days, lambda index: Decimal(5))
+
+    result = run_backtest(history, origins=1, num_boost_round=50)
+
+    assert result.model.p90_coverage == Decimal(1)

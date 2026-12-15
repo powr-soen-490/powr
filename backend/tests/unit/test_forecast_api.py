@@ -39,13 +39,14 @@ def test_latest_serializes_quantiles_and_holiday(
         "thanksgiving",
     )
     run = read_service.LatestForecast(
-        run_id, datetime(2026, 11, 25, tzinfo=UTC), date(2026, 11, 25), [point]
+        run_id, datetime(2026, 11, 25, tzinfo=UTC), date(2026, 11, 25), [point], True
     )
     get_run = Mock(return_value=run)
     monkeypatch.setattr(read_service, "latest_run", get_run)
     response = client.get("/api/forecast/latest")
     assert response.status_code == 200
     assert response.json()["run_id"] == str(run_id)
+    assert response.json()["low_confidence"] is True
     assert response.json()["forecasts"][0] == {
         "item_id": "gyro",
         "item_name": "Gyro",

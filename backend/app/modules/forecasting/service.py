@@ -10,7 +10,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.modules.forecasting import repository
+from app.modules.forecasting import lifecycle_service, repository
 from app.modules.forecasting.backtest import DEFAULT_ORIGINS, BacktestResult, run_backtest
 from app.modules.forecasting.features import (
     FEATURE_HISTORY_DAYS,
@@ -43,6 +43,8 @@ class ForecastRunResult:
     run_id: UUID
     metrics: dict[str, object]
     forecasts: list[DailyQuantileForecast]
+    # done when the run went live, rejected when the promotion gate kept the live run
+    status: str
 
 
 def get_training_data(
@@ -169,21 +171,27 @@ def run_forecast(
     """Backtest, train on [training_start, training_end] and save the next 14 days' forecasts.
 
     The run is committed as running first, so a failure is still recorded, as failed with its
-    reason. The dish forecasts, the ingredient forecast built from them and the finished run
-    (with its metrics) are then committed together.
+    reason. The backtest then goes through the promotion gate (issue #164): a run with the
+    same settings as the live run always goes live (marked low confidence if it does not beat
+    seasonal naive); a run with changed settings that scores worse than the live settings on
+    the same days is saved as rejected with its metrics, and the live run keeps serving. A
+    promoted run's dish
+    forecasts, the ingredient forecast built from them, its models, the live-run pointer and
+    the finished run are committed together.
     """
     if training_start > training_end:
         raise ValueError("The training start must be on or before the training end.")
+    hyperparameters: dict[str, int | float | str] = {
+        **DEFAULT_XGBOOST_PARAMETERS,
+        **(parameters or {}),
+        "num_boost_round": num_boost_round,
+    }
     run_id = repository.create_run(
         db,
         restaurant_id=restaurant_id,
         provider=provider,
         model_version=MODEL_VERSION,
-        hyperparameters={
-            **DEFAULT_XGBOOST_PARAMETERS,
-            **(parameters or {}),
-            "num_boost_round": num_boost_round,
-        },
+        hyperparameters=hyperparameters,
         training_start=training_start,
         training_end=training_end,
     )
@@ -204,6 +212,7 @@ def run_forecast(
             training_start=training_start,
             training_end=training_end,
             parameters=parameters,
+            hyperparameters=hyperparameters,
             num_boost_round=num_boost_round,
             backtest_origins=backtest_origins,
         )
@@ -216,7 +225,12 @@ def run_forecast(
         db.commit()
         logger.exception("Forecast run %s failed", run_id)
         raise
-    logger.info("Forecast run %s saved %d forecasts", run_id, len(result.forecasts))
+    if result.status == repository.REJECTED:
+        promotion = result.metrics["promotion"]
+        reason = promotion["reason"] if isinstance(promotion, dict) else ""
+        logger.warning("Forecast run %s was not promoted: %s", run_id, reason)
+    else:
+        logger.info("Forecast run %s went live with %d forecasts", run_id, len(result.forecasts))
     return result
 
 
@@ -229,6 +243,7 @@ def _train_and_save(
     training_start: date,
     training_end: date,
     parameters: Parameters | None,
+    hyperparameters: Mapping[str, int | float | str],
     num_boost_round: int,
     backtest_origins: int,
 ) -> ForecastRunResult:
@@ -255,6 +270,26 @@ def _train_and_save(
         parameters=parameters,
         num_boost_round=num_boost_round,
     )
+    decision = lifecycle_service.gate(
+        db,
+        restaurant_id=restaurant_id,
+        history=history,
+        training_start=training_start,
+        origins=backtest_origins,
+        hyperparameters=hyperparameters,
+        backtest=backtest,
+    )
+    if not decision.promote:
+        # The final model is not trained: the live run's forecasts stay, so it would not be used.
+        rejected: dict[str, object] = {**backtest.as_metrics(), "promotion": decision.as_json()}
+        repository.finish_run(
+            db,
+            restaurant_id=restaurant_id,
+            run_id=run_id,
+            metrics=rejected,
+            status=repository.REJECTED,
+        )
+        return ForecastRunResult(run_id, rejected, [], repository.REJECTED)
     trained = train_and_forecast(
         history,
         build_training_features(history),
@@ -269,17 +304,22 @@ def _train_and_save(
     ingredient_rows = usage_forecast_service.build_ingredient_forecast(
         db, restaurant_id=restaurant_id, run_id=run_id
     )
+    saved_models = lifecycle_service.promote(
+        db, restaurant_id=restaurant_id, run_id=run_id, models=trained.models
+    )
     metrics: dict[str, object] = {
         **backtest.as_metrics(),
+        "promotion": decision.as_json(),
         "training": {
             "items": len(trained.models),
             "low_confidence_items": trained.low_confidence_items,
             "forecast_rows": saved,
             "ingredient_forecast_rows": ingredient_rows,
+            "saved_models": saved_models,
             "holiday_effects": {
                 event: str(effect) for event, effect in sorted(trained.holiday_effects.items())
             },
         },
     }
     repository.finish_run(db, restaurant_id=restaurant_id, run_id=run_id, metrics=metrics)
-    return ForecastRunResult(run_id=run_id, metrics=metrics, forecasts=trained.forecasts)
+    return ForecastRunResult(run_id, metrics, trained.forecasts, repository.DONE)

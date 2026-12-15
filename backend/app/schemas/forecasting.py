@@ -33,3 +33,5 @@ class LatestForecast(BaseModel):
     finished_at: datetime
     training_end: date
     forecasts: list[ForecastPoint]
+    # the run did not beat "same as last week" in its backtest: plan with more margin
+    low_confidence: bool
