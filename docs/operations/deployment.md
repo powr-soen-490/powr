@@ -103,9 +103,9 @@ Staging deployments succeeded on November 16, 2026 (workflow run
 Render: redeploy a previous deploy from the dashboard. Vercel: promote a previous deployment. Database scripts only add
 what is missing, so a schema change that must be undone needs a new compensating script.
 
-Forecasts: a restaurant's forecasts roll back without a redeploy, from the forecast worker's
-shell: `python scripts/forecast_rollback.py restore --restaurant <id> --run <run id>` (see
-[forecasting.md](../development/forecasting.md#promotion-gate-and-rollback)).
+Forecasts: a restaurant's forecasts roll back without a redeploy: from `backend/`, with the
+database URL set, run `python scripts/forecast_rollback.py restore --restaurant <id> --run <run id>`
+(see [forecasting.md](../development/forecasting.md#promotion-gate-and-rollback)).
 
 ## Release strategy
 
