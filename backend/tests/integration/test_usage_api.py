@@ -76,6 +76,22 @@ def test_an_owner_recalculates_all_usage(
     kitchen.db.close()
 
 
+def test_recalculating_also_rebuilds_the_latest_ingredient_forecast(
+    make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
+) -> None:
+    owner = make_client()
+    kitchen = mapped_kitchen(owner, sign_up_owner, migrated_engine)
+    run_id = kitchen.forecast_run(YESTERDAY.date())
+    kitchen.dish_forecast(run_id, "salad", YESTERDAY.date() + timedelta(days=1), ("12", "20", "28"))
+    kitchen.db.commit()
+
+    assert owner.post("/api/usage/recompute").status_code == 200
+
+    kitchen.db.rollback()  # see what the API committed
+    assert list(kitchen.ingredient_forecast(run_id).values()) == [("480", "800", "1120")]
+    kitchen.db.close()
+
+
 def test_a_kitchen_manager_cannot_recalculate(
     make_client: ClientFactory, sign_up_owner: SignUp, migrated_engine: Engine
 ) -> None:

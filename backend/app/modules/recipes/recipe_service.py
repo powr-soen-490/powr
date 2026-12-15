@@ -25,6 +25,7 @@ from app.modules.recipes import recipe_repository as repository
 from app.modules.recipes.ingredient_repository import Ingredient
 from app.modules.recipes.ingredient_service import to_base
 from app.modules.recipes.recipe_repository import Line, MenuItem, Modifier, ModifierLine, Version
+from app.modules.usage import forecast_service as usage_forecast_service
 from app.modules.usage import service as usage_service
 
 # A date "now" sent by a client whose clock is a little behind is still accepted.
@@ -244,7 +245,8 @@ def save_recipe(
     usage_service.recompute_dish_after_recipe_change(
         db, restaurant_id=restaurant_id, menu_item_id=menu_item_id, version_start=start
     )
-    db.commit()  # the version and the usage it changes together, or neither
+    usage_forecast_service.rebuild_latest_forecast(db, restaurant_id=restaurant_id)
+    db.commit()  # the version, the usage and the forecast it changes together, or none
     return get_recipe(db, restaurant_id=restaurant_id, menu_item_id=menu_item_id, at=start), True
 
 

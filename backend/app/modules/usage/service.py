@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.logging_config import describe_database_error
-from app.modules.usage import repository
+from app.modules.usage import forecast_service, repository
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +62,13 @@ def recompute_usage(
 
 
 def recompute_all_usage(db: Session, *, restaurant_id: UUID) -> Recomputed:
-    """Redo the restaurant's whole ingredient usage and save it. For owners who want to start
-    clean; imports and recipe saves already keep it up to date."""
+    """Redo the restaurant's whole ingredient usage and the latest ingredient forecast, and
+    save them. For owners who want to start clean; imports and recipe saves already keep them
+    up to date."""
     start, end = ALL_DAYS
     try:
         result = recompute_usage(db, restaurant_id=restaurant_id, start=start, end=end)
+        forecast_service.rebuild_latest_forecast(db, restaurant_id=restaurant_id)
         db.commit()
     except SQLAlchemyError as error:
         db.rollback()

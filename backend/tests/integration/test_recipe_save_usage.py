@@ -89,3 +89,21 @@ def test_saving_the_same_recipe_again_keeps_the_usage(owner: TestClient, kitchen
     assert owner.put(path, json=feta_recipe(feta, "40")).status_code == 200  # no new version
 
     assert daily_feta(kitchen) == {(NOW - timedelta(days=1)).date(): Decimal("120")}
+
+
+def test_mapping_a_dish_after_a_forecast_run_adds_it_to_the_forecast(
+    owner: TestClient, kitchen: Kitchen
+) -> None:
+    salad = kitchen.dish("salad")
+    feta = kitchen.ingredient("Feta")
+    tomorrow = (NOW + timedelta(days=1)).date()
+    run_id = kitchen.forecast_run(NOW.date())
+    kitchen.dish_forecast(run_id, "salad", tomorrow, ("12", "20", "28"))
+    kitchen.db.commit()
+    assert kitchen.ingredient_forecast(run_id) == {}  # the run finished before the recipe
+
+    saved = owner.put(f"/api/menu-items/{salad}/recipe", json=feta_recipe(feta, "40"))
+
+    assert saved.status_code == 201
+    kitchen.db.rollback()  # see what the API committed
+    assert kitchen.ingredient_forecast(run_id) == {(tomorrow, feta): ("480", "800", "1120")}

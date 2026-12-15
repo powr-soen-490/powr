@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.modules.usage import forecast_repository
+from app.modules.usage import forecast_repository, read_repository
 
 
 def build_ingredient_forecast(db: Session, *, restaurant_id: UUID, run_id: UUID) -> int:
@@ -16,3 +16,14 @@ def build_ingredient_forecast(db: Session, *, restaurant_id: UUID, run_id: UUID)
     the run."""
     forecast_repository.delete_forecast(db, restaurant_id=restaurant_id, run_id=run_id)
     return forecast_repository.insert_forecast(db, restaurant_id=restaurant_id, run_id=run_id)
+
+
+def rebuild_latest_forecast(db: Session, *, restaurant_id: UUID) -> int:
+    """Build the latest finished run's ingredient forecast again from its dish forecast, so a
+    recipe saved (or usage recalculated) after the run shows in the forecast straight away
+    instead of after the next run. Returns the rows saved, 0 when there is no run yet. Does
+    not commit."""
+    run = read_repository.latest_run(db, restaurant_id=restaurant_id)
+    if run is None:
+        return 0
+    return build_ingredient_forecast(db, restaurant_id=restaurant_id, run_id=run.id)
