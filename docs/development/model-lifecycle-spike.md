@@ -12,13 +12,14 @@ run the restaurant sees, how a worse model is kept out, and how to go back.
 
 ## 1. What changed since the issue was written
 
-The issue planned retraining in GitHub Actions, because Render's free tier has no background
-workers. #202 then added a scheduler (`app/modules/forecasting/scheduler.py`) and a Render
-background worker to run it (`powr-forecast-staging` in `infra/render.yaml`). That worker needs
-a paid plan, so it isn't deployed, and the team still plans to run scheduled forecasts from a
-GitHub Actions workflow, which isn't built yet. So the spike puts the lifecycle inside
-`run_forecast`, which runs the same whichever way it is started: the scheduler, a workflow, or
-the demo script.
+The issue planned retraining in GitHub Actions, as the Deployment Plan's decision table still
+says, because Render's free tier has no background workers. #202 then added a scheduler
+(`app/modules/forecasting/scheduler.py`) and a Render background worker to run it
+(`powr-forecast-staging` in `infra/render.yaml`). That worker needs a paid plan, so it isn't
+deployed, and no GitHub Actions workflow exists either: **where scheduled retraining runs is
+an open team decision** (section 6). So the spike puts the lifecycle inside `run_forecast`,
+which runs the same whichever way it is started: the worker's scheduler, a workflow, or the
+demo script.
 
 What #183 and #202 did not answer, and this spike adds:
 
@@ -126,25 +127,22 @@ so the restored run can itself be restored instantly. Its `metrics.rollback` nam
 replaced, so the history reads like an audit log. The next scheduled run is then compared with
 the restored settings.
 
-**Where retraining runs, and its secrets.** GitHub Actions is the planned scheduler: it is free
-on public repositories, while a Render worker needs a paid plan. Runners are thrown away after
-each run, which is why everything a run produces (settings, scores, forecasts and models) is
-saved in PostgreSQL. A workflow would use a daily `schedule` plus `workflow_dispatch`, run the
-scheduler once per run, and share a `concurrency` group with a rollback workflow so two runs
-never overlap. Scheduled workflows can start late under load and, in a public repository, are
-paused after 60 days without activity, so the forecast page should show when the last run
-finished.
+**Where retraining runs, and its secrets: an open decision.** The wiki's decision table says
+GitHub Actions; the code since #202 runs on a Render worker; neither is running. The two
+options:
 
-The catch is the database URL. The Deployment Plan's rule is that secrets live only in the
-hosts' settings, and GitHub stores none (`docs/operations/deployment.md`, "Secrets and
-configuration"). A workflow needs `DATABASE_URL`, so it would be a GitHub **environment**
-secret: limited to `master` and the forecast workflows, pointing at a Neon test branch first,
-ideally with a Neon role that can only reach the forecasting tables. That is an exception the
-team has to agree to; the paid Render worker avoids it, as it reads `DATABASE_URL` from the
-backend service through a Blueprint reference.
+| | Render background worker | GitHub Actions scheduled workflow |
+|---|---|---|
+| Cost | Paid plan (Starter, $7/month) | Free on public repositories |
+| Code | Ready (`infra/render.yaml`, `scheduler.py`) | Needs a workflow and a run-once option for the scheduler |
+| Database URL | Read from the backend service through a Blueprint reference; nothing in GitHub | A GitHub **environment** secret, limited to `master` and the forecast workflows: an exception to the rule that GitHub stores no application secrets (`docs/operations/deployment.md`) |
+| Reliability | Checks every minute; catches up after a restart | Scheduled runs can start late under load, and pause after 60 days without repository activity |
+| Rollback | From the worker's shell (the image includes `scripts/`) | A `workflow_dispatch` workflow sharing a `concurrency` group with the forecast workflow, so two runs never overlap |
 
-Until a workflow exists, the rollback command runs from `backend/` on a machine with the
-database URL set (the worker image includes `scripts/`, should the worker be deployed).
+Either way, everything a run produces (settings, scores, forecasts and models) is saved in
+PostgreSQL, which an Actions runner, thrown away after each run, would require. The lifecycle
+works unchanged with both. Until one is chosen, runs and rollbacks are started by hand from
+`backend/` with the database URL set.
 
 ## 7. Limitations and open questions
 
