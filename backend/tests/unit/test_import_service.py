@@ -25,6 +25,7 @@ from app.modules.pos import import_repository, import_service, repository
 from app.modules.pos import sync_job_repository as jobs
 from app.modules.pos.import_repository import SavedDay
 from app.modules.pos.import_service import last_finished_business_day
+from app.modules.usage import service as usage_service
 
 NEW_YORK_WINTER = timezone(timedelta(hours=-5))
 
@@ -127,6 +128,11 @@ class FakeStore:
         monkeypatch.setattr(repository, "get_connection", lambda db, restaurant_id, p: object())
         monkeypatch.setattr(import_repository, "save_menu", lambda db, **_: None)
         monkeypatch.setattr(import_repository, "save_sales_day", self._save_sales_day)
+        self.recomputed: list[tuple[date, date]] = []
+        monkeypatch.setattr(usage_service, "recompute_usage", self._recompute_usage)
+
+    def _recompute_usage(self, db: Session, *, start: date, end: date, **_: object) -> None:
+        self.recomputed.append((start, end))
 
     def _fail_job(self, db: Session, *, job_id: UUID, restaurant_id: UUID, error: str) -> None:
         if self.fail_job_error is not None:
@@ -173,6 +179,7 @@ class TestRateLimits:
         assert waits == [5, 600, 30]
         assert store.finished
         assert store.failed_with is None
+        assert store.recomputed == [(DAY, DAY)]  # the saved day's ingredient usage
 
     @pytest.mark.parametrize(
         "replies",
