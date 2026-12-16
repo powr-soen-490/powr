@@ -58,6 +58,7 @@ export interface ForecastRun {
   id: string
   finished_at: string
   training_end: string
+  low_confidence: boolean // the run did not beat "same as last week" in its backtest
 }
 
 export interface UsageOverview {

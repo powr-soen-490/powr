@@ -49,7 +49,8 @@ backend/
       marketplace/     vendor marketplace: browse, compare, add to my vendors, price changes
                        (docs/integrations/vendor-marketplace.md)
       forecasting/     demand forecasting: per-dish XGBoost models, features, holiday effects,
-                       backtest and saved forecast runs (docs/development/forecasting.md)
+                       backtest, saved forecast runs, the promotion gate and rollback
+                       (docs/development/forecasting.md)
       usage/           ingredient usage: dish sales and dish forecasts turned into daily ingredient
                        quantities, recipe coverage (docs/development/ingredient-usage.md)
   db/                  SQL schema scripts, applied in name order on every start (safe to repeat)

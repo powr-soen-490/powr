@@ -34,14 +34,18 @@ def db(migrated_engine: Engine) -> Iterator[Session]:
 
 
 def add_history(db: Session, restaurant_id: UUID, *, days: int = DAYS) -> None:
-    """A weekly-patterned dish with full history and a dish added 30 days before the end."""
+    """A dish with full history and a dish added 30 days before the end.
+
+    The first dish has busy and quiet weeks in turn, so seasonal naive (last week again) is
+    wrong every day and even a two-round model beats it: the run passes the promotion gate.
+    """
     last_day = FIRST_DAY + timedelta(days=days - 1)
     add_import_coverage(db, restaurant_id, FIRST_DAY, last_day)
     add_item(db, restaurant_id, "gyro", price=Decimal("9.95"))
     add_item(db, restaurant_id, "new-dish", price=Decimal("6.95"))
     for offset in range(days):
         day = FIRST_DAY + timedelta(days=offset)
-        add_sale(db, restaurant_id, "gyro", day, Decimal(offset % 7 + 2))
+        add_sale(db, restaurant_id, "gyro", day, Decimal(10 if offset // 7 % 2 else 2))
         if offset >= days - 30:
             add_sale(db, restaurant_id, "new-dish", day, Decimal("3"))
 
@@ -81,11 +85,15 @@ def test_a_run_saves_its_settings_metrics_and_forecasts(db: Session) -> None:
     assert run["metrics"]["backtest"]["origins"] == 2
     assert isinstance(run["metrics"]["model"]["wape"], str)
     assert isinstance(run["metrics"]["seasonal_naive"]["wape"], str)
+    assert isinstance(run["metrics"]["model"]["p90_coverage"], str)
+    assert run["metrics"]["seasonal_naive"]["p90_coverage"] is None
+    assert run["metrics"]["promotion"]["promoted"] is True
     assert run["metrics"]["training"] == {
         "items": 2,
         "low_confidence_items": 1,
         "forecast_rows": 2 * FORECAST_HORIZON_DAYS,
         "ingredient_forecast_rows": 0,  # no dish has a recipe
+        "saved_models": 2,
         "holiday_effects": {},  # no event in the forecast days has an earlier year
     }
     assert run["finished_at"] is not None

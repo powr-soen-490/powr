@@ -31,7 +31,12 @@ type Parameters = Mapping[str, int | float | str]
 
 @dataclass(frozen=True)
 class ForecastMetrics:
-    """WAPE and bias are relative to actual sales; positive bias means over-forecasting."""
+    """WAPE and bias are relative to actual sales; positive bias means over-forecasting.
+
+    p90_coverage is the share of item-days that sold at most the P90 forecast; about 0.9 for a
+    well-calibrated P90. Orders size safety stock from P90, so a low share means stockouts.
+    Seasonal naive has no P90, so its coverage is None.
+    """
 
     wape: Decimal | None
     bias: Decimal | None
@@ -39,6 +44,7 @@ class ForecastMetrics:
     predictions: int
     mase_predictions: int
     mase_skipped_item_origins: int
+    p90_coverage: Decimal | None = None
 
     def as_json(self) -> dict[str, str | int | None]:
         return {
@@ -48,6 +54,7 @@ class ForecastMetrics:
             "predictions": self.predictions,
             "mase_predictions": self.mase_predictions,
             "mase_skipped_item_origins": self.mase_skipped_item_origins,
+            "p90_coverage": _text(self.p90_coverage),
         }
 
 
@@ -117,6 +124,12 @@ class _Totals:
     predictions: int = 0
     mase_predictions: int = 0
     mase_skipped_item_origins: int = 0
+    covered: int = 0
+    coverage_predictions: int = 0
+
+    def cover(self, upper: Decimal, actual: Decimal) -> None:
+        self.coverage_predictions += 1
+        self.covered += actual <= upper
 
     def add(self, prediction: Decimal, actual: Decimal, scale: Decimal | None) -> None:
         error = prediction - actual
@@ -139,6 +152,11 @@ class _Totals:
             predictions=self.predictions,
             mase_predictions=self.mase_predictions,
             mase_skipped_item_origins=self.mase_skipped_item_origins,
+            p90_coverage=(
+                Decimal(self.covered) / self.coverage_predictions
+                if self.coverage_predictions
+                else None
+            ),
         )
 
 
@@ -240,6 +258,8 @@ def _evaluate_origin(
             (overall[1], naive),
         ):
             totals.add(prediction, actual, scale)
+        for totals in (model_totals, overall[0]):
+            totals.cover(forecast.p90, actual)
 
     return OriginResult(
         first_forecast_date=origin,

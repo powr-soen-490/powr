@@ -165,6 +165,16 @@ describe('Forecast page', () => {
     expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/forecast/latest')
   })
 
+  it('asks for extra margin only when the forecast did not beat last week in testing', async () => {
+    await open()
+    expect(screen.queryByRole('region', { name: 'Forecast confidence' })).toBeNull()
+    cleanup()
+    serve({ ...OVERVIEW, run: OVERVIEW.run && { ...OVERVIEW.run, low_confidence: true } })
+    await open()
+    const note = within(screen.getByRole('region', { name: 'Forecast confidence' }))
+    expect(note.getByText('Plan with extra margin')).toBeTruthy()
+  })
+
   it('warns that amounts may be low when recipes cover under 80% of sales, and names the dishes', async () => {
     serve({ ...OVERVIEW, coverage: LOW_COVERAGE })
     const onNavigate = vi.fn()

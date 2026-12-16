@@ -7,6 +7,7 @@ import { Segmented } from '../components/Segmented'
 import type { PageId } from '../layout/navigation'
 import { DishForecast } from './DishForecast'
 import { AllIngredients } from './forecast/AllIngredients'
+import { ConfidenceNotice } from './forecast/ConfidenceNotice'
 import { Coverage } from './forecast/Coverage'
 import { Detail } from './forecast/Detail'
 import { Change, FoodTile } from './forecast/parts'
@@ -114,6 +115,9 @@ function useUsageOverview() {
   return { overview, error }
 }
 
+// The live forecast run did not beat "same as last week" in its backtest (issue #164).
+const lowConfidence = (overview: UsageOverview | undefined) => overview?.run?.low_confidence
+
 export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }) {
   const { overview, error } = useUsageOverview()
   const [period, setPeriod] = useState<Period>(7)
@@ -158,6 +162,7 @@ export function Forecast({ onNavigate }: { onNavigate?: (page: PageId) => void }
 
       {error && <p role="alert">{error}</p>}
       {!error && overview === undefined && <p>Loading the ingredient forecast...</p>}
+      <ConfidenceNotice show={lowConfidence(overview)} />
       {overview?.coverage && overview.ingredients.length > 0 && (
         <Coverage coverage={overview.coverage} onNavigate={onNavigate} />
       )}

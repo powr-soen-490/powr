@@ -48,7 +48,12 @@ const ingredient = (
 export const OVERVIEW: UsageOverview = {
   history_start: addDays(HISTORY_END, -29),
   history_end: HISTORY_END,
-  run: { id: 'run-1', finished_at: '2026-12-09T08:00:00Z', training_end: HISTORY_END },
+  run: {
+    id: 'run-1',
+    finished_at: '2026-12-09T08:00:00Z',
+    training_end: HISTORY_END,
+    low_confidence: false,
+  },
   coverage: null,
   ingredients: [
     // 7 days: 6 × 1 kg + 2 kg on Sunday = 8 kg, against 7 × 1 kg = 7 kg before (+14%).

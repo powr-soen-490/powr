@@ -122,3 +122,31 @@ it('keeps the selected dish when the period changes its ranking', async () => {
   fireEvent.click(screen.getByRole('button', { name: '7 days' }))
   expect(screen.getByRole('img', { name: '7-day forecast for A' })).toBeTruthy()
 })
+
+it('asks for extra margin when the run did not beat last week in testing', async () => {
+  const forecasts = Array.from({ length: 14 }, (_, index) => ({
+    item_id: 'gyro',
+    item_name: 'Gyro',
+    business_date: new Date(Date.UTC(2026, 10, 20 + index)).toISOString().slice(0, 10),
+    p10: '2',
+    p50: '4',
+    p90: '8',
+    holiday: null,
+    low_confidence: false,
+  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      Response.json({
+        run_id: 'run',
+        finished_at: '2026-11-20T00:00:00Z',
+        training_end: '2026-11-19',
+        forecasts,
+        low_confidence: true,
+      }),
+    ),
+  )
+  render(<DishForecast onBack={() => {}} />)
+  const note = await screen.findByRole('region', { name: 'Forecast confidence' })
+  expect(within(note).getByText('Plan with extra margin')).toBeTruthy()
+})

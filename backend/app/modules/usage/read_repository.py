@@ -17,6 +17,8 @@ class Run:
     id: UUID
     finished_at: datetime
     training_end: date
+    # the run's backtest did not beat seasonal naive (issue #164)
+    low_confidence: bool
 
 
 @dataclass(frozen=True)
@@ -51,12 +53,20 @@ class DayForecast:
 
 
 def latest_run(db: Session, *, restaurant_id: UUID) -> Run | None:
-    """The latest finished forecast run, the same one the dish forecast page shows."""
+    """The live forecast run (issue #164), or without one the latest finished run: the same
+    one the dish forecast page shows."""
     row = db.execute(
         text("""
-            SELECT id, finished_at, training_end FROM forecast_runs
-            WHERE restaurant_id = :restaurant_id AND status = 'done'
-            ORDER BY created_at DESC, id DESC LIMIT 1
+            SELECT run.id, run.finished_at, run.training_end,
+                   NOT coalesce(
+                       CAST(run.metrics -> 'backtest' ->> 'beats_seasonal_naive' AS boolean),
+                       true
+                   )
+            FROM forecast_runs AS run
+            LEFT JOIN live_forecast_runs AS live ON live.restaurant_id = run.restaurant_id
+            WHERE run.restaurant_id = :restaurant_id AND run.status = 'done'
+              AND (live.forecast_run_id IS NULL OR live.forecast_run_id = run.id)
+            ORDER BY run.created_at DESC, run.id DESC LIMIT 1
         """),
         {"restaurant_id": restaurant_id},
     ).first()

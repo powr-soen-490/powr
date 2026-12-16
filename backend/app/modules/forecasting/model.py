@@ -96,6 +96,21 @@ def train_and_forecast(
     models = train_dish_models(
         training_rows, parameters=parameters, num_boost_round=num_boost_round
     )
+    return forecast_from_models(models, history, origin=origin)
+
+
+def forecast_from_models(
+    models: Mapping[str, DishQuantileModel],
+    history: list[DailyDishSales],
+    *,
+    origin: date,
+) -> TrainedForecast:
+    """Forecast 14 days from origin with models that are already trained (issue #164).
+
+    A rollback uses this with a promoted run's saved models: no retraining. Only dishes with
+    sales in the FEATURE_HISTORY_DAYS before the origin are forecast, and holiday effects are
+    learned again from all history before the origin.
+    """
     recent_start = origin - timedelta(days=FEATURE_HISTORY_DAYS)
     recent = [
         row

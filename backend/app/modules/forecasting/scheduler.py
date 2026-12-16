@@ -4,7 +4,7 @@
 
 import logging
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import create_session_factory
 from app.core.logging_config import configure_logging, describe_database_error
-from app.modules.forecasting import repository
+from app.modules.forecasting import lifecycle_service, repository
 from app.modules.forecasting.service import run_forecast
 from app.modules.pos import import_service
 
@@ -47,6 +47,34 @@ def _claim(db: Session, restaurant_id: UUID, now: datetime) -> bool:
     return True
 
 
+def _forecast(db: Session, restaurant_id: UUID, training_start: date, training_end: date) -> None:
+    """Run the forecast with the current settings. If the promotion gate rejects them, retrain
+    straight away with the live run's settings (issue #164): that run always goes live, so the
+    restaurant's forecast still covers the next 14 days and the latest sales."""
+    result = run_forecast(
+        db,
+        restaurant_id=restaurant_id,
+        provider=PROVIDER,
+        training_start=training_start,
+        training_end=training_end,
+    )
+    if result.status != repository.REJECTED:
+        return
+    live = lifecycle_service.live_run(db, restaurant_id)
+    if live is None:
+        return
+    logger.info("Retraining restaurant %s with the live run's settings", restaurant_id)
+    run_forecast(
+        db,
+        restaurant_id=restaurant_id,
+        provider=PROVIDER,
+        training_start=training_start,
+        training_end=training_end,
+        parameters=lifecycle_service.settings_parameters(live.hyperparameters),
+        num_boost_round=lifecycle_service.settings_rounds(live.hyperparameters),
+    )
+
+
 def run_due(session_factory: sessionmaker[Session], now: datetime | None = None) -> None:
     """Claim each eligible restaurant atomically and record failures without stopping others."""
     with session_factory() as db:
@@ -61,13 +89,7 @@ def run_due(session_factory: sessionmaker[Session], now: datetime | None = None)
                 if bounds is None:
                     raise ValueError("No imported sales are available.")
                 training_start, training_end = bounds
-                run_forecast(
-                    db,
-                    restaurant_id=restaurant_id,
-                    provider=PROVIDER,
-                    training_start=training_start,
-                    training_end=training_end,
-                )
+                _forecast(db, restaurant_id, training_start, training_end)
             except SQLAlchemyError as error:
                 db.rollback()
                 logger.error(
