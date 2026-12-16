@@ -201,11 +201,14 @@ def get_client_ip(request: Request, settings: Settings | None = None) -> str:
     if peer is None:
         return "unknown"
     peer_ip = _parse_ip(peer)
-    if settings.client_ip_header and peer_ip is not None:
-        if any(peer_ip in network for network in settings.trusted_proxy_ips):
-            client_ip = _parse_ip(request.headers.get(settings.client_ip_header, ""))
-            if client_ip is not None:
-                return str(client_ip)
+    if (
+        settings.client_ip_header
+        and peer_ip is not None
+        and any(peer_ip in network for network in settings.trusted_proxy_ips)
+    ):
+        client_ip = _parse_ip(request.headers.get(settings.client_ip_header, ""))
+        if client_ip is not None:
+            return str(client_ip)
     return peer
 
 
