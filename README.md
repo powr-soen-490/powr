@@ -54,6 +54,7 @@ Running without Docker, the prerequisites and troubleshooting are in
 | Mock POS data, the POS credential key, logging, feature flags | [docs/development/configuration.md](docs/development/configuration.md) |
 | Demand forecasting: data, model, backtest, runs, demo script | [docs/development/forecasting.md](docs/development/forecasting.md) |
 | Ingredient usage: from sales and recipes, the ingredient forecast, coverage, timing | [docs/development/ingredient-usage.md](docs/development/ingredient-usage.md) |
+| One-time links (invites, password reset): rules and checklist | [docs/development/one-time-links-spike.md](docs/development/one-time-links-spike.md) |
 | CI/CD workflows | [docs/development/ci.md](docs/development/ci.md) |
 | Branches, commits and pull requests | [docs/development/contributing.md](docs/development/contributing.md) |
 | Toast integration and the saved login | [docs/integrations/toast.md](docs/integrations/toast.md) |
