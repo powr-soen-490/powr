@@ -8,7 +8,15 @@ from pathlib import Path
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator, model_validator
+from pydantic import (
+    Field,
+    HttpUrl,
+    IPvAnyNetwork,
+    PostgresDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The repository-root .env is shared with docker-compose. Inside the container this path
@@ -72,6 +80,13 @@ class Settings(BaseSettings):
     # Failed login rate-limiting settings (5 failed attempts per 60 seconds)
     login_max_failed_attempts: int = 5
     login_lockout_window_seconds: int = 60
+
+    # Client IP behind a reverse proxy, used by the rate limits. CLIENT_IP_HEADER is read only on
+    # requests whose direct peer is in TRUSTED_PROXY_IPS (JSON list of addresses or CIDR
+    # ranges); every other request, and every request while either is unset, uses the peer
+    # address. On Render: CF-Connecting-IP from Render's proxy on 10.0.0.0/8.
+    client_ip_header: str | None = None
+    trusted_proxy_ips: list[IPvAnyNetwork] = []
 
     # Failed invite accepts (unknown, expired or used links) allowed per client IP and window
     invite_accept_max_failed_attempts: int = 10

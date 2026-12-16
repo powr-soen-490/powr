@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import AppSettings, DbSession, clear_session_cookie
+from app.core.auth import get_client_ip
 from app.core.logging_config import describe_database_error
 from app.modules.auth import reset_service
 from app.modules.auth.service import normalize_email
@@ -20,8 +21,7 @@ RATE_LIMITED = "Too many reset attempts. Please try again later."
 
 
 def _client_ip(request: Request) -> str:
-    # Use the ASGI client IP, including forwarded values only if the server trusts the proxy.
-    return request.client.host if request.client else "unknown"
+    return get_client_ip(request)
 
 
 def _storage_error(error: SQLAlchemyError) -> HTTPException:

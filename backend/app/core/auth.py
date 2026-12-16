@@ -17,6 +17,7 @@ take PlatformAdminDep, which answers 404 to everyone else so the endpoints stay 
 """
 
 from dataclasses import dataclass
+from ipaddress import IPv4Address, IPv6Address, ip_address
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -180,11 +181,32 @@ def require_platform_admin(user: SignedInUserDep) -> SignedInUser:
 PlatformAdminDep = Annotated[SignedInUser, Depends(require_platform_admin)]
 
 
-def get_client_ip(request: Request) -> str:
-    """Returns the ASGI server's client address, never an untrusted request header."""
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+def _parse_ip(value: str) -> IPv4Address | IPv6Address | None:
+    try:
+        return ip_address(value.strip())
+    except ValueError:
+        return None
+
+
+def get_client_ip(request: Request, settings: Settings | None = None) -> str:
+    """The client address the rate limits count against.
+
+    The proxy's client IP header (CLIENT_IP_HEADER) is read only when the request comes straight
+    from a trusted proxy, so a client that connects directly can't pick its own address.
+    X-Forwarded-For is never read: Cloudflare appends to it, so its first entry is whatever the
+    client sent.
+    """
+    settings = settings or get_settings()
+    peer = request.client.host if request.client and request.client.host else None
+    if peer is None:
+        return "unknown"
+    peer_ip = _parse_ip(peer)
+    if settings.client_ip_header and peer_ip is not None:
+        if any(peer_ip in network for network in settings.trusted_proxy_ips):
+            client_ip = _parse_ip(request.headers.get(settings.client_ip_header, ""))
+            if client_ip is not None:
+                return str(client_ip)
+    return peer
 
 
 # Who may change recipes and ingredients. Remove KITCHEN_MANAGER to make these

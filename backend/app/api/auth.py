@@ -202,7 +202,7 @@ def login(
     settings: AppSettings,
 ) -> LoginResponse:
     normalized_email = service.normalize_email(payload.email)
-    client_ip = get_client_ip(request)
+    client_ip = get_client_ip(request, settings)
 
     _refuse_if_rate_limited(db, client_ip, normalized_email, settings)
     account = _authenticate(db, payload, client_ip, normalized_email, settings)
