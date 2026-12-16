@@ -25,7 +25,7 @@ from app.api.pos import router as pos_router
 from app.api.recipes import router as recipes_router
 from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
 from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
-from app.core.logging_config import configure_logging
+from app.core.logging_config import configure_logging, describe_database_error
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.modules.access_requests.router import public_router as public_access_requests_router
 from app.modules.access_requests.router import router as access_requests_router
@@ -74,8 +74,10 @@ def fail_interrupted_imports(session_factory: sessionmaker[Session], started_at:
     try:
         with session_factory() as db:
             import_service.fail_interrupted_imports(db, started_at=started_at)
-    except SQLAlchemyError:
-        logger.warning("Could not check for interrupted sales imports", exc_info=True)
+    except SQLAlchemyError as exc:
+        logger.warning(
+            "Could not check for interrupted sales imports (%s)", describe_database_error(exc)
+        )
 
 
 def purge_expired_auth_records(
@@ -85,8 +87,11 @@ def purge_expired_auth_records(
     try:
         with session_factory() as db:
             auth_service.purge_expired_auth_records(db, login_window_seconds=login_window_seconds)
-    except (SQLAlchemyError, auth_service.AuthStorageError):
-        logger.warning("Could not delete expired auth records", exc_info=True)
+    except auth_service.AuthStorageError:
+        # The service already logged the database error. Cleanup can retry on the next write.
+        return
+    except SQLAlchemyError as exc:
+        logger.warning("Could not delete expired auth records (%s)", describe_database_error(exc))
 
 
 def run_startup_checks(

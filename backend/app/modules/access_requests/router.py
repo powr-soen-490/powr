@@ -17,13 +17,12 @@ from fastapi import (
     Depends,
     HTTPException,
     Query,
-    Request,
     Response,
     status,
 )
 from sqlalchemy.orm import Session
 
-from app.core.auth import PlatformAdminDep
+from app.core.auth import ClientIpDep, PlatformAdminDep
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.modules.access_requests import service
@@ -87,7 +86,7 @@ def _decision(decision: service.Decision) -> AccessDecisionResponse:
 @public_router.post("", status_code=status.HTTP_202_ACCEPTED, response_class=Response)
 def request_access(
     payload: OwnerAccessRequest,
-    request: Request,
+    client_ip: ClientIpDep,
     background_tasks: BackgroundTasks,
     db: DbSession,
     settings: AppSettings,
@@ -99,9 +98,6 @@ def request_access(
 
     The "request received" email goes out after the response, so a saved request answers as
     fast as one that was not."""
-    # The ASGI client: the visitor's own IP, as uvicorn trusts the proxy's forwarded header
-    # only from FORWARDED_ALLOW_IPS.
-    client_ip = request.client.host if request.client else "unknown"
     form = service.OwnerRequestForm(
         name=payload.name,
         email=payload.email,

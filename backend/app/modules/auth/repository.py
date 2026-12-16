@@ -200,7 +200,7 @@ def count_recent_failed_logins(db: Session, client_ip: str, email: str, window_s
     return int(count)
 
 
-def insert_failed_login(db: Session, client_ip: str, email: str, window_seconds: int) -> None:
+def _delete_expired_failed_logins(db: Session, window_seconds: int) -> None:
     db.execute(
         text("""
             DELETE FROM failed_login_attempts
@@ -208,6 +208,10 @@ def insert_failed_login(db: Session, client_ip: str, email: str, window_seconds:
         """),
         {"window_seconds": window_seconds},
     )
+
+
+def insert_failed_login(db: Session, client_ip: str, email: str, window_seconds: int) -> None:
+    _delete_expired_failed_logins(db, window_seconds)
     db.execute(
         text("""
             INSERT INTO failed_login_attempts (client_ip, email)
@@ -227,20 +231,18 @@ def clear_failed_logins(db: Session, client_ip: str, email: str) -> None:
     )
 
 
+def _delete_expired_revocations(db: Session) -> None:
+    db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
+
+
 def delete_expired_auth_records(db: Session, login_window_seconds: int) -> None:
     """Deletes logged-out sessions past their expiry and failed logins outside the window."""
-    db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
-    db.execute(
-        text("""
-            DELETE FROM failed_login_attempts
-            WHERE occurred_at <= CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
-        """),
-        {"window_seconds": login_window_seconds},
-    )
+    _delete_expired_revocations(db)
+    _delete_expired_failed_logins(db, login_window_seconds)
 
 
 def revoke_session(db: Session, token: str, max_age_seconds: int) -> None:
-    db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
+    _delete_expired_revocations(db)
     db.execute(
         text("""
             INSERT INTO revoked_sessions (token_hash, expires_at)
@@ -250,6 +252,7 @@ def revoke_session(db: Session, token: str, max_age_seconds: int) -> None:
         """),
         {
             "token_hash": hash_session_token(token),
-            "max_age": max_age_seconds,
+            # The signer accepts the entire second where age == max_age.
+            "max_age": max_age_seconds + 1,
         },
     )

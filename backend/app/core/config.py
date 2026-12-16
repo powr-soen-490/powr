@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     # requests whose direct peer is in TRUSTED_PROXY_IPS (JSON list of addresses or CIDR
     # ranges); every other request, and every request while either is unset, uses the peer
     # address. On Render: CF-Connecting-IP from Render's proxy on 10.0.0.0/8.
-    client_ip_header: str | None = None
+    client_ip_header: Literal["CF-Connecting-IP"] | None = None
     trusted_proxy_ips: list[IPvAnyNetwork] = []
 
     # Failed invite accepts (unknown, expired or used links) allowed per client IP and window

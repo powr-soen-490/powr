@@ -11,7 +11,8 @@ from typing import Any
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from itsdangerous import BadData, URLSafeTimedSerializer
+from itsdangerous.encoding import base64_decode, base64_encode
 
 from app.core.config import get_settings
 
@@ -121,10 +122,15 @@ def verify_session_token(
     ttl = max_age if max_age is not None else get_settings().session_max_age_seconds
     try:
         data = _get_serializer(secret_key).loads(token, max_age=ttl)
+        # Revocations hash the exact cookie. Accept only the signature encoding the signer
+        # emits, so one signed session cannot have multiple hashes.
+        signature = token.rsplit(".", 1)[-1]
+        if base64_encode(base64_decode(signature)).decode("ascii") != signature:
+            return None
         if isinstance(data, dict):
             return data
         return None
-    except (BadSignature, SignatureExpired):
+    except BadData:
         return None
 
 

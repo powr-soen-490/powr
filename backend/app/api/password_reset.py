@@ -20,10 +20,6 @@ INVALID_LINK = "This reset link is invalid or has expired."
 RATE_LIMITED = "Too many reset attempts. Please try again later."
 
 
-def _client_ip(request: Request) -> str:
-    return get_client_ip(request)
-
-
 def _storage_error(error: SQLAlchemyError) -> HTTPException:
     logger.error("Password reset database error (%s)", describe_database_error(error))
     return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Please try again later.")
@@ -39,7 +35,7 @@ def forgot_password(
 ) -> ForgotPasswordResponse:
     email = normalize_email(payload.email)
     try:
-        if reset_service.allow_reset_request(db, email, _client_ip(request), settings):
+        if reset_service.allow_reset_request(db, email, get_client_ip(request, settings), settings):
             background_tasks.add_task(
                 reset_service.issue_reset_email, request.app.state.session_factory, email, settings
             )
@@ -57,7 +53,7 @@ def reset_password(
     settings: AppSettings,
 ) -> None:
     try:
-        if not reset_service.allow_reset_submission(db, _client_ip(request), settings):
+        if not reset_service.allow_reset_submission(db, get_client_ip(request, settings), settings):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, RATE_LIMITED)
         reset_service.reset_password(db, payload.token, payload.password)
     except reset_service.InvalidPasswordResetError as exc:

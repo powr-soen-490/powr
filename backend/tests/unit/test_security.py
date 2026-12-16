@@ -7,6 +7,7 @@ import time
 import pytest
 from argon2 import Type, extract_parameters
 from itsdangerous import TimestampSigner
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.core.auth import get_client_ip
@@ -135,6 +136,10 @@ def test_every_token_is_unique() -> None:
     assert make_token() != make_token()
 
 
+def test_only_the_issued_signature_encoding_is_accepted_for_revocation() -> None:
+    assert verify(make_token() + "=") is None
+
+
 def test_session_hash_is_stable_and_does_not_reveal_the_token() -> None:
     token = make_token()
 
@@ -163,6 +168,27 @@ def test_client_ip_ignores_forwarded_headers_by_default() -> None:
     headers = {"X-Forwarded-For": "203.0.113.99", "CF-Connecting-IP": "203.0.113.98"}
 
     assert client_ip("127.0.0.1", headers) == "127.0.0.1"
+
+
+def test_forwarded_chain_cannot_be_configured_as_a_trusted_client_address() -> None:
+    with pytest.raises(ValidationError, match="client_ip_header"):
+        client_ip(RENDER_PROXY, {}, client_ip_header="X-Forwarded-For")
+
+
+def test_duplicate_client_ip_headers_fall_back_to_the_peer() -> None:
+    headers = {"CF-Connecting-IP": "203.0.113.5", "cf-connecting-ip": "203.0.113.6"}
+    assert client_ip(RENDER_PROXY, headers, **BEHIND_RENDER) == RENDER_PROXY
+
+
+def test_client_ip_accepts_only_an_unscoped_ipv6_address() -> None:
+    assert (
+        client_ip(RENDER_PROXY, {"CF-Connecting-IP": "2001:db8::1"}, **BEHIND_RENDER)
+        == "2001:db8::1"
+    )
+    assert (
+        client_ip(RENDER_PROXY, {"CF-Connecting-IP": "fe80::1%eth0"}, **BEHIND_RENDER)
+        == RENDER_PROXY
+    )
 
 
 def test_client_ip_reads_the_proxy_header_from_render_and_never_x_forwarded_for() -> None:

@@ -11,10 +11,10 @@ from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import OwnerDep, SignedInUserDep, get_client_ip
+from app.core.auth import ClientIpDep, OwnerDep, SignedInUserDep
 from app.core.database import get_db
 from app.core.security import is_invite_accept_rate_limited, record_failed_invite_accept
 from app.modules.access_requests import service as access_request_service
@@ -107,14 +107,13 @@ def revoke_invite(invite_id: UUID, user: OwnerDep, db: DbSession) -> RevokeInvit
 
 @router.post("/accept", response_model=AcceptInviteResponse, status_code=status.HTTP_201_CREATED)
 def accept_invite(
-    payload: AcceptInviteRequest, request: Request, db: DbSession
+    payload: AcceptInviteRequest, client_ip: ClientIpDep, db: DbSession
 ) -> AcceptInviteResponse:
     """Public: the invited person is not logged in yet. The token is the proof of the invite.
 
     Failed attempts with an unknown, expired or used link are counted per client IP, and that IP
     is refused for a while once it reaches the limit, so links cannot be guessed by brute force.
     """
-    client_ip = get_client_ip(request)
     if is_invite_accept_rate_limited(client_ip):
         logger.warning("Invite accept rate-limited")
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=RATE_LIMIT_ERROR)
@@ -153,14 +152,13 @@ def accept_invite(
 
 @router.post("/join", response_model=JoinInviteResponse, status_code=status.HTTP_201_CREATED)
 def join_restaurant(
-    payload: JoinInviteRequest, request: Request, user: SignedInUserDep, db: DbSession
+    payload: JoinInviteRequest, client_ip: ClientIpDep, user: SignedInUserDep, db: DbSession
 ) -> JoinInviteResponse:
     """For a signed-in user: accept an invite sent to their email and join that restaurant.
 
     The session keeps its current restaurant; the user switches with
     PUT /api/auth/current-restaurant. Invalid links count towards the same per-IP limit as /accept.
     """
-    client_ip = get_client_ip(request)
     if is_invite_accept_rate_limited(client_ip):
         logger.warning("Invite join rate-limited")
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail=RATE_LIMIT_ERROR)

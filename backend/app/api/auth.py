@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import SignedInUser, SignedInUserDep, get_client_ip
+from app.core.auth import ClientIpDep, SignedInUser, SignedInUserDep
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.security import (
@@ -195,14 +195,13 @@ def _authenticate(
 
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
 def login(
-    request: Request,
+    client_ip: ClientIpDep,
     payload: LoginRequest,
     response: Response,
     db: DbSession,
     settings: AppSettings,
 ) -> LoginResponse:
     normalized_email = service.normalize_email(payload.email)
-    client_ip = get_client_ip(request, settings)
 
     _refuse_if_rate_limited(db, client_ip, normalized_email, settings)
     account = _authenticate(db, payload, client_ip, normalized_email, settings)

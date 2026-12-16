@@ -188,7 +188,7 @@ def _parse_ip(value: str) -> IPv4Address | IPv6Address | None:
         return None
 
 
-def get_client_ip(request: Request, settings: Settings | None = None) -> str:
+def get_client_ip(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> str:
     """The client address the rate limits count against.
 
     The proxy's client IP header (CLIENT_IP_HEADER) is read only when the request comes straight
@@ -196,7 +196,6 @@ def get_client_ip(request: Request, settings: Settings | None = None) -> str:
     X-Forwarded-For is never read: Cloudflare appends to it, so its first entry is whatever the
     client sent.
     """
-    settings = settings or get_settings()
     peer = request.client.host if request.client and request.client.host else None
     if peer is None:
         return "unknown"
@@ -206,10 +205,15 @@ def get_client_ip(request: Request, settings: Settings | None = None) -> str:
         and peer_ip is not None
         and any(peer_ip in network for network in settings.trusted_proxy_ips)
     ):
-        client_ip = _parse_ip(request.headers.get(settings.client_ip_header, ""))
-        if client_ip is not None:
-            return str(client_ip)
+        values = request.headers.getlist(settings.client_ip_header)
+        if len(values) == 1 and "%" not in values[0]:
+            client_ip = _parse_ip(values[0])
+            if client_ip is not None:
+                return str(client_ip)
     return peer
+
+
+ClientIpDep = Annotated[str, Depends(get_client_ip)]
 
 
 # Who may change recipes and ingredients. Remove KITCHEN_MANAGER to make these

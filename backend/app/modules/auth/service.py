@@ -281,7 +281,9 @@ def purge_expired_auth_records(db: Session, *, login_window_seconds: int) -> Non
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
-        logger.exception("Database error deleting expired auth records")
+        logger.warning(
+            "Database error deleting expired auth records (%s)", describe_database_error(exc)
+        )
         raise AuthStorageError from exc
 
 
