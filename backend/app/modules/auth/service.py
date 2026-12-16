@@ -274,6 +274,19 @@ def clear_failed_logins(db: Session, *, client_ip: str, email: str) -> None:
         raise AuthStorageError from exc
 
 
+def purge_expired_auth_records(db: Session, *, login_window_seconds: int) -> None:
+    """Deletes logged-out sessions and failed logins that no longer affect anyone."""
+    try:
+        repository.delete_expired_auth_records(db, login_window_seconds)
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.warning(
+            "Database error deleting expired auth records (%s)", describe_database_error(exc)
+        )
+        raise AuthStorageError from exc
+
+
 def revoke_session(db: Session, *, token: str, max_age_seconds: int) -> None:
     """Stores a hash of the revoked bearer token until its maximum expiry."""
     try:

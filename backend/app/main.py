@@ -25,10 +25,11 @@ from app.api.pos import router as pos_router
 from app.api.recipes import router as recipes_router
 from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
 from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
-from app.core.logging_config import configure_logging
+from app.core.logging_config import configure_logging, describe_database_error
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.modules.access_requests.router import public_router as public_access_requests_router
 from app.modules.access_requests.router import router as access_requests_router
+from app.modules.auth import service as auth_service
 from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
 from app.modules.marketplace.router import router as marketplace_router
@@ -73,16 +74,43 @@ def fail_interrupted_imports(session_factory: sessionmaker[Session], started_at:
     try:
         with session_factory() as db:
             import_service.fail_interrupted_imports(db, started_at=started_at)
-    except SQLAlchemyError:
-        logger.warning("Could not check for interrupted sales imports", exc_info=True)
+    except SQLAlchemyError as exc:
+        logger.warning(
+            "Could not check for interrupted sales imports (%s)", describe_database_error(exc)
+        )
+
+
+def purge_expired_auth_records(
+    session_factory: sessionmaker[Session], login_window_seconds: int
+) -> None:
+    """Delete expired logged-out sessions and failed logins. Render restarts the app often."""
+    try:
+        with session_factory() as db:
+            auth_service.purge_expired_auth_records(db, login_window_seconds=login_window_seconds)
+    except auth_service.AuthStorageError:
+        # The service already logged the database error. Cleanup can retry on the next write.
+        return
+    except SQLAlchemyError as exc:
+        logger.warning("Could not delete expired auth records (%s)", describe_database_error(exc))
+
+
+def run_startup_checks(
+    session_factory: sessionmaker[Session], started_at: datetime, login_window_seconds: int
+) -> None:
+    fail_interrupted_imports(session_factory, started_at)
+    purge_expired_auth_records(session_factory, login_window_seconds)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # In a background thread, so a sleeping database never delays startup.
     check = threading.Thread(
-        target=fail_interrupted_imports,
-        args=(app.state.session_factory, datetime.now(UTC)),
+        target=run_startup_checks,
+        args=(
+            app.state.session_factory,
+            datetime.now(UTC),
+            app.state.login_window_seconds,
+        ),
         daemon=True,
     )
     check.start()
@@ -99,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.toast_use_recorded_data:
         logger.warning("TOAST_USE_RECORDED_DATA is on: Toast answers come from the recorded week")
     app.state.session_factory = create_session_factory(str(settings.database_url))
+    app.state.login_window_seconds = settings.login_lockout_window_seconds
     app.add_exception_handler(
         StarletteHTTPException,
         http_exception_handler,  # type: ignore[arg-type]

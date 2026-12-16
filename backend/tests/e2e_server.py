@@ -50,7 +50,7 @@ def main() -> None:
     # Endpoints read settings through get_settings(), so it must see the e2e database too.
     os.environ["DATABASE_URL"] = e2e_url
     get_settings.cache_clear()
-    uvicorn.run(create_app(Settings(database_url=e2e_url)), port=E2E_PORT)
+    uvicorn.run(create_app(Settings(database_url=e2e_url)), port=E2E_PORT, proxy_headers=False)
 
 
 if __name__ == "__main__":

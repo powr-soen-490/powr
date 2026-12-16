@@ -137,6 +137,11 @@ def test_email_is_normalized() -> None:
             "clearing failed logins",
         ),
         (
+            service.purge_expired_auth_records,
+            {"login_window_seconds": 60},
+            "deleting expired auth records",
+        ),
+        (
             service.revoke_session,
             {"token": "token", "max_age_seconds": 60},
             "revoking session",

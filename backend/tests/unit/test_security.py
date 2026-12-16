@@ -7,9 +7,11 @@ import time
 import pytest
 from argon2 import Type, extract_parameters
 from itsdangerous import TimestampSigner
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.core.auth import get_client_ip
+from app.core.config import Settings
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     create_session_token,
@@ -134,6 +136,10 @@ def test_every_token_is_unique() -> None:
     assert make_token() != make_token()
 
 
+def test_only_the_issued_signature_encoding_is_accepted_for_revocation() -> None:
+    assert verify(make_token() + "=") is None
+
+
 def test_session_hash_is_stable_and_does_not_reveal_the_token() -> None:
     token = make_token()
 
@@ -141,16 +147,74 @@ def test_session_hash_is_stable_and_does_not_reveal_the_token() -> None:
     assert token not in hash_session_token(token)
 
 
-def test_client_ip_ignores_an_untrusted_forwarded_header() -> None:
+RENDER_PROXY = "10.0.0.5"
+BEHIND_RENDER = {"client_ip_header": "CF-Connecting-IP", "trusted_proxy_ips": ["10.0.0.0/8"]}
+
+
+def client_ip(peer: str | None, headers: dict[str, str], **settings: object) -> str:
+    raw_headers = [(name.lower().encode(), value.encode()) for name, value in headers.items()]
     request = Request(
         {
             "type": "http",
-            "headers": [(b"x-forwarded-for", b"203.0.113.99")],
-            "client": ("127.0.0.1", 8000),
+            "headers": raw_headers,
+            "client": None if peer is None else (peer, 50000),
         }
     )
+    config = Settings.model_validate({"database_url": "postgresql://u:p@localhost/db", **settings})
+    return get_client_ip(request, config)
 
-    assert get_client_ip(request) == "127.0.0.1"
+
+def test_client_ip_ignores_forwarded_headers_by_default() -> None:
+    headers = {"X-Forwarded-For": "203.0.113.99", "CF-Connecting-IP": "203.0.113.98"}
+
+    assert client_ip("127.0.0.1", headers) == "127.0.0.1"
+
+
+def test_forwarded_chain_cannot_be_configured_as_a_trusted_client_address() -> None:
+    with pytest.raises(ValidationError, match="client_ip_header"):
+        client_ip(RENDER_PROXY, {}, client_ip_header="X-Forwarded-For")
+
+
+def test_duplicate_client_ip_headers_fall_back_to_the_peer() -> None:
+    headers = {"CF-Connecting-IP": "203.0.113.5", "cf-connecting-ip": "203.0.113.6"}
+    assert client_ip(RENDER_PROXY, headers, **BEHIND_RENDER) == RENDER_PROXY
+
+
+def test_client_ip_accepts_only_an_unscoped_ipv6_address() -> None:
+    assert (
+        client_ip(RENDER_PROXY, {"CF-Connecting-IP": "2001:db8::1"}, **BEHIND_RENDER)
+        == "2001:db8::1"
+    )
+    assert (
+        client_ip(RENDER_PROXY, {"CF-Connecting-IP": "fe80::1%eth0"}, **BEHIND_RENDER)
+        == RENDER_PROXY
+    )
+
+
+def test_client_ip_reads_the_proxy_header_from_render_and_never_x_forwarded_for() -> None:
+    headers = {"CF-Connecting-IP": "203.0.113.5", "X-Forwarded-For": "198.51.100.1, 203.0.113.5"}
+
+    assert client_ip(RENDER_PROXY, headers, **BEHIND_RENDER) == "203.0.113.5"
+    assert client_ip(RENDER_PROXY, {"X-Forwarded-For": "198.51.100.1"}, **BEHIND_RENDER) == (
+        RENDER_PROXY
+    )
+
+
+@pytest.mark.parametrize(
+    ("peer", "header", "settings", "expected"),
+    [
+        ("198.51.100.9", "203.0.113.5", BEHIND_RENDER, "198.51.100.9"),
+        (RENDER_PROXY, "not-an-ip", BEHIND_RENDER, RENDER_PROXY),
+        (RENDER_PROXY, "203.0.113.5", {"client_ip_header": "CF-Connecting-IP"}, RENDER_PROXY),
+        ("testclient", "203.0.113.5", BEHIND_RENDER, "testclient"),
+        (None, "203.0.113.5", BEHIND_RENDER, "unknown"),
+    ],
+    ids=["direct-client", "invalid-header", "no-trusted-proxy", "peer-not-an-ip", "no-peer"],
+)
+def test_client_ip_falls_back_to_the_peer_unless_a_trusted_proxy_sent_a_valid_ip(
+    peer: str | None, header: str, settings: dict[str, object], expected: str
+) -> None:
+    assert client_ip(peer, {"CF-Connecting-IP": header}, **settings) == expected
 
 
 def test_token_signed_with_another_secret_is_rejected() -> None:

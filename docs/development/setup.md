@@ -92,7 +92,7 @@ This is also the setup needed to run tests, linting and type checks locally.
 4. Start the backend from `backend/`, with the virtual environment active:
 
    ```bash
-   uvicorn app.main:app --reload
+   uvicorn app.main:app --reload --no-proxy-headers
    ```
 
    It reads its settings from the `.env` file in the repository root.
