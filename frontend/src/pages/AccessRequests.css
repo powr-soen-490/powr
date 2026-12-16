@@ -145,6 +145,12 @@
   margin: 2px 0 0;
   overflow-wrap: anywhere;
 }
+.access-request-details .access-request-wide {
+  grid-column: 1 / -1;
+}
+.access-request-wide dd {
+  white-space: pre-wrap;
+}
 .access-request-actions {
   display: flex;
   flex-wrap: wrap;
