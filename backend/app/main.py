@@ -27,6 +27,7 @@ from app.core.config import DEPLOYED_ENVIRONMENTS, Settings, get_settings
 from app.core.database import CONNECT_TIMEOUT_SECONDS, create_session_factory
 from app.core.logging_config import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.modules.access_requests.router import public_router as public_access_requests_router
 from app.modules.access_requests.router import router as access_requests_router
 from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
@@ -34,6 +35,7 @@ from app.modules.marketplace.router import router as marketplace_router
 from app.modules.pos import import_service
 from app.modules.restaurants.admin_router import router as restaurant_admin_router
 from app.modules.restaurants.router import router as restaurants_router
+from app.modules.usage.router import router as usage_router
 from app.modules.vendors.router import router as vendors_router
 
 logger = logging.getLogger(__name__)
@@ -123,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pos_router)
     app.include_router(invites_router)
     app.include_router(access_requests_router)
+    app.include_router(public_access_requests_router)
     app.include_router(restaurants_router)
     app.include_router(restaurant_admin_router)
     app.include_router(vendors_router)
@@ -130,6 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ingredients_router)
     app.include_router(recipes_router)
     app.include_router(forecasting_router)
+    app.include_router(usage_router)
     return app
 
 
