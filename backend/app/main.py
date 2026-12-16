@@ -29,6 +29,7 @@ from app.core.logging_config import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.modules.access_requests.router import public_router as public_access_requests_router
 from app.modules.access_requests.router import router as access_requests_router
+from app.modules.auth import service as auth_service
 from app.modules.forecasting.router import router as forecasting_router
 from app.modules.invites.router import router as invites_router
 from app.modules.marketplace.router import router as marketplace_router
@@ -77,12 +78,34 @@ def fail_interrupted_imports(session_factory: sessionmaker[Session], started_at:
         logger.warning("Could not check for interrupted sales imports", exc_info=True)
 
 
+def purge_expired_auth_records(
+    session_factory: sessionmaker[Session], login_window_seconds: int
+) -> None:
+    """Delete expired logged-out sessions and failed logins. Render restarts the app often."""
+    try:
+        with session_factory() as db:
+            auth_service.purge_expired_auth_records(db, login_window_seconds=login_window_seconds)
+    except (SQLAlchemyError, auth_service.AuthStorageError):
+        logger.warning("Could not delete expired auth records", exc_info=True)
+
+
+def run_startup_checks(
+    session_factory: sessionmaker[Session], started_at: datetime, login_window_seconds: int
+) -> None:
+    fail_interrupted_imports(session_factory, started_at)
+    purge_expired_auth_records(session_factory, login_window_seconds)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # In a background thread, so a sleeping database never delays startup.
     check = threading.Thread(
-        target=fail_interrupted_imports,
-        args=(app.state.session_factory, datetime.now(UTC)),
+        target=run_startup_checks,
+        args=(
+            app.state.session_factory,
+            datetime.now(UTC),
+            app.state.login_window_seconds,
+        ),
         daemon=True,
     )
     check.start()
@@ -99,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.toast_use_recorded_data:
         logger.warning("TOAST_USE_RECORDED_DATA is on: Toast answers come from the recorded week")
     app.state.session_factory = create_session_factory(str(settings.database_url))
+    app.state.login_window_seconds = settings.login_lockout_window_seconds
     app.add_exception_handler(
         StarletteHTTPException,
         http_exception_handler,  # type: ignore[arg-type]

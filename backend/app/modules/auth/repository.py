@@ -227,6 +227,18 @@ def clear_failed_logins(db: Session, client_ip: str, email: str) -> None:
     )
 
 
+def delete_expired_auth_records(db: Session, login_window_seconds: int) -> None:
+    """Deletes logged-out sessions past their expiry and failed logins outside the window."""
+    db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
+    db.execute(
+        text("""
+            DELETE FROM failed_login_attempts
+            WHERE occurred_at <= CURRENT_TIMESTAMP - (:window_seconds * INTERVAL '1 second')
+        """),
+        {"window_seconds": login_window_seconds},
+    )
+
+
 def revoke_session(db: Session, token: str, max_age_seconds: int) -> None:
     db.execute(text("DELETE FROM revoked_sessions WHERE expires_at <= CURRENT_TIMESTAMP"))
     db.execute(
